@@ -1,0 +1,113 @@
+// A separate title scene keeps the morning arrival and any saved sale waiting for Play.
+function villageScene(){
+ const cloud=p('M-104 10Q-111 -18 -71 -16C-68 -45 -39 -50 -23 -35C-1 -90 65 -64 61 -21Q99 -34 111 5Q116 18 91 18H-88Q-104 18 -104 10Z','#fffde9',0)
+ const sky=grad('morning','#81d5e3','#bcefe5','#fff2bf',true)+
+  r(-2400,-190,4800,770,'url(#morning)',0,0)+
+  g(195,-174,e(0,0,95,95,'#fff7c950',0)+e(0,0,66,66,'#fff4b5',0))+
+  `<g class="cloudBank">${g(-280,-98,cloud,'scale(1.4)')+g(116,-131,cloud,'scale(.72)')+
+   many(15,j=>g(j*235-1680,80+j*139%290,cloud,`scale(${.52+j%5*.21})`))}</g>`+
+  many(23,j=>e(-1650+j*150,538,177,117+j*37%109,'#8fc7a5',0))+
+  many(24,j=>e(-1720+j*150,546,121,94+j*73%78,'#86b488',0))
+ const lane=r(-2400,550,4800,1800,'#b7d982',0,0)+
+  p('M-2400 529Q-1300 485 -580 543T620 545T2400 526V579H-2400Z','#e9d397',0)+
+  p('M-148 556Q-219 789 -1410 1930H1410Q196 783 150 556Z','#f6d69e',0)+
+  many(85,j=>e((j%2?1:-1)*(110+j*83%913),570+j*97%508,6+j%7*4,3+j%3,'#ffedb585',0))
+ const street=many(2,s=>g(0,0,
+  many(5,j=>g(361+j*340,j%2*8,
+   tree(235,285,1.29)+house(5,421,.88,(j+s)%2?'#74adac':'#db8b6a',j%2?'#fff5cc':'#ffe2ae')+
+   (j?'':tree(-26,317,1.16))))+
+  many(20,j=>sprig('moss',285+j*66,558+j*37%20,.69+j%3*.1))+
+  many(21,j=>g(371+j*44,541,p('M-18 75V-30L0 -50L18 -30V75Z','#ffebc0',2,'#bb815a')+e(0,-2,3,3,'#ae805a',0)))+
+  board(348,547,950,16)+board(348,587,950,16)+
+  many(14,j=>sprig('blooms',310+j*112,636+j*13%50,1.04+j%4*.15,j*21%56-28))+
+  many(27,j=>g(294+j*53%810,701+j*59%312,flower(0,0,.5+j%4*.16)+p('M-14 8l-9 -11M-13 6l-1 -14','none',4,'#79af5a'))),
+  s?'scale(-1 1)':''))
+ const flags=many(2,s=>g(0,0,
+  p('M0 -108Q125 -102 226 -19Q579 276 1090 -116','none',4,'#98704c')+
+  many(3,j=>g(35+j*67,-104+j*12+j*j*6,
+   p('M-24 0H24L0 48Z',['#ffe27b','#5bb7ac','#fc9390'][j],3,'#a77755'),`rotate(${9+j*12})`))+
+  many(11,j=>{
+   const t=(j+.85)/12,x=226+706*t+158*t*t,y=-19+590*t-687*t*t
+   return g(x,y,`<g class="bunting" style="animation-delay:-${j*.4}s">`+
+    p('M-26 0H26L0 62Z',['#fc9390','#ffe27b','#5bb7ac','#fff5cc'][j%4],3,'#a77755')+
+    p('M-20 5H20','none',3,'#fff5c9')+'</g>',`rotate(${Math.atan2(590-1374*t,706+316*t)*180/Math.PI})`)
+  }),s?'scale(-1 1)':''))
+ const foreground=many(2,s=>g(0,0,
+  many(8,j=>g(377+j*113,946-100*Math.sin(j*.45),
+   sprig('moss',0,0,1.95)+sprig('blooms',0,-33,1.52,j%2?19:-18)+
+   sprig('rose',-38,-66,1.25)+sprig('petal',45,-91,1.35)+sprig('leaf',-8,-91,1.5,-34))),
+  s?'scale(-1 1)':''))
+ const gardenPath=many(2,s=>g(0,0,many(7,j=>g(327+j*14,1020+j*79,
+  sprig('blooms',0,0,1.3,j*37)+sprig('rose',-55,-21)+
+  e(-184,j*31%60,36,9,'#ffe5ae',0))),s?'scale(-1 1)':''))
+ return sky+lane+street+flags+gardenPath+foreground
+}
+function littleShop(){
+ const wood=board(-296,301,592,329,'url(#cabinet)')+
+  r(-271,327,542,215,'#a26848',5,5)+board(-274,419,548,12,'#784535')+
+  many(2,j=>g(j?184:-184,0,
+   r(-74,330,148,201,'url(#bars)',3,1)+
+   many(2,k=>g(k*71-35,378,packet(j*2+k),'scale(.55)'))+
+   board(-80,421,160,13)+
+   (j?many(4,k=>g(k*35-53,487,bottle([13,14,15,17][k]),'scale(.59)')):
+    g(-35,484,jar(4),'scale(.60)')+g(35,484,jar(6),'scale(.6)'))+
+   board(-83,328,12,201,'url(#beam)')+board(71,328,12,201,'url(#beam)')))+
+  board(-308,524,616,31)+board(-297,553,594,70)+
+  many(13,j=>p(`M${j*45-270} 560v55`,'none',2,'#bb7a47'))+
+  board(-303,615,606,21,'#c78151')+sprig('paw',0,588,.91)
+ const awning=board(-280,243,560,41,'#b77551')+
+  many(10,j=>{
+   const x=-270+j*54,dx=270-330+j*12
+   return g(x,250,p(`M0 0H54L${dx+66} 68Q${dx+33} 108 ${dx} 68Z`,j%2?'#fff4d4':'#f78f79',4)+
+    p(`M${dx+7} 67Q${dx+33} 92 ${dx+59} 67`,'none',4,j%2?'#ffda9a':'#ffd6a6')+
+    p(`M4 8H50`,'none',5,'#fff3cd88'))
+  })+board(-276,233,552,20,'#e89d5e')
+ const mascot=g(0,471,
+  e(0,17,49,32,'#ffbc69',3)+heart(0,31,.62)+
+  `<g class="catHead">${catFace()}</g>`+
+  e(-32,41,14,10,'#fff7e5')+p('M-36 44v5M-29 44v5','none',1.6)+
+  `<g class="wavePaw">${p('M26 41Q20 18 32 6Q46 -2 51 10Q57 25 44 44Q33 50 26 41Z','#fff4db',3)+
+   e(39,24,8,6,'#f89a91',0)+many(3,j=>e(32+j*7,j===1?11:14,2.5,3,'#f89a91',0))}</g>`,'scale(1.51)')+
+  g(69,369,`<g class="lovePuff">${heart(0,0,.7)}</g>`)
+ const garden=many(2,s=>g(0,0,
+  sprig('vine',290,301,.93,-4)+sprig('blooms',254,243,1.08,15)+
+  sprig('petal',278,210,1.05)+sprig('bud',204,227,.97)+
+  g(272,575,p('M-47 -4H47L34 65Q0 76 -34 65Z','#e8855c',4)+
+   r(-55,-15,110,23,'#ffb682',8,4)+sprig('paw',0,37,.68)+
+   many(7,j=>sprig('leaf',0,-11,1.4+j%3*.56,j*26-78))+
+   sprig('blooms',0,-39,.94)+sprig('rose',-27,-67,1.12)+sprig('petal',27,-60,1.17)+sprig('petal',7,-31,.91)),
+  s?'scale(-1 1)':''))
+ return e(0,635,364,29,'#93582742',0)+wood+mascot+awning+garden
+}
+function storeLogo(){
+ const word=(y,fill,stroke,weight)=>txt(0,y,'Sari-Sari',128,'script',fill,stroke,weight)
+ const ribbon=many(2,s=>g(0,0,p('M117 187L202 196L178 221L194 247L121 234Z','#438774',4)+p('M116 231L148 223L130 244Z','#295e55',3),s?'scale(-1 1)':''))
+ return `<g class="titleLogo">`+word(150,'#915234','#6c4236',29)+word(142,'#fff1bc','#6c4236',27)+
+  word(142,'#ad4c34','#fff1c4',17)+word(138,'#ec7754','none',0)+
+  ribbon+p('M-150 178Q0 164 150 178L145 233Q0 221 -145 233Z','#68b69a',5)+
+  p('M-142 185Q0 172 142 185','none',3,'#bee7c0')+
+  txt(0,215,'S T O R E',40,'pack',paper,ink,4)+
+  [-1,1].map(s=>sprig('petal',s*117,203,.79)+
+   g(s*288,127,`<g class="sparkle">${p('M0 -27Q4 -4 20 0Q4 4 0 27Q-4 4 -20 0Q-4 -4 0 -27Z','#ffe580',3)}</g>`)+
+   sprig('glint',s*312,88,1.02)).join('')+'</g>'
+}
+const intro=document.querySelector('#intro')
+document.querySelector('#village').innerHTML=defs+gardenDefs+villageScene()+littleShop()+storeLogo()
+const preferences=document.querySelector('#preferences')
+function openPreferences(title){
+ document.querySelector('#menuTitle').textContent=title
+ document.querySelector('#soundControls').hidden=title!=='Settings'
+ document.querySelector('#attribution').hidden=title!=='Credits'
+ preferences.showModal()
+}
+document.querySelector('#settings').onclick=()=>openPreferences('Settings')
+document.querySelector('#credits').onclick=()=>openPreferences('Credits')
+document.querySelector('#dismissMenu').onclick=()=>preferences.close()
+preferences.addEventListener('click',event=>{
+ const b=preferences.getBoundingClientRect()
+ if(event.target===preferences&&(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom))preferences.close()
+})
+document.querySelector('#play').onclick=()=>{
+ intro.remove()
+ startShop()
+}

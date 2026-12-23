@@ -1,0 +1,313 @@
+function levelBadge(){
+ const goal=nextLevelGoal(),percent=levelPercent()
+ const description=`Level ${state.level} · ${goal?percent+'% toward '+goal.name:'Maximum level'} · View upgrades`
+ const ring=`<circle cx="32" cy="30" r="22" fill="#fff9e7" stroke="#e9c99b" stroke-width="6"/>`+
+  (percent?`<circle cx="32" cy="30" r="22" fill="none" pathLength="100" stroke="${goal?'#32866d':'#df9628'}" stroke-width="6" stroke-dasharray="${percent} 100" transform="rotate(-90 32 30)"/>`:'')
+ return hit('upgrades',description,r(0,0,122,60,'transparent',0,0)+ring+
+  txt(32,39,state.level,26,'pack','#275f50')+txt(87,23,'LEVEL',16)+
+  txt(87,46,goal?percent+'%':'MAX',22,'round',goal?'#296957':'#a45a25'))
+}
+function statusBoard(){
+ const balance=pesos(state.cash),sales=pesos(state.revenue)
+ return `<g id="statusBoard">`+
+  r(0,4,600,61,'#bf895f',24)+r(0,0,600,60,'#fff4d6',24)+
+  `<rect x="5" y="5" width="590" height="50" rx="19" stroke="#e6bb84" stroke-width="2" fill="none"/>`+
+  levelBadge()+
+  hit('cash','Cash on hand: '+balance,r(122,0,156,60,'transparent',0,0)+txt(200,23,'CASH',16)+txt(200,47,balance,Math.min(26,225/balance.length),'round','#8e5335'))+
+  hit('cash','Sales today: '+sales,r(278,0,156,60,'transparent',0,0)+txt(356,23,'SALES TODAY',16)+txt(356,47,sales,Math.min(26,225/sales.length),'round','#49774d'))+
+  p('M122 12V48M278 12V48M434 12V48','none',2,'#dda562')+
+  hit('clock','Time: '+timeText(),r(434,0,166,60,'transparent',0,0)+g(461,29,clock(),'scale(.34)')+txt(535,38,timeText(),24))+'</g>'
+}
+function closingSign(){
+ return hit('end','Closed • View daily summary',g(742,331,r(-196,-78,392,163,'#60271d',20)+r(-196,-85,392,163,'#a33c28',20)+
+ txt(0,-21,'Closed',52,'script',paper)+txt(0,19,'Open tomorrow at 8 AM',23,'round',paper)+txt(0,56,'View daily summary ›',20,'round',gold)))
+}
+function clock(){
+ const time=minutes()
+ return e(0,3,53,53,'#74371f')+e(0,0,53,53,'#bd4930')+e(0,0,45,45,paper)+
+ many(12,j=>txt(34*Math.sin(j*Math.PI/6),4-34*Math.cos(j*Math.PI/6),j||12,12))+
+ g(0,0,p('M0 2V-22','none',5),`rotate(${time/2})`)+g(0,0,p('M0 3V-28'),`rotate(${time*6})`)+e(0,0,4,4,'#d44532',2)
+}
+function calendar(){
+ return p('M-39 -38L0 -70L39 -38')+e(0,-70,5,5,'#dad2ac',2)+
+ r(-48,-40,96,104,'#c57e47',6)+r(-48,-44,96,101,paper,6)+
+ r(-48,-44,96,30,'#d64832',5,2)+txt(0,-22,'DAY',19,'round',paper)+
+ txt(0,26,String(state.day).padStart(2,'0'),44,'pack')+txt(0,48,dayName().toUpperCase(),14)+
+ many(2,i=>r(i?27:-33,-50,6,13,'#e9dcc0',3,2))
+}
+function notebook(){
+ return r(-135,-46,270,112,'#8e3521',10)+
+ many(2,i=>g(0,0,p('M0 -44Q21 -61 127 -51V54Q22 46 0 59Z','#e9c392')+
+ p('M0 -49Q21 -67 126 -58V47Q26 39 0 54Z','#fff3d4')+
+ many(6,j=>p(`M17 ${j*13-31}q30 -6 96 -3`,'none',1.5,'#c7ac8f')),`scale(${i?-1:1} 1)`))+
+ many(8,i=>p(`M-10 ${i*13-42}q10 -10 20 0`,'none',5)+p(`M-10 ${i*13-43}q10 -10 20 0`,'none',2,'#e6cc9c'))+
+ txt(-68,-39,'INVENTORY',17)+many(5,j=>p(`M-108 ${j*13-26}h${28+j*17%36}m20 0h9`,'none',2,'#927252'))+
+ g(72,-4,r(-7,-46,14,89,'#2e584f',4,2)+r(-7,-38,14,10,'#f2b759',2,2)+p('M-7 43L0 60L7 43Z','#f2c691',2)+p('M-3 -22V31','none',2,'#81b2a3'),'rotate(31)')
+}
+function priceCard(){
+ const items=state.displayed.flatMap((qty,i)=>qty>0?[i]:[]).slice(0,4)
+ return r(-82,-59,164,127,'#96522e',8)+r(-82,-65,164,126,'#ffdc9f',7)+
+  r(-75,-59,150,113,'none',4,1.4)+txt(0,-32,'PRESYO',23,'pack','#9e3523')+p('M-62 -26H62','none',2)+
+  many(4,j=>{
+   const i=items[j],y=j*18-8
+   if(i==null)return p(`M-60 ${y}H60`,'none',1.5,'#d4ab74')
+   const name=goods[i][0],price=pesos(state.price[i])
+   return txt(-25,y,name,Math.min(14,126/name.length))+txt(43,y,price,Math.min(15,73/price.length),'round',priceColor(i))
+  })
+}
+function calc(){
+  return r(-76,-60,152,136,'#be616a',17)+r(-76,-67,152,136,'#ffb4b6',17)+r(-64,-57,128,37,'#d4ecd4',6)+
+  `<g id="readout">${calcText()}</g>`+many(16,j=>g(j%4*32-48,Math.floor(j/4)*19-4,
+  r(-14,-9,28,18,j===12?'#ff7d82':j%4===3?'#ffc96a':'#fff4d9',6,1.6)+txt(0,6,'789÷456×123−C0=+'[j],16,'round','#3c2119')))
+}
+function calcText(){
+ return txt(0,-28,expr||'0',Math.min(30,180/(expr.length||1)),'round','#203c30')
+}
+function phone(){
+ return r(-48,-73,96,151,'#292834',13)+r(-48,-76,96,149,'#474047',13)+r(-41,-68,82,133,'#76beb7',8,2)+
+ r(-18,-68,36,7,'#373135',3,1)+txt(0,-37,timeText(),16,'round','#133e40')+
+  r(-34,-18,31,32,'#fff2b1',8,2)+p('M-29 -9H-25L-22 3H-11L-8 -6H-23','none',3,'#237469')+e(-21,8,2,2,ink,0)+e(-11,8,2,2,ink,0)+
+  r(3,-18,31,32,'#ffac97',8,2)+p('M18 6V-10M10 -2L18 -10L26 -2','none',4,paper)+
+   txt(0,42,'Phone',21,'round','#123f40')+p('M-10 57H10','none',3,paper)+
+  (state.newCategory?e(31,-46,16,16,'#bf483d')+txt(31,-39,'!',21,'round',paper):'')
+}
+const bagShape='M-73 -34L-63 -84Q-54 -89 -38 -85L-36 -56Q-35 -39 -12 -41L8 -40Q35 -37 36 -56L40 -85Q54 -89 64 -84L73 -34L78 16L75 51L80 70Q46 77 12 74L-24 76L-80 71L-76 48L-79 12Z'
+function bagIcon(items=[]){
+ // Draw the shared tingi pouch in front of the other products.
+ const units=trayUnits(items)
+ const contents=units.filter(u=>!u.sweets).map(u=>icon(u.v))
+ const sweets=units.find(u=>u.sweets)?.sweets
+ if(sweets){
+  const scale=Math.min(1,130/(118+(sweets.length-1)*62))
+  contents.push(g(0,0,sweetPouch(sweets,false),`scale(${scale})`))
+ }
+ const packed=contents.map((art,i)=>{
+  const row=Math.floor(i/3),n=Math.min(3,contents.length-row*3)
+  const pos=i%3-(n-1)/2
+  const scale=contents.length>3 ? .36 : n===3 ? .41 : .54
+  return g(pos*(n===3?42:57),contents.length>3?row*41-3:19,art,`rotate(${pos*7}) scale(${scale})`)
+ }).join('')
+ return p(bagShape,'#c2edf966',3.5,'#527784')+
+  p('M-69 -31Q-21 -45 9 -38Q43 -34 70 -32L59 55L-57 59Z','#e4fbff40',2,'#7fa6af99')+
+  packed+p(bagShape,'#efffff26',0)+
+  p('M-63 -82L-56 -46L-67 19L-57 56L-78 70L-71 6ZM62 -80L58 -43L69 1L58 57L78 69L73 13Z','#f1ffff73',1.8,'#7299a58c')+
+  p('M-75 65L-56 58Q-11 66 56 58L75 66L20 70Z','#defaff66',1.7,'#67949c99')+
+  p('M-54 -81L-49 -51M-65 -26L-70 8M-68 26L-65 43M49 -78L45 -54M62 -33L68 -6M64 30L62 43M-47 67L-13 69','none',4.5,'#ffffffec')+
+  p('M-47 -39L-23 10L-39 -32ZM58 54L29 25L46 55ZM-65 55L-43 30L-56 57Z','#ffffff69',0)+
+  p('M-37 -38Q-4 -27 35 -38M-68 64L-38 66M24 66L56 64','none',2.5,'#ffffffc9')
+}
+function bags(x){
+ return g(x,754,e(0,10,100,11,'#39170e55',0)+
+  many(4,j=>g(j%2*4,-9-j*4,p(bagShape,'#d5f7ff55',3,'#6e949e'),'skewX(-24) scale(1 .36)'))+
+  g(0,-25,bagIcon(),'skewX(-24) scale(1 .36)'))
+}
+function drawerFront(x,y,w,h){
+ return g(x,y,board(0,0,w,h,'url(#cabinet)')+
+  r(12,11,w-24,h-23,'#edbf90',11,2)+
+  p(`M19 ${h-19}H${w-19}V20`,'none',4,'#ffdfac')+
+  p(`M20 18H${w-19}M18 20V${h-22}`,'none',3,'#ce9668')+
+  (y===867?g(w/2,64,e(0,5,29,27,'#b47d57')+e(0,0,28,27,'#d89d68')+sprig('paw',0,1,.81)):''))
+}
+function cash(){
+ if(state.hasRegister)return registerBase()
+ return board(865,719,535,210,'#79412a')+
+ many(4,i=>g(895+i*122,721,many(3,j=>g(0,-4*j,r(0,23,108,90,['#ec9854','#ec7a76','#aa8ec4','#94b976'][i],4,2)))+
+ e(57,52,24,30,'#ffffff60',1)+txt(56,49,'₱'+[20,50,100,200][i],19)))+
+   drawerFront(865,771,535,96)+r(1049,807,162,22,'#b97b57',10)+r(1061,810,138,7,'#ffdb98',3,0)+drawerFront(865,867,535,132)+
+   (state.cashOffer?`<g class="cashTarget"><rect x="865" y="718" width="535" height="148" rx="14" fill="#ffe36d22" stroke="#ffdf73" stroke-width="7" stroke-dasharray="15 9"/>`+
+    g(1130,805,r(-115,-22,230,45,'#317560',15)+txt(0,8,'Cash cabinet',25,'round',paper))+'</g>':'')
+}
+function paymentSpeech(){
+ return g(882,199,p('M-86 0H86Q116 0 116 30V68Q116 98 86 98H-58Q-85 129 -132 126Q-103 112 -99 96Q-116 89 -116 68V30Q-116 0 -86 0Z','#fffae8',4)+
+  txt(0,40,'Bayad po!',30,'pack','#993820')+txt(0,78,pesos(state.cashOffer),32,'round','#306951'))
+}
+function tenderArt(value){
+ if(value<20)return g(0,0,changePiece(value),'scale(1.29)')
+ const color={20:'#ffb260',50:'#ff928b',100:'#c7a4ed',200:'#a4d586',500:'#ffe077',1000:'#91c9ef'}[value]
+ return r(-82,-38,164,76,color,7,4)+r(-75,-31,150,62,'#fff4ce55',5,2)+
+  many(2,j=>g(j?60:-60,0,e(0,0,11,22,color,1.5)+flower(0,0,.58)))+
+  e(0,0,47,27,'#fff8d8aa',1.5)+txt(0,10,pesos(value),value>=1000?26:31,'round','#462d27')
+}
+function customerCash(skin){
+ const value=state.cashOffer,grip=value<20?26:66
+ const both=art=>[-1,1].map(s=>g(0,0,art,`scale(${s} 1)`)).join('')
+ return `<g class="cashOffer">`+
+  both(p(`M85 137Q108 164 76 169L${grip} 166L${grip-9} 132L66 133Z`,skin))+
+  hit('customerCash',`Drag ${pesos(value)} to the cash ${state.hasRegister?'register':'cabinet'}`,g(0,124,
+   r(-91,-44,182,91,'transparent',0,0)+tenderArt(value)+
+   both(g(grip,19,e(0,0,14,18,skin,3)+p('M-7 4H6M-6 10H5','none',2)))))+'</g>'
+}
+function changePiece(v){
+ if(v<20)return e(0,3,29,29,'#956634')+e(0,0,29,29,v<1?'#ed996b':v===1?'#d1d0c0':'#ffcf62')+
+  e(0,0,23,23,v===10?'#ffed9f':'#fff8db66',2)+txt(0,8,denomination(v),21)
+ return r(-59,-27,118,58,{20:'#ffb260',50:'#f99c94',100:'#c4a2dd'}[v],5)+
+  r(-53,-21,106,46,'#fff8ce44',4,1.5)+e(0,2,22,22,'#fffae580',1)+txt(0,10,'₱'+v,22)
+}
+function stackedChange(v,count){
+ const depth=Math.min(4,count-1)
+ return g(0,-depth*2,many(depth,i=>g(0,(depth-i)*5,changePiece(v)))+changePiece(v),`scale(${v<20?'.85':'.9'} .78)`)
+}
+function smallDrawer(){
+  return g(1180,701,board(-274,-162,548,267)+r(-260,-153,520,212,'#efad63',6)+
+  values.map((v,i)=>g(i<6?(i%3-1)*170:(i-8)*102,i<3?-118:i<6?-48:22,
+   r(i<6?-81:-47,-31,i<6?162:94,62,'#87472b',5,3)+
+   hit('repay'+v,'Drag '+pesos(v)+' to the table',r(i<6?-77:-48,-31,i<6?154:96,62,'transparent',0,0)+stackedChange(v,5)))).join('')+
+  hit('cash','Close cash drawer',r(-258,62,516,39,'#d48d51',5)+txt(0,89,'Close drawer',20)),'scale(.86 1)')
+}
+function receiptPaper(){
+ const {lines,total}=state.receipt
+ const spacing=lines.length>3?15:21
+ return g(395,610,r(-94,-66,188,139,'#874b2a66',3,0)+r(-97,-70,188,138,'#fff9e5',3,2)+
+  txt(-3,-47,'Resibo',20,'script','#9b3927')+
+  p('M-86 -40H80M-86 28H80','none',1.5,'#ac8665')+
+  lines.map(({name,qty,price},j)=>`<text x="-86" y="${-22+j*spacing}" font-family="round" font-size="14" stroke="none" fill="${ink}">${qty}× ${name}</text>`+
+   txt(59,-22+j*spacing,pesos(qty*price),15)).join('')+
+  txt(-3,45,'Total  '+pesos(total),17)+txt(-3,61,'Tap to review',13,'round','#963724'),'rotate(-5)')
+}
+function customerTray(){
+ const pieces=state.correction||[]
+ const stacks=values.filter(v=>pieces.includes(v))
+  return `<g tabindex="0" role="group" aria-label="Customer change">`+
+ r(-170,-34,340,73,'transparent',0,0)+
+ (stacks.length?stacks.map((v,i)=>g((i-(stacks.length-1)/2)*Math.min(80,315/stacks.length),-12,
+  stackedChange(v,pieces.filter(p=>p===v).length)+txt(0,55,'×'+pieces.filter(p=>p===v).length,24),`scale(${Math.min(.62,2.4/stacks.length)})`)).join(''):
+  txt(0,-6,'Customer’s change',23))+
+  (stacks.length?'':txt(0,34,drawerOpen?'Drag money here':state.hasRegister?'Open the cash register →':'Open the cash cabinet →',19,'round','#81331f'))+'</g>'
+}
+function trayUnits(items){
+ const units=[]
+ for(let j=0;j<items.length;j++){
+  const v=items[j]
+  if(sweetItems.includes(v)){
+   let unit=units.find(u=>u.sweets)
+   if(!unit){unit={sweets:[]};units.push(unit)}
+   unit.sweets.push({v,j})
+  }else units.push({v,j})
+ }
+ return units
+}
+function trayItems(items,handing=false){
+ const units=trayUnits(items)
+ const gap=12,widths=units.map(u=>u.sweets?(118+(u.sweets.length-1)*62)*.68:92)
+ const total=widths.reduce((a,b)=>a+b,0)+gap*(units.length-1),fit=Math.min(1,438/total)
+ let cursor=-total*fit/2
+ return units.map((u,k)=>{
+  const width=widths[k]*fit,cx=cursor+width/2
+  cursor+=width+gap*fit
+  if(u.sweets)return g(cx,-6,handing?hit('give'+k,'Hand the pouch to the customer',sweetPouch(u.sweets,false)):sweetPouch(u.sweets),`scale(${.68*fit})`)
+  return g(cx,-9,hit((handing?'give':'remove')+(handing?k:u.j),(handing?'Hand ':'Remove ')+goods[u.v][0],icon(u.v)),`scale(${.75*fit})`)
+ }).join('')
+}
+function stockDrawer(){
+ const count=storedItems().reduce((sum,i)=>sum+inDrawer(i),0)
+ return `<g id="stockDrawer">`+hit('storage',`Stock drawer • ${count} stored`,
+  r(538,721,277,144,'transparent',0,0)+
+  r(612,746,134,21,'#9d5a2f',8)+r(623,749,112,9,'#f6c37f',4,2)+
+  r(549,786,255,50,'#85462c',7)+r(552,785,249,46,'#ffe3a7',6,2)+
+  txt(677,815,`STOCK DRAWER · ${count}`,20))+'</g>'
+}
+function openStockDrawer(){
+ const all=storedItems(),pages=Math.max(1,Math.ceil(all.length/20))
+ drawerPage=Math.max(0,Math.min(drawerPage,pages-1))
+ const items=all.slice(drawerPage*20,drawerPage*20+20)
+ const columns=Math.min(10,Math.max(4,items.length))
+ const spacing=Math.min(136,1360/columns)
+ const w=columns*spacing+40,h=items.length>10?442:270
+ const contents=items.map((i,j)=>{
+  const x=20+(j%columns+.5)*spacing,y=131+Math.floor(j/columns)*172
+  return g(x,y,hit('stored'+i,`${goods[i][0]} • ${inDrawer(i)} stored`,
+   r(-65,-70,130,167,placing===i?'#ffdd80':'#61321e55',10,2)+
+   e(0,50,48,8,'#431d1666',0)+g(0,-5,displayArt(i),`scale(${i===16?.69:.84})`)+
+   r(-45,58,90,33,paper,7,2)+txt(0,82,'× '+inDrawer(i),23)),`scale(${spacing/136})`)
+ }).join('')
+ return `<g id="openStock">`+g((1440-w)/2,992-h,
+  r(0,6,w,h,'#592c1e',15,4)+r(0,0,w,h,'#da8d4d',15,4)+
+  r(12,53,w-24,h-84,'#a66337',9)+r(12,53,w-24,h-84,'url(#grain)',9,0)+
+   txt(w/2,37,pages>1?`Stock Drawer · ${drawerPage+1}/${pages}`:'Stock Drawer',31,'pack',ink)+
+   (drawerPage?hit('drawerPrev','Previous products',r(12,6,52,42,paper,10)+txt(38,37,'‹',36)):'')+
+   (drawerPage+1<pages?hit('drawerNext','More products',r(w-126,6,52,42,paper,10)+txt(w-100,37,'›',36)):'')+
+  hit('storage','Close stock drawer',e(w-30,27,21,21,'#b33d29')+txt(w-30,36,'×',30,'round',paper))+
+  (contents||txt(w/2,151,'Drawer empty',27,'round',paper))+
+  r(w/2-76,h-23,152,16,'#87512d',7,2)+r(w/2-68,h-21,136,6,gold,3,0))+'</g>'
+}
+function refrigerator(){
+ const qty=state.displayed[iceId],delivery=state.delivery?.[0].i===iceId
+ const label=delivery?'Store ice in refrigerator':qty?`Ice • ${pesos(state.price[iceId])} • ${qty} in refrigerator`:'Restock ice'
+ const packs=many(Math.min(3,qty),j=>g(42+j*33,59,iceBag(),`rotate(${j*9-9}) scale(.5)`))
+  return g(537,870,hit(delivery?'fridge':qty?'buy'+iceId:'orderIce',label,
+  r(0,5,279,124,'#57879a',15,4)+r(0,0,279,122,'#b9eae8',15,4)+
+  r(11,11,136,97,'#5f99ae',11,3)+r(16,16,126,77,'#9ad5e3',7,0)+packs+
+  p('M18 94H140','none',5,'#f8ffff')+p('M25 52L54 20M67 20L49 40','none',5,'#ffffff85')+
+  r(152,34,9,50,paper,5,2)+r(168,13,101,76,'#f6fffb',10,2)+
+  txt(218,45,'❄ ICE',26,'pack','#29668a')+
+  txt(218,74,qty?shelfPrice(iceId):'Restock',qty?Math.min(21,155/shelfPrice(iceId).length):18,'round',priceColor(iceId,'#276386'))+
+  many(6,j=>r(173+j*16,98,10,10,'#6398a1',4,1))+
+  (delivery?'<rect class="stockTarget" width="279" height="126" rx="15"/>':'')))
+}
+function counter(){
+ const items=state.tray
+   return many(3,i=>board(0,712+i*105,1440,105,'#874427'))+
+ postBottom(0)+postBottom(500)+postBottom(818)+postBottom(1412)+
+   drawerFront(31,775,467,92)+drawerFront(31,867,467,132)+
+  (state.bags?hit('bags',`Drag a cellophane bag to the table • ${state.bags} left`,r(49,710,426,132,'transparent',0,0)+bags(149)+bags(365)+r(181,800,172,39,paper,11)+txt(267,827,`BAGS · ${state.bags}`,22)):
+   hit('orderPackaging','Order packaging supplies',r(49,710,426,132,'transparent',0,0)+
+    r(122,725,286,43,paper,8)+txt(265,754,'Order packaging ›',22)+txt(267,827,`BAGS · 0    TINGI · ${state.plastic}`,21)))+
+   hit(state.feedback?'cash':'cabinet',state.hasRegister?'Register drawer':'Money cabinet',cash())+drawerFront(536,720,281,147)+stockDrawer()+refrigerator()+
+  `<g id="deskTools">`+hit('book','Inventory logbook',g(161,613,notebook(),'rotate(-6) skewX(10) scale(1 .88)'))+
+  (state.feedback<0&&state.receipt?hit('receipt','Review customer receipt',receiptPaper()):
+   hit('prices','Price card',g(390,613,priceCard(),'rotate(-6) skewX(9) scale(.94 .91)')))+
+ (state.hasRegister?hit('calc','Cash register',g(1120,611,registerArt(registerReadout()))):
+   hit('calc','Calculator',g(1108,610,calc(),'rotate(3) skewX(-9) scale(1.48 1.1)')))+
+   hit('phone','Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'+
+  tabletop(items)+
+   `<g id="correctionDrawer">${state.feedback<0&&drawerOpen?smallDrawer():''}</g>`
+}
+function tabletop(items){
+ const space=r(-241,-75,482,150,'transparent',0,0)
+ const packed=needsBag(items)&&(state.cashOffer||state.payment||state.handover)
+ const goodsOnTable=packed?hit(state.handover?'give0':'pay',state.handover?'Hand the bag to the customer':'Packed order',g(0,4,bagIcon(items),'scale(.91)')):trayItems(items,!!state.handover)
+ return `<g id="tray"${state.handover?' class="handover"':''}>`+g(725,610,
+  (state.handover||state.feedback?space:hit('tray','Table • View customer order',space))+
+  (state.feedback<0?customerTray():`<g class="tableGoods">${goodsOnTable}</g>`))+'</g>'
+}
+function postBottom(x){return board(x,710,32,341,'url(#beam)')}
+function speech(){
+ let lines=state.order.map(([i,n])=>`${n}× ${goods[i][0]}`)
+ let h=76+lines.length*33
+ return g(882,199,p(`M-86 0H86Q116 0 116 30V${h-30}Q116 ${h} 86 ${h}H-58Q-85 ${h+31} -132 ${h+28}Q-103 ${h+14} -99 ${h-2}Q-116 ${h-9} -116 ${h-32}V30Q-116 0 -86 0Z`,'#fffae8',4)+
+ txt(0,42,state.customer%2?'Pabili po!':'Pabili po:',31,'pack','#993820')+
+  lines.map((v,j)=>txt(0,78+j*33,v,Math.min(24,355/v.length))).join(''))
+}
+function handoverSpeech(){
+ return g(882,199,p('M-86 0H86Q116 0 116 30V56Q116 86 86 86H-58Q-85 117 -132 114Q-103 100 -99 84Q-116 77 -116 54V30Q-116 0 -86 0Z','#fffae8',4)+
+  txt(0,35,'Maraming',28,'pack','#993820')+txt(0,68,'salamat po!',28,'pack','#993820'))
+}
+function deliveryScene(){
+ const {kind,i,qty}=state.delivery[0]
+ const product=kind==='product',name=product?goods[i][0]:kind==='bags'?'Cellophane bags':'Tingi plastic'
+ const canDisplay=product&&state.layout.some((id,slot)=>fitsShelf(i,slot)&&(id==null||id===i))
+ const parcel=product?displayArt(i):kind==='bags'?bagIcon():many(3,j=>g(j*6-6,j*4,sweetPouch([])))
+ const rider=g(623,342,
+  p('M-103 179Q-113 75 -34 64H34Q113 75 103 179Z','#14746c',4)+
+  p('M-61 83L-47 177M61 83L47 177','none',16,gold)+
+  p('M-25 75L0 110L25 75M0 110V173')+
+  r(-101,-116,202,184,'#12615c',79,5)+e(0,0,81,84,'#f4b37e',4)+
+  p('M-104 7C-128 -195 128 -195 104 7L84 25L76 -38H-76L-84 25Z','#199387',4)+
+  p('M-19 -124Q0 -129 19 -124L12 -51H-12Z',gold,0)+
+  p('M-92 -40Q0 -73 92 -40L76 -24Q0 -42 -76 -24Z','#264955',4)+
+  p('M-78 -74Q-68 -97 -44 -103','none',7,'#bceadd')+
+  [-1,1].map(s=>g(0,0,e(94,10,15,27,'#225254')+e(94,10,7,15,gold,1)+
+   p('M21 -5Q35 -14 48 -5')+e(35,13,8,12,ink)+e(33,9,3,4,'white',0)+e(49,33,14,7,'#ef8662',0),`scale(${s} 1)`)).join('')+
+  p('M-17 45Q0 51 17 45Q0 75 -17 45Z','#a64036')+p('M-12 48H12','none',4,paper))
+ const box=g(863,422,
+  r(-108,-36,216,136,'#d89149',5)+p('M-108 -36L-87 -83H87L108 -36Z','#935329')+
+  p('M-108 -36L-87 -83L-123 -113L-144 -64ZM108 -36L87 -83L123 -113L144 -64Z','#f5c578')+
+  p('M-18 7H18V100H-18Z','#f6c883',0)+
+  hit('parcel',`Unpack ${qty} × ${name}`,r(-90,-160,180,128,'transparent',0,0)+g(0,-93,parcel,`scale(${i===16?.92:1.08})`))+
+  p('M-108 -36H108L127 1H-127Z','#f9c97c')+r(-93,16,186,68,paper,5,2)+
+      txt(0,44,`${qty} × ${name}`,kind==='bags'?16:qty>=100?18:21,'pack')+txt(0,70,i===iceId?'Drag to fridge':product?(canDisplay?'Shelf or drawer':'Drag to drawer'):'Drag to bags',19,'round','#11635b'))
+ return `<g class="delivery" role="group" aria-label="Delivery rider">${rider}${box}`+
+   g(863,214,state.delivery.length>1?
+    hit('nextParcel','Show next item in box',r(-119,-36,238,72,'#fffbe9',25)+txt(0,-6,`${state.delivery.length} items left`,25,'pack','#993820')+txt(0,21,'Next item ›',22,'round','#11635b')):
+    r(-119,-36,238,72,'#fffbe9',25)+txt(0,10,'Delivery po!',32,'pack','#993820'))+'</g>'
+}

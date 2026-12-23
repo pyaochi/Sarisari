@@ -1,0 +1,125 @@
+.registerUpgrade{background:#e1f1d9;border-color:#84b398}
+.registerUpgrade .shelfInfo{border-color:#a1c2a3}
+.registerUpgrade .shelfInfo b,.registerUpgrade strong{color:#24594d}
+.registerUpgrade .shelfInfo svg{width:25%}
+#shop:has(.cashTarget) [aria-label="Cash register"]{filter:drop-shadow(0 0 8px #ffea88)}
+
+/* Receipt and raised display sit behind the sloping key deck. */
+#counterTools.till{width:min(468px,calc(100vw / var(--scale)));filter:drop-shadow(-4px 5px 8px #46231455)}
+.till .toolBody{padding:5px 5px 3px;border:0;border-radius:0;background:none;box-shadow:none}
+.tillHead{display:flex;position:relative;align-items:flex-end;gap:10px;margin:0 4%;height:136px;padding:0 11px 8px;background:linear-gradient(transparent 45%,#583d31 45% 48%,#9fd4b0 48% 52%,#64a88a 52%);border-radius:0 0 14px 14px}
+.tillHead>button{position:absolute;right:-13px;top:0;background:#f99b75;font:21px/1 round;padding:0;width:30px;height:30px;border-radius:50%;box-shadow:0 2px #733b29}
+.printer{position:relative;width:39%;flex:none;border:3px solid #4e362b;background:#383a32;border-radius:7px;height:14px;box-shadow:0 3px #bcf0c4,inset 0 3px #211c1a;margin-bottom:3px}
+.paperFeed{position:absolute;left:4%;width:92%;bottom:4px;height:126px;overflow:hidden;pointer-events:none}
+.paperRoll{position:absolute;bottom:0;left:0;width:100%;padding:11px 7px 5px;min-height:88px;text-align:center;font:12px/1.4 round;
+ background:linear-gradient(#fffef3 70%,#f7eed6 90%,#ccba99);color:#573d31;
+ clip-path:polygon(0 0,5% 4%,10% 0,15% 4%,20% 0,25% 4%,30% 0,35% 4%,40% 0,45% 4%,50% 0,55% 4%,60% 0,65% 4%,70% 0,75% 4%,80% 0,85% 4%,90% 0,95% 4%,100% 0,100% 100%,0 100%)}
+.paperRoll strong{font:19px/1.2 script;color:#914931}
+.paperRoll small{font-size:12px;margin:5px auto}
+.paperRoll.printingLine{animation:feedLine .38s steps(6) both}
+.paperRoll.printingTotal{animation:feedTotal .96s both}
+@keyframes feedLine{from{transform:translateY(19px)}to{transform:translateY(0)}}
+@keyframes feedTotal{
+ 0%{transform:translateY(44px);animation-timing-function:steps(7)}
+ 46%,56%{transform:translateY(21px);animation-timing-function:steps(6)}
+ 94%{transform:translateY(-2px)}
+ 100%{transform:translateY(0)}
+}
+.paperRoll .row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.paperTotal{border-top:1px dashed #b39d77;margin-top:3px;padding-top:2px}
+.monitor{flex:1;min-width:0;background:linear-gradient(#a9ddbf,#75b799);border:3px solid #543528;box-shadow:inset 0 4px #e3f6d4,0 4px #396954;border-radius:17px 17px 10px 10px;padding:9px 8px 7px;position:relative}
+.tillScreen{display:grid;align-content:center;min-height:92px;padding:6px 10px;border-radius:9px;
+ border:3px solid #3d3028;background:linear-gradient(112deg,#2d5049 28%,#375b50 28% 42%,#25453f 42%);
+ color:#ccffce;box-shadow:inset 0 5px #182d29aa,0 2px #cef1c2;text-shadow:0 0 4px #85f29955;font:bold 18px/1.34 monospace}
+.tillScreen span{font:14px round}
+.changeDue{color:#ffe890;font-size:23px;border-top:1px dashed #b2e5bf66;padding-top:2px;margin-top:2px}
+.changeDue span{font-size:16px}
+.tillHousing,.closedTill,.till .drawer{
+ border:3px solid #51372c;border-radius:18px 18px 10px 10px;
+ background:linear-gradient(130deg,#bbe6c4,#85c8ac 65%,#66ab94);
+ box-shadow:inset 0 4px #e4f7d4,inset 0 -6px #4c917a,0 4px #563927
+}
+.tillHousing{margin:-4px 1.5% 0;padding:8px 12px 15px;position:relative;z-index:1}
+.tillLabel{display:flex;align-items:center;gap:9px;margin:0 2px 6px;color:#255445;font:19px pack;text-shadow:0 1px #efffd4}
+.tillLabel output{flex:1;min-width:0;text-align:center;background:#2d4943;color:#dcffc6;border:2px solid #4b352a;box-shadow:0 2px #bfe9ca;border-radius:5px;padding:2px 4px;font:14px round;text-shadow:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tillLabel button{width:42px;height:26px;padding:0;font:22px/1 round;border-radius:7px;background:#ffcf64;box-shadow:inset 0 2px #fff8,0 2px #ac794c,0 3px #513728}
+.tillKeys{display:grid;grid-template-columns:minmax(0,1fr) 35%;gap:10px}
+.productBank,.numberBank{display:grid;background:#3a6255;border:2px solid #51372c;padding:5px 5px 8px;gap:6px;border-radius:10px;box-shadow:inset 0 3px #203a35,0 2px #ddf9cc}
+.productBank{align-content:start;grid-auto-rows:38px;background:repeating-linear-gradient(#3c685b 0 39px,#345948 40px 44px)}
+.numberBank{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,27px)}
+.tillKeys button{padding:0 4px;background:linear-gradient(#fffdea,#ffe3b0);border:2px solid #503529;box-shadow:inset 0 2px #fff8,0 3px #bf8856,0 5px #422e25;border-radius:7px;font-size:16px}
+.tillKeys button:active{transform:translateY(3px);box-shadow:0 1px #513728}
+.numberBank button:nth-last-child(3){background:#ff947a}
+.numberBank button:last-child{background:#ffcf64}
+.tillKeys button:disabled{opacity:1;cursor:default;filter:saturate(.55) brightness(.91)}
+.tillKeys .productKey{display:flex;align-items:center;gap:5px;text-align:left;line-height:1.05;font-size:15px}
+.productKey span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.productKey small{font-size:12px;margin-top:1px}
+.productKey b{padding:4px;border-radius:6px;background:#e6ae62;font-size:13px;white-space:nowrap}
+.productKey svg{flex:none;width:30px;height:34px}
+.tillKeys .productKey:disabled{background:#d5efc6;filter:none}
+.productKey:disabled b{background:#39745a;color:white}
+.closedTill{height:61px;display:grid;place-items:center;margin-top:1px;border-radius:9px 9px 15px 15px;background:#589d84;box-shadow:inset 0 6px #386653,inset 0 -6px #3b7662,0 3px #5c3c30}
+.closedTill:before{content:'';width:43%;height:13px;background:linear-gradient(#fff6c9,#e9ac54);border:3px solid #5b3825;border-radius:8px;box-shadow:0 4px #71462d}
+
+/* Six upright bill stacks behind the eight scooped coin compartments. */
+.till .drawer{border-radius:8px 8px 17px 17px;margin-top:2px;padding:6px 8px 12px;background:linear-gradient(#386854,#66a88a 56%,#92ccaa);box-shadow:inset 0 6px #264939,inset 0 -6px #477860}
+#counterTools.till .drawer .keys{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:0 0 6px;padding:4px;background:#423631;border:3px solid #3e2f28;border-radius:9px;box-shadow:inset 0 2px #8f8270,0 2px #d4edc3}
+.till .drawer .cashSlot{position:relative;grid-column:span 3;background:linear-gradient(#2b2827,#534c48 60%,#71675c);border:1px solid #271f1c;border-radius:4px 4px 13px 13px;box-shadow:inset 1px 1px #948275,inset 0 -4px #39312c;min-height:56px}
+.till .drawer .noteSlot{grid-column:span 4;border-radius:4px;min-height:87px;background:linear-gradient(#262222,#635953);padding:0 3px}
+.till .noteSlot::before,.till .noteSlot::after{content:'';position:absolute;pointer-events:none;z-index:1;border:1.5px solid #41322a;box-shadow:0 2px 1px #39190955}
+.till .noteSlot::before{top:1px;width:68%;height:6px;background:linear-gradient(#fff3d9,#927c65);border-radius:4px}
+.till .noteSlot::after{top:3px;height:29%;width:15%;border-radius:3px 3px 7px 7px;background:linear-gradient(90deg,#ae9684,#fff9d9 37%,#d8cab4 52%,#927c65)}
+.money[data-value="1000"]{--face:#8ec6ec;--edge:#538ebd}
+.money[data-value="500"]{--face:#ffdf77;--edge:#cb9336}
+.money[data-value="200"]{--face:#a9da8b;--edge:#66a475}
+#counterTools.till .noteSlot .money{
+ width:98%;height:78%;margin:0 0 4px;border:1.5px solid #502f27;border-radius:4px;
+ padding:23px 0 0;font-size:15px;letter-spacing:-.5px;
+ background:radial-gradient(ellipse 45% 28% at 50% 68%,#fff9daaa 72%,#654d3a44 79%,transparent 82%),
+ repeating-linear-gradient(45deg,#ffffff12 0 3px,transparent 3px 5px),linear-gradient(#6b452644 11%,transparent 11% 85%,#6b452622 85%),var(--face);
+ box-shadow:0 2px var(--edge),0 3px #392a21,0 5px var(--face),0 7px #32261f
+}
+.till .keys .money:after{inset:-3px}
+.till .noteSlot .bill:before{inset:3px;border:1px solid #79583d70;box-shadow:inset 0 0 0 2px #fff5ca55}
+#counterTools.till .keys .coin{width:min(94%,40px);height:auto;aspect-ratio:1;margin:0 0 6px;font-size:14px;letter-spacing:-.45px;box-shadow:0 2px var(--edge),0 3px #36241d,0 5px var(--face),0 7px #251d1a}
+#counterTools.till .keys .centavo{width:min(88%,34px);font-size:13px}
+.till .drawer .changeTray{border-radius:9px;background:#fff3d6}
+.till .trayAmount{font-size:15px}
+.till .drawer .pieces{min-height:39px;padding:1px 0;gap:5px}
+.till .drawer .pieces .money{font-size:13px}
+.till .drawer .pieces .bill{width:53px}
+#counterTools.till .cashHint{font-size:12px;color:#204736}
+#counterTools.till .drawer .primary{background:#245b4c;box-shadow:inset 0 2px #609378,0 3px #50352c;padding:4px;margin-top:4px}
+.till .drawer.opening{transform-origin:top;animation:slideDrawer .38s cubic-bezier(.2,.9,.35,1.1) backwards}
+@keyframes slideDrawer{from{opacity:.5;transform:translateY(-12px) scaleY(.12)}to{opacity:1;transform:none}}
+
+@media(max-width:490px){
+ #counterTools.till{--scale:.88}
+ .tillHead{margin:0 3%;gap:5px;padding-inline:6px}
+ .tillScreen{padding-inline:6px;font-size:16px}
+ .changeDue{font-size:20px}
+ .tillKeys{gap:6px}
+ .tillHousing{padding-inline:7px}
+ .tillLabel{font-size:16px;gap:6px}
+ .till .drawer{padding-inline:4px}
+ #counterTools.till .keys .coin{font-size:12px}
+ #counterTools.till .noteSlot .money{font-size:13px}
+ .paperRoll{font-size:11px;padding-inline:4px}
+}
+@media(max-width:365px){#counterTools.till{--scale:.78}}
+@media(max-height:655px){
+ #counterTools.till{--scale:.86}
+ .tillHead{height:123px}
+ .till .drawer .noteSlot{min-height:75px}
+ .till .drawer .cashSlot:not(.noteSlot){min-height:51px}
+}
+@media(max-height:540px){
+ #counterTools.till{--scale:.8}
+ .till:has(.drawer) .tillKeys{display:none}
+ .till:has(.drawer) .tillHousing{padding-block:5px}
+}
+@media(max-height:390px){
+ #counterTools.till{--scale:.75}
+ .till:has(.drawer) .tillHousing{display:none}
+}
