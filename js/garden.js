@@ -91,7 +91,5 @@ function portraitGarden(){
   sprig('leaf',-12,477,1.8,-69)+sprig('leaf',0,473,2.5,-8)+sprig('leaf',18,475,1.6,42)+
   p('M-43 465H43L34 510H-34Z','#e19572')+r(-48,459,96,16,'#ffc097',5)+
   sprig('petal',-24,439,1.15)+sprig('bud',9,425,1.2)+sprig('petal',34,449,.94),
-  j?'scale(-1 1)':'')).join('')+
-  sprig('vine',477,757,1.35,-12)+sprig('vine',538,743,1.8,7)+
-  sprig('blooms',508,768,1.45,-6)+sprig('rose',518,785,1.12)
+  j?'scale(-1 1)':'')).join('')
 }

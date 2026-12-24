@@ -12,6 +12,7 @@ ${grad('wood','#ffe6b5','#f8d29c','#e8b47e',true)}
 ${grad('beam','#bf895f','#edbd8a','#bb805b')}
 ${grad('cabinet','#f6cd97','#ebbb88','#d69e74',true)}
 ${grad('sky','#b7dfd8','#fff6d5','#ffdfa9',true)}
+${grad('upperSky','#7ac9ea','#b7e5f2','#faefd3',true)}
 ${grad('noon','#379eda','#ace4fa','#fff0bc',true)}
 ${grad('sunset','#976298','#ff9968','#ffde80',true)}
 ${grad('night','#171b49','#454c91','#a17797',true)}
@@ -47,11 +48,20 @@ function background(){
  const layer=(opacity,body)=>opacity?`<g opacity="${opacity}">${body}</g>`:''
  const sky=id=>r(-5,65,1450,480,`url(#${id})`)
  const sunX=604+(hour-8)*17,sunY=181+3*(hour-12)**2
-  return r(-200,-200,1840,1300,'#84462b')+'<g id="neighborhood">'+sky('sky')+layer(noon,sky('noon'))+layer(dusk,sky('sunset'))+layer(night,sky('night'))+
- layer(1-night,e(sunX,sunY,41,41,'#fff6af55',0)+e(sunX,sunY,25,25,'#fff5b9',0))+
- layer(night,many(91,i=>e(i*197%1440,102+i*61%165,1+i%3*.55,1+i%3*.55,'#fff7cd',0))+
- g(729,190,p('M-6 -24A25 25 0 1 0 23 9A23 23 0 0 1 -6 -24','#fff5c7',0)))+
- `<g opacity=".94" stroke="#936f4c">`+layer(.88-night*.8,many(6,i=>g(i*304-90+hour*5,190+i%3*30,p('M0 0Q0 -23 40 -20C38 -69 105 -76 117 -37Q153 -58 165 -18Q209 -19 212 0Z',dusk>.5?'#ffcf92':'#fffce6',0))))+
+ const cloud=p('M0 0Q0 -23 40 -20C38 -69 105 -76 117 -37Q153 -58 165 -18Q209 -19 212 0Z',dusk>.5?'#ffcf92':'#fffce6',0)
+ const skyScene=sky('sky')+layer(noon,sky('noon'))+layer(dusk,sky('sunset'))+layer(night,sky('night'))
+ const skyDetails=
+  layer(1-night,e(sunX,sunY,41,41,'#fff6af55',0)+e(sunX,sunY,25,25,'#fff5b9',0))+
+  layer(night,many(91,i=>e(i*197%1440,102+i*61%165,1+i%3*.55,1+i%3*.55,'#fff7cd',0))+
+  g(729,190,p('M-6 -24A25 25 0 1 0 23 9A23 23 0 0 1 -6 -24','#fff5c7',0)))+
+  layer(.94*(.88-night*.8),many(6,i=>g(i*304-90+hour*5,190+i%3*30,cloud)))
+ // The upper display looks above the rooftops and shares the window's daylight cycle.
+ const shelfSky='<defs><g id="shelfSky"><use href="#skyScene"/>'+
+  layer(1-dusk,sky('upperSky'))+'<use href="#skyDetails"/>'+
+  layer(.86*(1-night),many(5,i=>g(i*345-hour*4,420+i%2*65,cloud,'scale(1.4)')))+
+  layer(night,many(44,i=>e(i*197%1440,280+i*61%230,1+i%3*.55,1+i%3*.55,'#fff7cd',0)))+'</g></defs>'
+ return r(-200,-200,1840,1300,'#84462b')+shelfSky+
+  `<g id="neighborhood"><g id="skyScene">${skyScene}</g><g id="skyDetails">${skyDetails}</g><g opacity=".94" stroke="#936f4c">`+
  `<g opacity="${1-night*.88}">`+
  p('M0 360Q180 180 410 300T740 296T1140 294T1500 296V450H0','#99caa1',0)+
  `</g>`+

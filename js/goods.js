@@ -176,7 +176,7 @@ function meshDisplay(place){
   const needed=state.open&&!state.delivery&&state.order.some(([i,n])=>stock.includes(i)&&state.tray.filter(k=>k===i).length<n)
   const title=`${name} display · ${stock.filter(i=>i!=null).length}/${stock.length}`
   const backing=r(0,top-54,w,588-top,'#a86537',12,5)+
-   `<svg x="8" y="${top}" width="${w-16}" height="${532-top}" viewBox="${x+8} ${top} ${w-16} ${532-top}" overflow="hidden"><use href="#neighborhood"/></svg>`+
+   `<svg x="8" y="${top}" width="${w-16}" height="${532-top}" viewBox="${x+8} ${top} ${w-16} ${532-top}" overflow="hidden"><use class="meshView" href="#neighborhood"/></svg>`+
    r(8,top,w-16,532-top,'url(#bars)')+
    r(4,top-51,w-8,50,'#ffe2aa',10,3)+txt(w/2,top-17,title,26)+
    sprig('blooms',39,top-26,.47)+sprig('blooms',w-39,top-26,.47)
@@ -189,7 +189,7 @@ function meshDisplay(place){
    g(0,5,txt(0,8,'More',27,'pack',paper),`rotate(${side?90:-90})`)+
    g(0,60,`<g class="meshArrow">${p('M-7 -13L7 0L-7 13','none',7,paper)}</g>`,side?'scale(-1 1)':''))
   return `<g class="meshSide" data-side="${name}">`+
-   hit('mesh'+name,title+(needed?' · Requested item':''),handle)+
+   `<g class="meshHandle">${hit('mesh'+name,title+(needed?' · Requested item':''),handle)}</g>`+
    `<g clip-path="url(#meshBounds)"><g class="meshPanel">${g(x,0,backing+rows)}</g></g></g>`
  })
 }

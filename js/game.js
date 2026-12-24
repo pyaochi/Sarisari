@@ -258,45 +258,80 @@ function resize(){
  if(!shop.clientWidth||!shop.clientHeight)return
  const ratio=shop.clientWidth/shop.clientHeight
  const tall=ratio<.96
- const width=tall?1020:1440,fullWidth=width+(displayExpansions()?140:0)
- const counterScale=tall?1020/1440:1,counterY=tall?934:0
- // Fit both drawer rows through y=1000, plus space for the bottom stroke.
- const top=tall?-132:-70,bottom=counterY+1000*counterScale+5
- const height=bottom-top
- // Keep the artwork proportional. Extend the wood around the play area.
+ const width=tall?1020:1440,fullWidth=width+(!tall&&displayExpansions()?140:0)
+ const height=tall?1800:1075
  const w=Math.max(fullWidth,height*ratio),h=Math.max(height,fullWidth/ratio)
- const x=(width-w)/2,y=top-(h-height)/2
+ const x=(width-w)/2,y=tall?0:-70-(h-height)/2
  shop.setAttribute('viewBox',`${x} ${y} ${w} ${h}`)
  const frame=shop.querySelector('#shopFrame')
  const edge=(w-width)/2
  frame.innerHTML=edge>0?many(2,j=>g(j?width+edge:x,y,gardenEdge(edge,h),j?'scale(-1 1)':'')):''
- // Keep the status board close to the top when there is extra vertical space.
- const statusY=Math.max(-170,y+8)
- const set=(selector,transform)=>shop.querySelector(selector).setAttribute('transform',tall?transform:'')
- set('#street','translate(-240 0)')
- set('#leftShelf','translate(0 550)')
- set('#rightShelf','translate(-420 550)')
- shop.querySelector('#shopCounter').setAttribute('transform',`translate(0 ${counterY}) scale(${counterScale})`)
- if(displayExpansions()){
-  set('[data-side="Left"]','translate(0 550)')
-  set('[data-side="Right"]','translate(-420 550)')
+ // Reposition the same live controls on rotation, including any sale in progress.
+ const set=(selector,transform)=>shop.querySelectorAll(selector).forEach(el=>el.setAttribute('transform',transform))
+ shop.classList.toggle('portrait',tall)
+ for(const view of shop.querySelectorAll('.meshView')){
+  view.setAttribute('href',tall?'#shelfSky':'#neighborhood')
  }
- set('#deskTools','translate(0 -505) scale(1.4)')
+ if(!tall){
+  set('#street,#leftShelf,#rightShelf,.meshSide,.meshHandle,#shopCounter,#deskTools,#deskTools [data-id="calc"],#deskTools [data-id="phone"],#tray,#correctionDrawer','')
+  set('#statusBoard',`translate(14 ${Math.max(-170,y+8)})`)
+  return
+ }
+ portraitLayout(h,set)
+}
+function portraitLayout(height,set){
+ // Stack the shop from the status board down. Give taller screens more usable
+ // counter space while keeping the customer, tools and products in proportion.
+ const extra=height-1800
+ const header=120+Math.min(36,extra*.08)
+ const shelf=540+Math.min(65,extra*.14)
+ const windowHeight=600+Math.min(120,extra*.29)
+ const table=138+Math.min(130,extra*.28)
+ const tools=192+Math.min(50,extra*.1)
+ const drawers=210+Math.min(30,extra*.06)
+ const tableY=header+shelf+windowHeight,drawerY=tableY+table+tools
+ const streetScale=windowHeight/600
+ set('#portraitHeader',`scale(1 ${header/120})`)
+ set('#statusBoard',`translate(33 ${(header-103)/2}) scale(1.59)`)
+ const rack=`translate(0 ${header}) scale(1 ${shelf/540})`
+ set('#portraitRack,#leftShelf,[data-side="Left"]',rack)
+ set('#rightShelf,[data-side="Right"]',rack+' translate(-420 0)')
+ // On phones the extra displays open from the gap between the two shelf banks.
+ set('[data-side="Left"] .meshHandle','translate(510 0)')
+ set('[data-side="Right"] .meshHandle','translate(-510 0)')
+ set('#street',`translate(510 ${tableY}) scale(${streetScale}) translate(-720 -535)`)
+ // Keep the plants within the side windows as the centre opening grows.
+ const leftSpace=510-353*streetScale,rightSpace=510-331*streetScale
+ set('#portraitPlants',`translate(0 ${tableY}) scale(1 ${streetScale}) translate(0 -535)`)
+ set('#portraitPlants > g:first-child',`translate(${leftSpace/2} 0) scale(${Math.min(1,leftSpace/118)} 1)`)
+ set('#portraitPlants > g:last-child',`translate(${1020-rightSpace/2} 0) scale(-1 1)`)
+ set('#portraitTable',`translate(0 ${tableY}) scale(1 ${table/148})`)
+ set('#portraitTools',`translate(0 ${tableY+table}) scale(1 ${tools/182})`)
+ set('#portraitBase',`translate(0 ${drawerY}) scale(1 ${(height-drawerY)/210})`)
+ // The drawer art uses the desktop's 1440-unit coordinate system.
+ const sx=1020/1440,sy=sx*drawers/210
+ set('#shopCounter',`translate(0 ${drawerY}) scale(${sx} ${sy}) translate(0 -710)`)
+ const atCounter=(x,dy,scale)=>`translate(${x/sx} ${710+dy/sy}) scale(${scale/sx} ${scale/sy})`
+ set('#deskTools',atCounter(22,-tools/2-5,1)+' translate(0 -611)')
  set('#deskTools [data-id="calc"]','translate(-478 0)')
- set('#deskTools [data-id="phone"]','translate(-456 0)')
- set('#tray',state.feedback<0&&drawerOpen?'translate(-658 -289) scale(1.45)':'translate(-333 -287) scale(1.45)')
- set('#correctionDrawer','translate(-68 0)')
- shop.querySelector('#shelfWall').style.display=tall?'':'none'
- shop.querySelector('#statusBoard').setAttribute('transform',tall?`translate(60 ${statusY}) scale(1.5)`:`translate(14 ${statusY})`)
+ set('#deskTools [data-id="phone"]','translate(-438 0)')
+ const correcting=state.feedback<0&&drawerOpen
+ set('#tray',atCounter(correcting?270:510,-tools-table/2,correcting?1:Math.min(1.35,table/150))+' translate(-725 -610)')
+ set('#correctionDrawer',atCounter(786,-tools-table/2,.92)+' translate(-1180 -672)')
 }
 function shelfWall(){
  return `<g id="shelfWall" pointer-events="none">`+
-  board(-10,540,1040,96,'#9d562e')+
-  '<svg y="636" width="1020" height="445" viewBox="210 90 1020 445" overflow="hidden"><use href="#neighborhood"/></svg>'+
-  r(0,636,1020,445,'url(#bars)')+
-  board(-10,894,1040,20)+board(-10,1060,1040,24)+
-   `<g id="portraitTable">`+board(-10,1085,1040,340)+board(-10,1260,1040,20,'#b66335')+
-   board(-10,1418,1040,20,'#b66335')+'</g>'+portraitGarden()+'</g>'
+  `<g id="portraitHeader">${board(-10,0,1040,120,'url(#cabinet)')}</g>`+
+  `<g id="portraitRack">`+board(-10,0,1040,90,'#9d562e')+
+  '<svg y="90" width="1020" height="445" viewBox="210 90 1020 445" overflow="hidden"><use href="#shelfSky"/></svg>'+
+  r(0,90,1020,445,'url(#bars)')+
+  board(-10,344,1040,20)+board(-10,510,1040,30)+
+  sprig('vine',483,215,1.35,-12)+sprig('vine',538,197,1.6,7)+
+  sprig('blooms',510,222,1.38,-6)+sprig('rose',518,239,1.12)+'</g>'+
+  `<g id="portraitPlants">${portraitGarden()}</g>`+
+  `<g id="portraitTable">${board(0,0,1020,148)+sprig('blooms',0,149,.74)+sprig('blooms',1020,149,.74)}</g>`+
+  `<g id="portraitTools">${board(-10,0,1040,166)+board(-10,166,1040,16,'#b66335')}</g>`+
+  `<g id="portraitBase">${board(-10,0,1040,210,'#874427')}</g></g>`
 }
 shop.addEventListener('animationend',event=>{
  if(event.animationName==='walkIn'||event.animationName==='walkOut')event.target.remove()
@@ -362,7 +397,7 @@ function render(){
   (state.delivery?.[0].kind==='product'&&state.delivery[0].i!==iceId?hit('storeParcel','Store delivery in stock drawer',`<rect class="stockTarget" x="538" y="721" width="277" height="144" rx="16"/>`):'')+
   (state.delivery&&state.delivery[0].kind!=='product'?hit('supplies','Store packaging',`<rect class="stockTarget" x="45" y="710" width="434" height="95" rx="16"/>`):'')+
   '</g><g id="shopFrame" pointer-events="none"></g>'+shelves()+statusBoard()+
-  '<rect x="0" y="-150" width="1440" height="1800" filter="url(#noise)" opacity=".075" pointer-events="none" style="mix-blend-mode:multiply"/>'
+  '<rect x="0" y="-150" width="1440" height="2700" filter="url(#noise)" opacity=".075" pointer-events="none" style="mix-blend-mode:multiply"/>'
  resize()
  customerVoice.sync(shop.querySelector('[data-speech]'))
  showMesh(state.cashOffer||state.payment||state.handover||state.feedback||!displayExpansions()?null:pinnedMesh,true)
@@ -1106,7 +1141,8 @@ function deliveryTarget(event){
  return document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-id^="slot"],[data-id="supplies"],[data-id="storeParcel"],[data-id="fridge"],[data-id^="buy"]')
 }
 function overTray(event){
- const box=document.querySelector('#tray').getBoundingClientRect()
+ const fullTable=shop.classList.contains('portrait')&&!(state.feedback<0)
+ const box=shop.querySelector(fullTable?'#portraitTable > rect':'#tray').getBoundingClientRect()
  return event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom
 }
 function overCabinet(event){

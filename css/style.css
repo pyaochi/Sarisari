@@ -4,8 +4,10 @@
 *{box-sizing:border-box}
 body{margin:0;background:#48261b;color:#51291e;font:18px round,sans-serif}
 main{position:fixed;inset:0;height:100dvh;overflow:hidden;background:#d6daaa}
-#shop{display:block;width:100%;height:100%;user-select:none;touch-action:manipulation}
+/* Keep single-finger drags on the SVG, even when they start on a nested path. */
+#shop{display:block;width:100%;height:100%;user-select:none;touch-action:pinch-zoom}
 #shop [fill="transparent"]{stroke:none}
+#shop:not(.portrait) #shelfWall{display:none}
 [role=button]{cursor:pointer;outline:none;transition:filter .15s}
 [role=button]:is(:hover,:focus-visible){filter:brightness(1.1) drop-shadow(0 0 5px #fff4a7)}
 [data-id^=buy],[data-id=bags],[data-id^=give],[data-id^=repay],[data-id=parcel]{cursor:grab;touch-action:none;user-select:none}
@@ -14,7 +16,8 @@ main{position:fixed;inset:0;height:100dvh;overflow:hidden;background:#d6daaa}
 [data-side="Right"] .meshPanel{transform:translateX(90px)}
 .meshSide.expanded .meshPanel{visibility:visible;pointer-events:auto;opacity:1;transform:none;transition-delay:0s}
 .dragging .meshPanel{transition:none}
-.meshSide.expanded .meshArrow{transform:scaleX(-1)}
+#shop:not(.portrait) .meshSide.expanded .meshArrow,
+#shop.portrait .meshSide:not(.expanded) .meshArrow{transform:scaleX(-1)}
 .meshSide [aria-pressed=true] .meshArrow{filter:drop-shadow(0 0 5px #ffe081)}
 .meshSide [aria-pressed=true] rect:nth-of-type(2){fill:#9d5a2f}
 .stockTarget{fill:#17664a55;stroke:#ffe987;stroke-width:5;stroke-dasharray:10 7}
