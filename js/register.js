@@ -55,8 +55,8 @@ function registerReceipt(){
   const n=entered.filter(v=>v===i).length
   return row(`${n}× ${goods[i][0]}`,pesos(n*state.price[i]))
  }).join('')
- return `<div class="printer"><div class="paperFeed"><div class="paperRoll"><strong>Sari-Sari</strong>
-  ${lines||'<small>Day '+state.day+' · '+timeText()+'</small>'}
+  return `<div class="printer"><div class="paperFeed"><div class="paperRoll"><strong style="overflow-wrap:anywhere">${storeNameText()}</strong>
+  ${lines||'<small class="registerTime">Day '+state.day+' · '+timeText()+'</small>'}
   <div class="paperTotal">${row('Total',pesos(state.payment?rungTotal():total()))}</div></div></div></div>`
 }
 function registerKeys(){
@@ -124,6 +124,7 @@ function ringProduct(i,qty=1){
  productCode=''
  localStorage.setItem(saveKey,JSON.stringify(state))
  shop.querySelector('.tillDigits').innerHTML=registerDigits(registerReadout())
+ layerContent.delete(shop.querySelector('#fixtures'))
  const body=dock.querySelector('.toolBody')
  body.innerHTML=registerPanel()
  const ready=registerReady()

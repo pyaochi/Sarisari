@@ -100,10 +100,16 @@ addLevels([
   ['Ube Hopia',65,'#9562b0','gift'],['Peanut Brittle',70,'#b95744','gift']]]
 ])
 moreSnacks.ids=categories[0].ids.slice(4)
-categories.push({name:'Packaging Supplies',ids:[goods.length,goods.length+1]},...milestones.slice(1))
+categories.push({name:'Packaging Supplies',ids:[goods.length,goods.length+1]},
+ {name:'Defense Supplies',ids:weaponIds.map((_,i)=>goods.length+2+i)},...milestones.slice(1))
 const requiredLevel=new Map(categories.flatMap(c=>c.ids.map(i=>[i,c.level||1])))
 for(const id of moreSnacks.ids)requiredLevel.set(id,moreSnacks.level)
 const canOrder=i=>requiredLevel.get(i)<=state.level
+// Ice has a separate freezer. Only snack products can use the starting hooks.
+const shelfProducts=goods.length-1
+const usableHooks=Math.min(hookCount,goods.filter((_,i)=>isSnack(i)).length)
+const extraSpaces=shelfProducts-(shelfPlaces.length-hookCount+usableHooks)
+const shelfCosts=Array.from({length:Math.ceil(extraSpaces/slotsPerExpansion)},(_,i)=>i===0?300:i*750)
 // The level remembers the best day, but separate days never add up to a daily goal.
 const levelSales=()=>Math.max(state.salesCredit,state.revenue)
 const goalText=goal=>`${pesos(goal.sales)} in one day + ${pesos(goal.cash)} cash`
@@ -111,8 +117,8 @@ function updateLevel(){
  state.level??=1
  // A pending notification in an older save may refer to a category that moved up.
  if(state.newCategory)state.newCategory=milestones[state.level-2]?.name
- // Wait for the correct balance after resolving a change dispute.
- if(state.feedback)return
+ // A sale can still be refunded before the customer receives their items.
+ if(state.feedback||state.pendingSale)return
  const sales=levelSales()
  for(const goal of milestones){
   if(sales<goal.sales||state.cash<goal.cash)break
@@ -132,8 +138,9 @@ function levelPercent(){
 function levelCard(){
  const goal=nextLevelGoal()
  const metric=(label,value,current,target)=>`<div>${label}<strong>${value}</strong><progress aria-label="${label}" value="${Math.min(current,target)}" max="${target}"></progress></div>`
- const dailyPercent=goal?Math.min(100,Math.floor(cents(state.revenue)*10000/cents(goal.sales))/100):0
- const salesGoal=goal?metric(`Sales goal · ${pesos(goal.sales)}`,`${dailyPercent}%`,state.revenue,goal.sales):''
+ const credited=goal&&levelSales()>=goal.sales?goal.sales:state.revenue
+ const salesPercent=goal?Math.floor(cents(credited)*10000/cents(goal.sales))/100:0
+ const salesGoal=goal?metric(`Sales goal · ${pesos(goal.sales)}`,`${salesPercent}%`,credited,goal.sales):''
  return `<div class="levelCard"><b>Level ${state.level} / ${milestones.length+1}</b> ${goal?'Next: '+goal.name:'All categories unlocked!'}
   <div>Total sales today<strong>${pesos(state.revenue)}</strong></div>
   ${salesGoal}${goal?metric('Cash on hand',`${pesos(state.cash)} / ${pesos(goal.cash)}`,state.cash,goal.cash):''}</div>`
@@ -142,7 +149,7 @@ function categoryMenu(rows,expanded){
  return categories.map(({name,ids,level=1,sales,cash},index)=>{
   const locked=level>state.level
   const first=ids[0]
-  const art=first===goods.length?bagIcon():displayArt(first)
+  const art=first===goods.length?bagIcon():first===goods.length+2?weapons.cross():displayArt(first)
   const info=locked?`Level ${level} · ${goalText({sales,cash})}`:''
   const heading=`<svg aria-hidden="true" viewBox="-90 -95 180 180" stroke="${ink}" stroke-width="3" stroke-linejoin="round">${art}</svg>
    <span>${name}<small>${info}</small></span>`

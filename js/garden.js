@@ -39,12 +39,14 @@ function cottageRoof(){
   sprig('blooms',466,141,.78,-9)+sprig('blooms',1000,142,.74,18)
 }
 function shopSwitch(){
- const ended=isClosed()&&!state.handover&&!state.feedback
- const label=ended?'Closed':state.open?'Close':'Open'
- return g(0,-66,hit('toggleShop',ended?'View day summary':label+' store',
+ const label=state.open?'Close':'Open'
+ return g(0,-66,hit('toggleShop',label+' store',
   r(-87,-28,174,61,'#905942',22,4)+r(-87,-32,174,59,paper,21,4)+
-  r(-80,-26,160,47,state.open||ended?'#b5524c':'#457856',16,1.8)+
+  r(-80,-26,160,47,state.open?'#b5524c':'#457856',16,1.8)+
   sprig('paw',-52,-1,.65)+txt(17,9,label,31,'pack','#fff9e0')))
+}
+function storeNameText(){
+ return (state.storeName||'Sari-Sari').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 }
 function cottageSign(){
  return g(720,72,
@@ -61,10 +63,17 @@ function cottageSign(){
   sprig('vine',-201,5,.68,-9)+sprig('vine',201,5,.61,8)+
   sprig('blooms',-195,-19,.76,-31)+sprig('blooms',196,-19,.78,32)+
   sprig('rose',-173,0,.9)+sprig('rose',182,-22,.78)+
-  txt(0,31,'Sari-Sari',64,'script','#775042','#fff4d8',8)+
-  txt(0,68,'S T O R E',22,'round','#7f5640')+
-  p('M-108 60H-71M71 60H108','none',3,'#b17b52')+
+   txt(0,31,storeNameText(),state.storeName?Math.min(62,470/state.storeName.length):64,'script','#775042','#fff4d8',8)+
+   txt(0,68,state.storeName?'Sari-Sari Store':'S T O R E',22,'round','#7f5640')+
+   p('M-114 60H-88M88 60H114','none',3,'#b17b52')+
   sprig('petal',-141,47,.89)+sprig('petal',144,44,.87))
+}
+function drawerFront(x,y,w,h){
+ return g(x,y,board(0,0,w,h,'url(#cabinet)')+
+  r(12,11,w-24,h-23,'#edbf90',11,2)+
+  p(`M19 ${h-19}H${w-19}V20`,'none',4,'#ffdfac')+
+  p(`M20 18H${w-19}M18 20V${h-22}`,'none',3,'#ce9668')+
+  (y===867?g(w/2,64,e(0,5,29,27,'#b47d57')+e(0,0,28,27,'#d89d68')+sprig('paw',0,1,.81)):''))
 }
 function gardenTrim(){
  return `<g pointer-events="none" aria-hidden="true">`+

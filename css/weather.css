@@ -1,0 +1,21 @@
+#shop{--bend:1.5deg;--breeze:5s;--drift:38s}
+#shop[data-weather="Cold Winds"]{--bend:10deg;--breeze:2.4s;--drift:13s}
+#shop[data-weather="Rainy"]{--bend:6deg;--breeze:3s;--drift:20s}
+#shop[data-weather="Bagyo"]{--bend:19deg;--breeze:1.3s;--drift:6s}
+.windPalm,.windPlant{animation:windBend var(--breeze) ease-in-out infinite alternate}
+.windPalm{transform-origin:0 200px}
+.windPlant{transform-origin:0 0;animation-delay:-1.3s}
+@keyframes windBend{0%{transform:skewX(calc(var(--bend)*-.23))}35%{transform:skewX(calc(var(--bend)*-.76))}56%{transform:skewX(calc(var(--bend)*-.46))}100%{transform:skewX(calc(var(--bend)*-1))}}
+#weatherSky .cloudBank{animation:cloudDrift var(--drift) linear infinite}
+#weatherSky .bank1{animation-duration:calc(var(--drift)*1.35)}
+@keyframes cloudDrift{to{transform:translateX(744px)}}
+.rainFall{animation:downpour .82s linear infinite}
+[data-weather="Bagyo"] .rainFall{animation:drivingRain .5s linear infinite}
+@keyframes downpour{to{transform:translate(150px,425px)}}
+@keyframes drivingRain{to{transform:translate(510px,425px)}}
+.rainRing{transform-box:fill-box;transform-origin:center;animation:ripple .85s ease-out infinite}
+@keyframes ripple{from{transform:scale(.1)}to{transform:scale(1.4);opacity:0}}
+.gust{animation:windTrail 4.7s linear infinite}
+[data-weather="Bagyo"] .gust{animation-duration:2.3s}
+@keyframes windTrail{from{transform:translate(-780px,55px)}to{transform:translate(1490px,-30px)}}
+@media(prefers-reduced-motion:reduce){.windPalm,.windPlant,#weatherSky .cloudBank,.rainFall,.rainRing,.gust{animation:none}}

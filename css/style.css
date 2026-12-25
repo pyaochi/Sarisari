@@ -13,16 +13,15 @@ main{position:fixed;inset:0;height:100dvh;overflow:hidden;background:#d6daaa}
 [data-id^=buy],[data-id=bags],[data-id^=give],[data-id^=repay],[data-id=parcel]{cursor:grab;touch-action:none;user-select:none}
 #shop.lowerOnly .hookSpace{visibility:hidden}
 .meshPanel{visibility:hidden;opacity:0;pointer-events:none;transform:translateX(-90px);transition:transform .2s,opacity .18s,visibility 0s .2s;filter:drop-shadow(0 6px 7px #45201688)}
-[data-side="Right"] .meshPanel{transform:translateX(90px)}
+[data-side^="Right"] .meshPanel{transform:translateX(90px)}
 .meshSide.expanded .meshPanel{visibility:visible;pointer-events:auto;opacity:1;transform:none;transition-delay:0s}
 .dragging .meshPanel{transition:none}
 #shop:not(.portrait) .meshSide.expanded .meshArrow,
 #shop.portrait .meshSide:not(.expanded) .meshArrow{transform:scaleX(-1)}
 .meshSide [aria-pressed=true] .meshArrow{filter:drop-shadow(0 0 5px #ffe081)}
-.meshSide [aria-pressed=true] rect:nth-of-type(2){fill:#9d5a2f}
 .stockTarget{fill:#17664a55;stroke:#ffe987;stroke-width:5;stroke-dasharray:10 7}
 .stockTarget.over{fill:#8fff9366;stroke:#acffad;stroke-dasharray:none}
-.delivery.arriving{animation:deliver .55s ease-out}
+.delivery.arriving,.riderArrival{animation:deliver .55s ease-out}
 @keyframes deliver{from{opacity:0;transform:translateY(48px)}}
 body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 #tray.handover{filter:drop-shadow(0 0 7px #ffc933);animation:handoverHint 1.4s ease-in-out infinite}
@@ -38,43 +37,68 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 #carry{pointer-events:none;filter:drop-shadow(5px 10px 4px #4b211c66)}
 [data-id=customerCash]{cursor:grab;touch-action:none;filter:drop-shadow(0 2px 5px #ffe795)}
 .cashOffer{animation:offerCash .35s ease-out}
+.cashReturned{pointer-events:none;animation:takeBack .45s ease-out both}
+@keyframes takeBack{from{transform:translateY(19px)}to{transform:translateY(-9px)}}
+[data-speech=walkout]{animation:clockShake .85s ease-in-out 2}
 @keyframes offerCash{from{opacity:0;transform:translateY(20px)}}
 .dragging [data-id=customerCash]{opacity:.3}
 .cashTarget{filter:drop-shadow(0 0 6px #ffed88)}
 [data-id=cabinet].over .cashTarget rect:first-child{fill:#8fff9366;stroke:#95ffac;stroke-dasharray:none}
 .blink{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
 @keyframes blink{0%,94%,98%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
-.catTail path{animation:tailSwish 3.4s ease-in-out infinite}
+.catTail{transform-origin:29px 33px;animation:tailSwish 3.4s ease-in-out infinite}
 .catArrival{animation:catApproach 2.4s var(--trot-delay) linear both}
 .catArrival .catPaw{animation:catStep .36s var(--trot-delay) ease-in-out 4}
 .catArrival .catPaw.right{animation-delay:calc(var(--trot-delay) + .18s)}
+.catDeparture{animation:catDepart 2.4s linear both}
+.catDeparture .catPaw{animation:catStep .22s ease-in-out infinite}
+.catDeparture .catPaw.right{animation-delay:.11s}
+.catRunner{display:none}
+.catArrival .frontView{display:inline;animation:catRunVisible 2.4s var(--trot-delay) linear both}
+.catArrival .catSeated{animation:catSitVisible 2.4s var(--trot-delay) linear both}
+.catDeparture .catSeated,.catDeparture .frontView{display:none}
+.catDeparture .rearView{display:inline}
+.catPose:not(.catArrival) .frontView *,
+.catPose:not(.catDeparture) .rearView *,
+.catDeparture .catSeated *{animation:none}
+.catRunLeg{transform-origin:0 0;animation:catLegStride .32s ease-in-out infinite alternate}
+.catRunLeg.leg-1{animation-delay:-.32s}
+.catRunLeg.hind{animation-direction:alternate-reverse}
+.catRunTorso{animation:catRunBounce .32s ease-in-out infinite}
+.catRunTail{transform-origin:0 20px;animation:catTailRun .4s ease-in-out infinite alternate}
+@keyframes catLegStride{from{transform:translateY(-5px) rotate(-16deg) scaleY(.75)}to{transform:translateY(3px) rotate(13deg) scaleY(1.1)}}
+@keyframes catRunBounce{50%{transform:translateY(-5px) scale(1.03,.93)}}
+@keyframes catTailRun{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes catRunVisible{0%,90%{visibility:visible}91%,100%{visibility:hidden}}
+@keyframes catSitVisible{0%,90%{visibility:hidden}91%,100%{visibility:visible}}
+@keyframes catDepart{
+ from{transform:translateX(0)}
+ to{transform:translateX(800px)}
+}
+.catWalkLeg{transform-origin:0 0;animation:catWalkStride .42s ease-in-out infinite alternate}
+.catWalkLeg.far{animation-delay:-.42s}
+.catWalkLeg.backLeg{animation-direction:alternate-reverse}
+.catWalkBody{animation:catWalkSway .84s ease-in-out infinite}
+@keyframes catWalkStride{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes catWalkSway{50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.catDeparture{animation-duration:.01s}.catArrival .frontView{display:none}.catArrival .catSeated{animation:none}.catRunLeg,.catRunTorso,.catRunTail{animation:none}}
 @keyframes catStep{
  50%{transform:translateY(-15px) rotate(12deg)}
 }
 @keyframes catApproach{
- 0%{transform:translate(-182px,-56px) scale(.3);opacity:0}
- 10%{transform:translate(-160px,-51px) scale(.36);opacity:1}
- 18%{transform:translate(-140px,-56px) scale(.4)}
- 26%{transform:translate(-120px,-42px) scale(.46)}
- 34%{transform:translate(-100px,-47px) scale(.51)}
- 42%{transform:translate(-80px,-32px) scale(.56)}
- 50%{transform:translate(-60px,-36px) scale(.62)}
- 60%{transform:translate(-42px,-12px) scale(.69)}
- 67%{transform:translate(-35px,0) scale(.76,.56);animation-timing-function:ease-out}
- 80%{transform:translate(-15px,-58px) scale(.9,1);animation-timing-function:ease-in}
- 91%{transform:translateY(6px) scale(1.06,.88);animation-timing-function:ease-out}
- 100%{transform:none}
+ from{transform:translateX(-1050px)}
+ 90%,100%{transform:translateX(0)}
 }
 .catBreath{transform-origin:0 40px;animation:catBreath 3s ease-in-out infinite}
 .catHead{transform-origin:0 25px;animation:catTilt 9s ease-in-out infinite}
 #shopCat .blink{animation-duration:4.2s}
-#shopCat :is(.catTail path,.catBreath,.catHead,.blink){animation-delay:var(--cat-phase)}
+#shopCat :is(.catTail,.catBreath,.catHead,.blink){animation-delay:var(--cat-phase)}
 @keyframes tailSwish{
- 0%,100%{d:path("M29 33C65 43 94 42 98 1")}
- 28%{d:path("M29 33C99 52 111 -12 83 -28")}
- 42%{d:path("M29 33C90 50 111 -1 92 -20")}
- 74%{d:path("M29 33C58 38 93 54 116 20")}
- 86%{d:path("M29 33C67 41 104 49 110 9")}
+ 0%,100%{transform:rotate(0)}
+ 28%{transform:rotate(-22deg)}
+ 42%{transform:rotate(-16deg)}
+ 74%{transform:rotate(14deg)}
+ 86%{transform:rotate(7deg)}
 }
 @keyframes catBreath{50%{transform:scale(1.015,1.055)}}
 @keyframes catTilt{
@@ -82,10 +106,19 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
  24%,33%{transform:rotate(-9deg)}
  76%,84%{transform:rotate(7deg)}
 }
-#toast{position:fixed;top:3%;pointer-events:none;padding:9px 22px;border:3px solid;border-radius:22px;background:#fff3d4;opacity:0;transition:.2s;text-align:center}
+#toast{position:fixed;bottom:max(3%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;pointer-events:none;padding:9px 22px;border:3px solid;border-radius:22px;background:#fff3d4;opacity:0;transition:.2s;text-align:center}
 #toast.show{opacity:1}
 dialog{color:inherit;background:repeating-linear-gradient(#fff4d8 0 35px,#efdcbc 35px 36px);width:min(540px,94vw);padding:30px;border:5px solid;border-radius:22px;box-shadow:0 8px #ac7042,0 12px #562e21,0 24px 60px #28100b77;max-height:88dvh}
 dialog[open]{animation:zoom .25s ease-out;transform-origin:var(--origin)}
+#zoom[open]:not(:modal){
+ position:fixed;inset:auto auto 14px 12px;margin:0;z-index:2;
+ animation:toolRise .25s ease-out
+}
+#zoom{zoom:var(--uiSize,1)}
+#zoom.phone[open]:not(:modal){left:auto;right:calc(8px / var(--uiSize,1))}
+#zoom:not(.phone){max-width:calc(94vw / var(--uiSize,1));max-height:calc(88dvh / var(--uiSize,1))}
+#zoom:not(.phone) section{max-height:calc(88dvh / var(--uiSize,1) - 26px)}
+@keyframes toolRise{from{transform:translateY(110%)}}
 @keyframes zoom{from{transform:scale(.23);opacity:.5}}
 dialog::backdrop{background:#32190e88;backdrop-filter:blur(3px)}
 button{cursor:pointer;font:inherit;font-weight:bold;border-radius:12px;border:2px solid #542d21;color:inherit;background:#ffd384;padding:6px 13px;box-shadow:0 3px #83472d}
@@ -96,10 +129,43 @@ button:disabled{opacity:.5;cursor:default}
 h2{margin:0 30px 12px;font:34px pack;text-align:center;color:#a43925}
 p{text-align:center;margin:12px 0}
 .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:5px;border-bottom:1px solid #79451f33}
+.book h3{margin:14px 0 5px;font-size:18px}
+.refillItem,.refillTotal{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #79451f44}
+.refillItem,.book summary{cursor:pointer}
+.refillItem input{width:23px;height:23px;accent-color:#337260;flex:none}
+.refillItem>span:first-of-type{flex:1}
+.refillPrice{text-align:right}
+.refillItem b{color:#aa4029;font-size:15px}
+.book details b{color:#337260}
+.book summary{padding:14px 0;color:#246452;font-weight:bold}
+.refillTotal{position:sticky;top:0;background:#fff4d8;flex-wrap:wrap;gap:7px;padding-right:44px}
+.book section{scroll-padding-top:120px}
+.refillTotal button{font-size:16px;padding:8px}
+.refillTotal .primary{margin:0;flex:1 1 145px}
+.refillTotal small{width:100%;text-align:center}
 .row span:first-child{flex:1}
 small{display:block;font-size:14px;color:#8b5030}
 .primary{background:#43816b;color:white;width:100%;margin-top:16px}
 .end .newDay{width:100%;margin-top:12px}
+.end .morning{background:#fff1c8}
+.end p{margin:16px 0 4px}
+.end section{text-align:center}
+.dailyReport{width:100%;border-spacing:0;font-variant-numeric:tabular-nums;text-align:right}
+.dailyReport th,.dailyReport td{padding:8px 7px;border-bottom:1px solid #79451f33}
+.dailyReport th:first-child{text-align:left}
+.dailyReport thead{background:#f2d6a4}
+.dailyReport thead th[scope=col]{width:25%}
+.dailyReport thead th:first-child{border-radius:12px 0 0 0}
+.dailyReport thead th:last-child{border-radius:0 12px 0 0;background:#386e5b;color:#fff9e0}
+.dailyReport tbody th{font-weight:normal}
+.dailyReport td{white-space:nowrap}
+.dailyReport td:last-child{background:#50836a14;color:#255943}
+.dailyReport tr:last-child>*{font-weight:bold}
+@media(max-width:480px){
+ .dailyReport{font-size:clamp(13px,3.8vw,16px)}
+ .dailyReport th,.dailyReport td{padding:7px 4px}
+ .end .primary,.end .newDay{padding:9px 4px}
+}
 .display{background:#d0d6b0;padding:10px;text-align:right;font:32px monospace;border:3px solid;border-radius:10px;overflow:auto}
 .keys,.days{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:16px}
 .days{grid-template-columns:repeat(7,1fr);text-align:center}
@@ -108,7 +174,8 @@ dialog.phone{
  --text:clamp(18px,4.5vw,21px);
  --detail:clamp(16px,3.8vw,18px);
  font-size:var(--text);background:#fbf5de;border:10px solid #362d34;border-radius:39px;
- width:min(510px,100vw - 16px);max-width:none;height:min(880px,100dvh - 28px);max-height:none;
+ width:min(510px,100vw - 16px,(100vw - 16px) / var(--uiSize,1));max-width:none;
+ height:min(880px,100dvh - 28px,(100dvh - 28px) / var(--uiSize,1));max-height:none;
  box-shadow:0 0 0 3px #776058,0 7px #382726,0 20px 50px #32180d66
 }
 .phone small{font-size:var(--detail);line-height:1.32;color:#764329}
@@ -138,7 +205,19 @@ dialog.phoneHome{background:linear-gradient(#91d7d2,#fdf2c5 76%);color:#25594f}
 .phoneHome .homeBar::before{width:30%}
 .phoneClock{font:clamp(44px,8dvh,64px) pack;text-shadow:0 2px #fff5d1}
 .phoneWallet{display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;width:88%;margin:20px auto;padding:10px 0;background:#fffbeeab;border:2px solid #ffffff80;border-radius:18px}
-.appGrid{display:flex;justify-content:center;gap:28px}
+.appGrid{display:grid;grid-template-columns:repeat(2,minmax(0,min(42%,160px)));justify-content:center;gap:clamp(6px,1.5dvh,14px) 12px}
+.billButton,.powerBill h3{display:flex;align-items:center;justify-content:center;gap:7px}
+.billButton{margin:14px auto 0;background:#286653;color:#fff9df;padding:6px 24px;border-radius:22px}
+.billButton svg{pointer-events:none}
+.powerBill{padding:14px;background:#fffdf1;border:2px solid #d6b984;border-radius:15px;margin-bottom:14px}
+.powerBill h3{margin:8px auto;color:#286653;font:30px pack}
+.powerBill .row{gap:8px}
+.lightUsage{font-size:16px;color:#286653}
+.lightUsage summary{cursor:pointer;padding:8px 0;font-weight:bold}
+.lightUsage .row{padding:4px 8px}
+.powerBill .primary{margin-top:0}
+.phoneWallpaper .riderHours{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:16px;background:#fff9e7;color:#603a2c}
+.appIcon:disabled svg{filter:grayscale(1)}
 .appIcon{display:grid;justify-items:center;gap:8px;min-width:90px;padding:6px 0;background:transparent;box-shadow:none;border:none;position:relative}
 .appIcon>*{pointer-events:none}
 .appIcon svg{width:88px;border:3px solid #624237;border-radius:21px;box-shadow:0 4px #735142;background:#65be9c}
@@ -215,6 +294,16 @@ dialog.prices{width:min(610px,96vw)}
 .calculator button:nth-child(13){background:#ee8063}
 .drawer .big{font:24px round;text-align:center;margin-top:6px}
 .big{font:42px pack;text-align:center}
+.nearMidnight .clockDigits text{fill:#c21f2e}
+.nearMidnight .liveTime{color:#c21f2e}
+.nearMidnight #statusBoard .clockDigits,.nearMidnight .liveTime{
+ animation:clockShake 1s ease-in-out infinite
+}
+@keyframes clockShake{
+ 0%,40%,100%{transform:translateX(0)}
+ 8%,24%{transform:translateX(-2px)}
+ 16%,32%{transform:translateX(2px)}
+}
 .center{text-align:center}
 @media(max-width:550px){dialog{padding:22px 12px;font-size:16px}}
 dialog{overflow:hidden;padding:0}
@@ -279,53 +368,277 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
 .drawer .primary{margin-top:9px}
 .cashReady{outline:3px dashed #f0a447}
 .cashOver{outline:4px solid #519b63;filter:brightness(1.12)}
-.movingCash{position:fixed;z-index:5;pointer-events:none;transform:translate(-50%,-50%) rotate(-8deg);filter:drop-shadow(2px 6px 4px #44231b66)}
+.movingCash{position:fixed;top:0;left:0;z-index:5;pointer-events:none;filter:drop-shadow(2px 6px 4px #44231b66)}
 .movingCash.bill{width:78px}
 @media(max-height:490px){.drawer .keys{padding:6px;gap:5px}.drawer .coin{height:36px;width:36px;font-size:14px}.drawer .bill{font-size:14px}.pieces{min-height:38px}}
 .cash .big{font-family:round;font-size:34px}
-.walkIn{animation:walkIn 1s linear var(--wait) both}
-.walkOut{animation:walkOut .95s linear both}
-.turnFromCounter{animation:pivotAway .1s ease-in both}
-.faceStreet{animation:pivotBack .1s ease-out .1s backwards}
-@keyframes pivotAway{
- from{transform:scaleX(1)}
- to{transform:scaleX(.55) skewY(5deg);visibility:hidden}
-}
-@keyframes pivotBack{
- from{transform:scaleX(.55) skewY(-5deg);visibility:hidden}
- to{transform:scaleX(1);visibility:visible}
-}
-.footsteps{animation:step .24s ease-in-out infinite}
-.stride{transform-origin:27px 190px;animation:stride .48s ease-in-out infinite}
-.swing{transform-origin:75px 123px;animation:swing .48s ease-in-out infinite}
-.stride.left{animation-name:leftStep}
-.swing.left{animation-name:leftSwing}
-.settle{animation:settle .12s ease-out var(--start) backwards}
-.settle .greeting{transform-origin:765px 340px;animation:speak .2s ease-out var(--start) backwards}
+#shop{--entry-time:1.25s;--exit-time:1.5s;--walk-left:-125px;--walk-right:1565px}
+#shop.portrait{--walk-left:90px;--walk-right:1355px}
+.walkIn{animation:walkIn var(--entry-time) linear both}
+.walkOut{animation:walkOut var(--exit-time) linear both}
+.walkOut + .walkIn{animation-delay:calc(var(--exit-time) - var(--entry-time))}
+.footsteps{animation:step .25s ease-in-out infinite}
+.swing{transform-origin:-13px 96px;animation:swing .5s ease-in-out infinite}
+#customerScene.walking{display:none}
+.shopReply{animation:speak .18s ease-out backwards;transform-origin:bottom center;transform-box:fill-box}
+#customerScene:not(.walking) .settle{animation:settle .12s ease-out backwards}
+#customerScene:not(.walking) .settle .greeting{transform-origin:765px 340px;animation:speak .2s ease-out backwards}
 @keyframes walkIn{
- 0%{transform:translate(420px,317px) scale(.51)}
- 47%{transform:translate(570px,322px) scale(.59)}
- 75%{transform:translate(634px,341px) scale(.78)}
- 100%{transform:translate(658px,356px) scale(1);visibility:hidden}
+ from{transform:translate(var(--walk-left),356px)}
+ to{transform:translate(658px,356px)}
 }
 @keyframes walkOut{
- 0%,11%{transform:translate(658px,356px) scale(1)}
- 38%{transform:translate(737px,340px) scale(.78)}
- 70%{transform:translate(900px,322px) scale(.58)}
- 100%{transform:translate(1080px,317px) scale(.5);visibility:hidden}
+ from{transform:translate(658px,356px)}
+ to{transform:translate(var(--walk-right),356px)}
 }
-@keyframes step{50%{transform:translateY(-10px) rotate(1deg)}}
-@keyframes stride{0%,100%{transform:rotate(-18deg)}50%{transform:translateY(-15px) rotate(7deg)}}
-@keyframes leftStep{0%,100%{transform:translateY(-15px) rotate(-18deg)}50%{transform:rotate(7deg)}}
-@keyframes swing{0%,100%{transform:translateY(-9px) rotate(16deg)}50%{transform:rotate(-20deg)}}
-@keyframes leftSwing{0%,100%{transform:rotate(16deg)}50%{transform:translateY(-9px) rotate(-20deg)}}
+@keyframes step{50%{transform:translateY(-6px)}}
+@keyframes swing{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
 @keyframes settle{from{visibility:hidden;transform:translateY(3px)}to{visibility:visible;transform:translateY(0)}}
 @keyframes speak{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+/* 1–4 AM visitors: slow, readable scares rather than flashing. */
+#omenSky{pointer-events:none}
+/* Keep the visitor visible until the clock triggers its entrance. */
+#shop.approaching #customerScene .greeting{opacity:0;pointer-events:none;animation:none;transition:opacity .3s ease}
+.omenDim{animation:omenDim 6s ease-in both}
+@keyframes omenDim{0%{opacity:0}40%{opacity:.25}100%{opacity:.36}}
+.omenFigure{opacity:.92;transform-box:fill-box;transform-origin:50% 80%;will-change:transform,opacity}
+.omenFigure-ghost,.omenFigure-mananggal{transform-origin:50% 55%}
+.omenRim{opacity:.48}
+.omenHalo{transform-box:fill-box;transform-origin:center;animation:omenHalo 2.4s ease-in-out infinite}
+@keyframes omenHalo{50%{opacity:.6;transform:scale(1.1)}}
+.omenEye{animation:omenEye 1.5s ease-in-out infinite}
+@keyframes omenEye{0%,100%{opacity:.58}50%{opacity:1}}
+.omenArm{transform-box:fill-box;transform-origin:100% 30%;animation:omenArmReach 2.6s ease-in-out infinite alternate}
+.omenArmR{animation-delay:-.8s}
+@keyframes omenArmReach{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+.omenWing{transform-box:fill-box;transform-origin:100% 40%;animation:omenWingFlap 1.05s ease-in-out infinite alternate}
+.omenWingR{animation-delay:-.22s}
+@keyframes omenWingFlap{from{transform:rotate(20deg) scaleY(1)}to{transform:rotate(-22deg) scaleY(.78)}}
+/* The ghost floats in, the mananggal flies in with beating wings. */
+.omenFigure-ghost{transform-origin:50% 50%;animation:ladyApproach 6s linear both}
+@keyframes ladyApproach{
+ 0%{opacity:.7;transform:translate(var(--approach-x),136px) scale(.32)}
+ 25%{opacity:.95;transform:translate(calc(var(--approach-x)*.36),105px) scale(.48)}
+ 85%{transform:translate(calc(var(--approach-x)*.07),24px) scale(.89)}
+ 100%{opacity:1;transform:translate(0,0) scale(1)}
+}
+.omenFigure-ghost .ghostFloat{animation:ladyStride 1s ease-in-out infinite}
+.ladyFoot{animation:ladyStep 1s ease-in-out infinite}
+.omenHalo+g+g .ladyFoot{animation-delay:-.5s}
+@keyframes ladyStep{
+ 0%,100%{transform:translate(-14px,0)}
+ 50%{transform:translate(14px,0)}
+ 75%{transform:translate(0,-23px)}
+}
+@keyframes ladyStride{
+ 0%,100%{transform:rotate(-2deg)}
+ 25%,75%{transform:translateY(-7px)}
+ 50%{transform:rotate(2deg)}
+}
+.streetHover{animation:streetHover 3.6s ease-in-out infinite}
+@keyframes streetHover{50%{transform:translateY(-14px)}}
+.omenFigure:not(.omenFigure-ghost){
+ --approach-y:86px;
+ animation:spiritApproach 6s ease-out both;
+ filter:brightness(0) drop-shadow(0 0 6px #bbddff88)
+}
+.omenFigure:is(.omenFigure-mananggal,.omenFigure-santelmo){--approach-y:-145px}
+.approachMotion,.approachMotion :is(.paceLeft,.paceRight){transform-box:fill-box;transform-origin:50% 10%}
+.approachMotion .perch{display:none}
+.omenFigure-kapre{--stride:1.5s}
+.omenFigure-creep{--stride:.75s}
+.omenFigure-tikbalang{--stride:1.2s}
+.omenFigure-monster{--stride:1s}
+.omenFigure:is(.omenFigure-kapre,.omenFigure-creep,.omenFigure-tikbalang,.omenFigure-monster) .approachMotion{
+ animation:approachSteps var(--stride) ease-in-out infinite
+}
+.approachMotion :is(.paceLeft,.paceRight){animation:liftFoot var(--stride) ease-in-out infinite}
+.approachMotion .paceRight{animation-delay:calc(var(--stride)*-.5)}
+.omenFigure:is(.omenFigure-mananggal,.omenFigure-santelmo) .approachMotion{animation:airDrift 1.5s ease-in-out infinite}
+@keyframes liftFoot{
+ 0%,50%,100%{transform:none}
+ 25%{transform:rotate(13deg) scaleY(.78)}
+ 75%{transform:rotate(-7deg)}
+}
+@keyframes approachSteps{
+ 0%,50%,100%{transform:none}
+ 25%{transform:translate(-6px,-14px) rotate(-3deg)}
+ 75%{transform:translate(6px,-14px) rotate(3deg)}
+}
+@keyframes airDrift{50%{transform:translateY(-26px) rotate(-4deg)}}
+@keyframes spiritApproach{
+ from{opacity:.4;transform:translate(var(--approach-x),var(--approach-y)) scale(.36)}
+ 50%{opacity:.96;transform:translate(220px,calc(var(--approach-y)*.4)) scale(.64)}
+ to{opacity:1;transform:none}
+}
+.apparition{transform-box:fill-box;transform-origin:50% 85%;animation:spiritReveal .55s ease-out both}
+@keyframes spiritReveal{from{filter:brightness(0)}to{filter:brightness(1)}}
+.cigarSmoke{transform-box:fill-box;transform-origin:bottom;animation:smokeCurl 2.8s ease-in-out infinite alternate}
+@keyframes smokeCurl{from{opacity:.38;transform:skewX(-8deg)}to{opacity:.9;transform:skewX(7deg) scaleY(1.1)}}
+.horseHead,.horseMane,.kapreHead,.fireSpirit{transform-box:fill-box;transform-origin:50% 80%}
+.horseHead{animation:snort 2s ease-in-out infinite}
+.horseMane{animation:mane .95s ease-in-out infinite alternate}
+.kapreHead{animation:loom 2.8s ease-in-out infinite}
+.fireSpirit{animation:flicker 1.55s ease-in-out infinite alternate}
+.ember{animation:emberRise 1.35s ease-out infinite}
+.fireSpirit>g:nth-child(odd) .ember{animation-delay:-.7s}
+@keyframes snort{40%{transform:rotate(4deg) translateY(-8px)}60%{transform:rotate(-3deg) translateY(8px)}}
+@keyframes mane{to{transform:skewX(6deg) scaleX(1.06)}}
+@keyframes loom{50%{transform:translateY(6px) scale(1.06) rotate(-3deg)}}
+@keyframes flicker{from{transform:translateY(4px) skewX(-4deg)}to{transform:translateY(-12px) skewX(6deg) scaleY(1.05)}}
+@keyframes emberRise{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translateY(-54px) scale(.45)}}
+.startled{transform-origin:911px 520px;animation:recoil .48s ease-out both,shiver .23s .48s ease-in-out 3,flee .01s 1.17s forwards}
+.shout{animation:yell 1.17s both;visibility:hidden}
+.panicRun{animation:dashAway .88s 1.17s cubic-bezier(.45,0,.8,.68) forwards;visibility:hidden}
+.panicRun .footsteps{animation-duration:.13s}
+.panicRun .swing{animation-duration:.22s}
+.maskedVisitor{transform-origin:0 166px;animation:intrude .42s ease-out backwards}
+.maskedVisitor .watchful{animation:watchful 2.1s ease-in-out infinite}
+.plainVisitor{animation:none}
+.holdapDrop .threatBubble{animation:intrude .28s ease-out backwards}
+.threatBubble.awaitEscape{visibility:hidden;animation:none}
+@keyframes intrude{from{opacity:0;transform:translate(-24px,43px)}}
+.holdapDrop .holdapZone{fill:transparent;stroke:none}
+.holdapDrop .holdapGlow{fill:#ffe36d00;stroke:#ffe36d;stroke-width:7;stroke-dasharray:15 9;opacity:0;transition:opacity .12s}
+.holdapDrop.over .holdapGlow{opacity:1;fill:#ffe36d1c}
+[data-id^="holdap"]{touch-action:none;cursor:grab}
+.holdapTab{fill:none;stroke:#ffe36d;stroke-width:5;stroke-dasharray:11 7;animation:holdapPulse 1s linear infinite;pointer-events:none}
+[data-id^="holdap"]:is(:hover,:focus-visible) .holdapTab{stroke:#fff6c9;stroke-width:7}
+@keyframes holdapPulse{to{stroke-dashoffset:-36}}
+.dragging [data-id^="holdap"]{opacity:.3}
+.getaway{transform-origin:610px 508px;animation:getaway .85s ease-in forwards}
+.snatchedItem{animation:snatchItem .18s ease-in both}
+@keyframes snatchItem{from{transform:translate(0,0);opacity:1}to{transform:translate(-67px,-140px) scale(.85);opacity:0}}
+.robberRun{animation:robberSprint .8s .15s linear both}
+.robberRun .footsteps{animation-duration:.12s}
+.robberRun .swing{animation-duration:.24s}
+@keyframes robberSprint{from{transform:translate(658px,356px)}to{transform:translate(var(--walk-right),356px)}}
+.slidingDoor{transition:transform .65s ease-in-out}
+.meshDoor{transform:translateX(calc(-494px * (1 - var(--door-position,0))))}
+.grip-left{transform:translateX(calc(494px * var(--door-position,0)))}
+.doorGrip{cursor:ew-resize;touch-action:none;transition:transform .65s ease-in-out}
+#frontDoors.dragDoor .slidingDoor,#frontDoors.dragDoor .doorGrip{transition:none}
+#frontDoors .doorGrip:focus-visible{outline:3px solid #fff2a4}
+#shop.lightsOff #merchandise,#shop.lightsOff #shopCounter,#shop.lightsOff #tableBoards,
+#shop.lightsOff #shelfWall,#shop.lightsOff #frontDoors{filter:brightness(var(--ambient-light,.45)) saturate(var(--ambient-color,.65))}
+#shop.lightsOff #street{filter:brightness(var(--outside-light,.45)) saturate(var(--ambient-color,.65))}
+#shop.lightsOff #street #tableBoards,#shop.lightsOff #street #frontDoors{filter:none}
+.lightRocker{transition:transform .15s}
+.lightsOff .lightRocker{transform:translateY(15px)}
+.lightsOff .lightIndicator{fill:#665349}
+@media(prefers-reduced-motion:reduce){.slidingDoor,.doorGrip{transition:none}.snatchedItem{display:none}.robberRun{animation-duration:.01s;animation-delay:0s}}
+.getaway .maskedVisitor{animation:none}
+.theftResult{animation:lossFade 2.8s ease-out forwards}
+@keyframes watchful{50%{transform:translateY(5px) rotate(2deg)}}
+@keyframes getaway{25%{transform:rotate(-4deg)}to{transform:translate(-85px,58px) scale(.75);opacity:0}}
+@keyframes lossFade{85%{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.getaway{display:none}}
+#customerScene .startled~g .hauntSpeech{animation-delay:1.18s}
+@keyframes yell{
+ 0%,20%{visibility:hidden;transform:scale(.35)}
+ 21%,100%{visibility:visible;transform:scale(1)}
+ 39%{transform:scale(1.12) rotate(5deg)}
+ 90%{opacity:1}
+ 100%{opacity:0;transform:scale(.75)}
+}
+@keyframes flee{to{visibility:hidden}}
+@keyframes dashAway{
+ 0%{visibility:visible;transform:translate(911px,401px) scale(.75) rotate(10deg)}
+ 100%{visibility:visible;transform:translate(1660px,394px) scale(.75) rotate(10deg)}
+}
+@keyframes recoil{from{transform:translate(-245px,0) scale(1.32)}55%{transform:translate(10px,-20px) rotate(7deg)}to{transform:none}}
+@keyframes shiver{30%{transform:translate(-3px,-2px)}70%{transform:translateX(3px)}}
+#weaponDrawer{touch-action:manipulation}
+#weaponRack{visibility:hidden;opacity:0;transition:opacity .14s ease-out}
+#weaponDrawer[aria-expanded=true]+#weaponRack{visibility:visible;opacity:1}
+#weaponDrawer:focus-visible,#weaponRack [role=button]:focus-visible{outline:4px solid #fff6a4;outline-offset:-5px}
+#weaponRack [role=button]{touch-action:none;cursor:grab}
+#weaponRack [role=button]:not(.immune)>rect:nth-of-type(2){fill:#ffe6aa;stroke:#fffaaf;stroke-width:4}
+#weaponRack .resisted{display:none}
+#weaponRack .immune{cursor:default}
+#weaponRack .immune .resisted{display:inline}
+#weaponRack :is(.immune,.held) .weaponIcon{opacity:.36}
+.flyingWeapon{filter:drop-shadow(0 0 7px #ffe88b)}
+.impact{animation:scatter .55s ease-out both}
+@keyframes scatter{from{transform:scale(.18)}to{transform:scale(1.35);opacity:0}}
+.apparition.banished{animation:banish .58s ease-in both;opacity:0}
+@keyframes banish{
+ 0%{opacity:1;transform:none}
+ 25%{opacity:1;transform:scale(1.06) rotate(-5deg)}
+ 100%{opacity:0;transform:translateY(-158px) scale(.1) rotate(21deg)}
+}
+@keyframes hauntRise{from{opacity:0;transform:translateY(74px) scale(.84)}to{opacity:1;transform:none}}
+@keyframes hauntSwoop{from{opacity:0;transform:translate(38px,-72px) scale(.7) rotate(4deg)}to{opacity:1;transform:none}}
+@keyframes hauntStomp{
+ 0%{opacity:0;transform:translateY(94px) scale(.88)}
+ 55%{opacity:1;transform:translateY(-12px) scale(1.04)}
+ 80%{transform:translateY(4px) scale(.99)}
+ 100%{opacity:1;transform:none}
+}
+@keyframes hauntCreepIn{
+ 0%{opacity:0;transform:translateY(34px) scaleY(.62) scaleX(1.08)}
+ 55%{opacity:1;transform:translateY(-6px) scaleY(1.06) scaleX(.97)}
+ 100%{opacity:1;transform:none}
+}
+.ghostAura,.manangAura,.monsterAura,.creepAura{transform-box:fill-box;transform-origin:center;animation:auraPulse 2.5s ease-in-out infinite}
+@keyframes auraPulse{0%,100%{opacity:.58;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
+.ghostFloat{transform-box:fill-box;transform-origin:50% 70%;animation:ghostFloat 3.3s ease-in-out infinite}
+.ghostHair{transform-box:fill-box;transform-origin:50% 10%;animation:ghostHair 2.9s ease-in-out infinite}
+.ghostMouth{transform-box:fill-box;transform-origin:50% 22%;animation:ghostMouth 2.15s ease-in-out infinite}
+.ghostArm{transform-box:fill-box;animation:ghostArm 2.7s ease-in-out infinite}
+.ghostArmLeft{transform-origin:100% 20%}
+.ghostArmRight{transform-origin:0 20%;animation-direction:reverse}
+@keyframes ghostFloat{0%,100%{transform:translate(0,2px) rotate(-1.4deg)}50%{transform:translate(0,-12px) rotate(1.6deg)}}
+@keyframes ghostHair{0%,100%{transform:translateX(0) rotate(-1.6deg)}50%{transform:translateX(6px) rotate(1.8deg)}}
+@keyframes ghostMouth{0%,100%{transform:scale(1)}42%{transform:scale(.92,1.2)}72%{transform:scale(1.06,.9)}}
+@keyframes ghostArm{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(6deg)}}
+.hauntGlow{transform-box:fill-box;transform-origin:center;animation:hauntGlow 1.55s ease-in-out infinite}
+@keyframes hauntGlow{0%,100%{opacity:.68;transform:scale(.97)}50%{opacity:1;transform:scale(1.08)}}
+.manangFloat{transform-box:fill-box;transform-origin:50% 45%;animation:manangFloat 2.9s ease-in-out infinite}
+.manangHair{transform-box:fill-box;transform-origin:50% 8%;animation:ghostHair 2.5s ease-in-out infinite}
+.wing{transform-box:fill-box;transform-origin:100% 62%;animation:batFlap .44s ease-in-out infinite alternate}
+.wingRight{animation-delay:.05s}
+.manangArm{transform-box:fill-box;transform-origin:100% 16%;animation:manangArm 2.2s ease-in-out infinite alternate}
+.manangArmRight{animation-direction:alternate-reverse}
+.manangTongue{transform-box:fill-box;transform-origin:50% 0;animation:tongueLash 1.9s ease-in-out infinite}
+@keyframes manangFloat{0%,100%{transform:translate(0,4px) rotate(-1.2deg)}50%{transform:translate(0,-14px) rotate(1.8deg)}}
+@keyframes batFlap{from{transform:rotate(-9deg) scaleY(1)}to{transform:rotate(12deg) scaleY(.9)}}
+@keyframes manangArm{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+@keyframes tongueLash{0%,100%{transform:rotate(-4deg) scaleY(.82)}38%{transform:rotate(5deg) scaleY(1.1)}66%{transform:rotate(-2deg) scaleY(.94)}}
+.monsterAura{animation-duration:1.9s}
+.monsterHorns{transform-box:fill-box;transform-origin:50% 100%;animation:monsterHorns 2.8s ease-in-out infinite}
+.monsterBreath{transform-box:fill-box;transform-origin:50% 100%;animation:monsterBreath 1.9s ease-in-out infinite}
+.monsterHead{transform-box:fill-box;transform-origin:50% 60%;animation:monsterHead 3.4s ease-in-out infinite}
+.monsterJaw{transform-box:fill-box;transform-origin:50% 15%;animation:monsterJaw 2.2s ease-in-out infinite}
+@keyframes monsterHorns{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+@keyframes monsterBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,1.045)}}
+@keyframes monsterHead{
+ 0%,100%{transform:translateY(0) rotate(0)}
+ 20%{transform:translateY(0) rotate(-2.5deg)}
+ 36%{transform:translateY(11px) rotate(2.6deg) scale(1.02)}
+ 50%{transform:translateY(-4px) rotate(-1.5deg)}
+ 72%{transform:translateY(2px) rotate(1.2deg)}
+}
+@keyframes monsterJaw{0%,100%{transform:scaleY(.92)}25%{transform:scaleY(1.1)}42%{transform:scaleY(.84)}64%{transform:scaleY(1.04)}78%{transform:scaleY(.9)}}
+.creepSway{transform-box:fill-box;transform-origin:50% 95%;animation:creepSway 3.1s ease-in-out infinite}
+.creepArm{transform-box:fill-box;transform-origin:100% 12%;animation:creepArm 2.6s ease-in-out infinite alternate}
+.creepArmRight{animation-direction:alternate-reverse}
+.creepRags{transform-box:fill-box;transform-origin:50% 0;animation:creepRags 2.2s ease-in-out infinite}
+.creepAura{animation-duration:2.7s}
+@keyframes creepSway{
+ 0%,100%{transform:translateY(0) rotate(-2deg) skewX(-1.2deg)}
+ 35%{transform:translateY(-10px) rotate(2.2deg) skewX(1.4deg) scaleY(1.025)}
+ 65%{transform:translateY(2px) rotate(-1.5deg) skewX(-.8deg) scaleY(.99)}
+}
+@keyframes creepArm{from{transform:rotate(-3.5deg)}to{transform:rotate(5deg)}}
+@keyframes creepRags{0%,100%{transform:skewX(-3deg)}50%{transform:skewX(3deg)}}
+#customerScene .hauntSpeech{animation:hauntWhisper .6s ease-out both;filter:drop-shadow(0 0 8px #c38bff99)}
+@keyframes hauntWhisper{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(max-width:550px){section{padding:24px 14px}.phone section{padding:24px 12px}h2,.phone h2{font-size:25px}.calendar h2{margin:-24px -14px 14px;padding:16px 35px}}
 @media(max-width:510px){.prices section>.row{flex-wrap:wrap;justify-content:center}.prices section>.row>span{flex:1 0 100%}.priceEntry input{width:48px}}
 #counterTools{
  position:fixed;right:0;bottom:0;z-index:2;
- --scale:1.14;zoom:var(--scale);width:390px;
+ --fit:1.14;--scale:calc(var(--fit) * var(--uiSize,1));zoom:var(--scale);width:390px;max-width:calc(100vw / var(--scale));
  transform:translateY(120%);visibility:hidden;pointer-events:none;
  transition:transform .23s ease-in,visibility 0s .23s;
 }
@@ -337,7 +650,7 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
   box-shadow:inset 0 4px #fff6dc,-4px -5px 14px #471e154a;
 }
 #counterTools.shown{transform:none;visibility:visible;pointer-events:auto;transition:transform .25s ease-out}
-#counterTools.solo{--scale:1;width:min(380px,98vw)}
+#counterTools.solo{--fit:1;width:min(380px,98vw)}
 .toolBody>.register:first-child,.toolBody>.calculator:first-child{margin-top:15px}
 .dockBar{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:9px 0}
 .dockBar button{font-size:14px;padding:1px 10px;background:#ffedc4;box-shadow:0 2px #783b24}
@@ -360,14 +673,14 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
  #counterTools .changeTray{padding:4px 6px 7px}
  #counterTools .cashHint{margin-top:5px}
 }
-@media(max-height:980px),(max-width:1050px){#counterTools{--scale:1.04}}
-@media(max-height:890px),(max-width:900px){#counterTools{--scale:1}}
+@media(max-height:980px),(max-width:1050px){#counterTools{--fit:1.04}}
+@media(max-height:890px),(max-width:900px){#counterTools{--fit:1}}
 @media(min-width:496px) and (max-width:970px){
  #counterTools{width:clamp(325px,calc(45vw / var(--scale)),390px)}
  .toolBody{padding-inline:10px}
  .slip{max-width:calc(100vw / var(--scale) - 325px)}
 }
-@media(max-height:790px),(max-width:650px){#counterTools{--scale:.96}}
+@media(max-height:790px),(max-width:650px){#counterTools{--fit:.96}}
 @media(max-height:865px){
  #counterTools .register .calculator button{min-height:clamp(34px,calc(8dvh - 18px),44px)}
  #counterTools .register{gap:10px}
@@ -375,7 +688,7 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
  #counterTools .register .cashSlot .money{margin-bottom:7px}
 }
 @media(max-height:710px){
- #counterTools{--scale:.92}
+ #counterTools{--fit:.92}
  #counterTools .register{gap:8px}
  #counterTools .calculator{padding:7px}
  #counterTools .calculator .keys{gap:5px;margin-top:6px}
@@ -387,7 +700,7 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
  #counterTools .register .pieces{flex:1}
  #counterTools .register .cashHint{margin-top:3px}
 }
-@media(max-height:590px),(max-width:495px){#counterTools{--scale:.86}}
+@media(max-height:590px),(max-width:495px){#counterTools{--fit:.86}}
 @media(max-height:555px) and (min-width:630px){
  #counterTools:is(.pay,.calc){width:min(790px,100vw / var(--scale) - 220px)}
  #counterTools .register{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px}
@@ -406,5 +719,23 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
  #counterTools .register .display{font-size:32px}
  #counterTools .register .calculator button{font-size:28px}
 }
-@media(max-width:365px){#counterTools{--scale:.76}}
+@media(max-width:365px){#counterTools{--fit:.76}}
+@media(max-width:430px){
+ .largeCalc #counterTools:is(.pay,.calc){
+  max-height:calc(98dvh / var(--scale));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+ }
+ .largeCalc #counterTools .slip{
+  position:relative;inset:auto;width:94%;margin:10px auto 0;transform:none;padding:6px 14px
+ }
+ .largeCalc #counterTools .slip .blank{margin-top:5px}
+ .largeCalc #counterTools:is(.pay,.calc) .toolBody{max-height:none}
+}
+@media(any-pointer:coarse),(max-width:1024px){
+ /* Avoid filtering the whole live shop under dialogs and moving drag previews. */
+ dialog::backdrop{backdrop-filter:none;background:#32190e99}
+ #shop [role=button]:hover:not(:focus-visible),#carry,.movingCash,.tableGoods,.meshPanel{filter:none}
+ .streetBob,.streetHead,.catBreath{animation:none}
+ #shop [role=button]{transition:none}
+ #tray.handover{animation:none}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

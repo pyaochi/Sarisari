@@ -19,12 +19,34 @@ ${grad('night','#171b49','#454c91','#a17797',true)}
 ${grad('tin','#858a86','#fff8df','#a1a9a2')}
 ${grad('glaze','#6c241e66','#ffffff20','#56281855')}
 ${grad('hair','#87432e','#5a2b23','#3c2020',true)}
+${grad('silverHair','#fff8e6','#d8d4c9','#97949a',true)}
 ${grad('glass','#c5e4db','#fffce1','#8ebfc0')}
+${grad('nightFur','#323444','#090810','#201d28')}
+${grad('ashen','#464454','#c9cbcc','#616473')}
+${grad('moonHide','#111421','#426578','#070a13',true)}
+${grad('wildfire','#ff9525','#ff4210','#8c1008',true)}
+${grad('charcoal','#65322b','#19141c','#412523')}
+${grad('horseFace','#13131c','#565461','#14131a')}
+${grad('maskBone','#6c5e62','#dfd0be','#776662')}
+${grad('batMembrane','#1c1926','#716b7a','#201b2a',true)}
+${grad('linen','#d0ced1','#f6f6ed','#71697b',true)}
+<radialGradient id="hauntGlow">
+ <stop stop-color="#fff5c4"/><stop offset=".5" stop-color="#ffb13b" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a2f" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="coldGlow">
+ <stop stop-color="#d8f6ff" stop-opacity=".85"/><stop offset=".6" stop-color="#8dc7ff" stop-opacity=".22"/><stop offset="1" stop-color="#6f9cff" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="warmGlow">
+ <stop stop-color="#ffd0d8" stop-opacity=".72"/><stop offset=".5" stop-color="#e3456d" stop-opacity=".3"/><stop offset="1" stop-color="#a51d47" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="violetGlow">
+ <stop stop-color="#e4c4ff" stop-opacity=".72"/><stop offset=".5" stop-color="#9256ff" stop-opacity=".28"/><stop offset="1" stop-color="#5422ad" stop-opacity="0"/>
+</radialGradient>
 <pattern id="grain" width="260" height="62" patternUnits="userSpaceOnUse">
 ${many(9,i=>p(`M${i*73%260-50} ${i*19%63} q34 -5 73 -1 t85 -1`,'none',1.6,i%3?'#84381942':'#fff4b675'))}
 ${e(132,32,18,3,'#913c2330',0)+e(131,32,8,1.6,'#82341555',0)}</pattern>
 <pattern id="bars" width="46" height="46" patternUnits="userSpaceOnUse">${p('M0 46V0H46','none',9,'#534b3c')+p('M0 46V0H46','none',5,'#94a193')}</pattern>
-<filter id="noise"><feTurbulence baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/></filter></defs>`
+</defs>`
 function board(x,y,w,h,f='url(#wood)'){
  return r(x,y,w,h,f,3)+r(x,y,w,h,'url(#grain)',3,0)+p(`M${x+4} ${y+4}h${w-8}`,'none',3,'#ffdc93aa')
 }
@@ -41,10 +63,17 @@ function house(x,y,k,roof,wall){
  return g(x,y,r(0,0,245,144,wall)+r(0,0,245,16,'#995c4033',0,0)+many(3,i=>g(18+i*78,27,r(0,0,48,68,'#ffeed2')+r(5,6,38,54,'#80b6b6')+p('M24 6V60M5 33H43','none',4,'#f9dcaa')))+p('M-24 0L20 -60H217L266 0Z',roof)+many(13,i=>p(`M${i*15+26} -58L${i*21-7} -1`,'none',4,'#fff4b54d'))+r(-24,-2,290,10,'#ffce8b'),`scale(${k})`)
 }
 const nightHour=19
+// Anchor the houses and their lit windows to the same ground line behind the curb.
+const streetHouses=[
+ [322,.82,'#e17952','#ffdfa4'],[826,.83,'#e6734d','#ffe5b1'],
+ [45,.74,'#67ada3','#ffffc5'],[1140,.88,'#d96e44','#ffdda1']
+].map(([x,k,roof,wall])=>[x,439-144*k,k,roof,wall])
+const catIsHere=()=>minutes()>=480&&minutes()<nightHour*60
 function background(){
  const hour=minutes()/60
  const fade=(start,end)=>Math.min(1,Math.max(0,(hour-start)/(end-start)))
- const noon=fade(8,12),dusk=fade(14,17.5),night=fade(17.5,nightHour)
+ const noon=fade(8,12),dusk=hour<8?1-fade(5,7.5):fade(14,17.5)
+ const night=hour<8?1-fade(5,6.5):fade(17.5,nightHour)
  const layer=(opacity,body)=>opacity?`<g opacity="${opacity}">${body}</g>`:''
  const sky=id=>r(-5,65,1450,480,`url(#${id})`)
  const sunX=604+(hour-8)*17,sunY=181+3*(hour-12)**2
@@ -59,28 +88,58 @@ function background(){
  const shelfSky='<defs><g id="shelfSky"><use href="#skyScene"/>'+
   layer(1-dusk,sky('upperSky'))+'<use href="#skyDetails"/>'+
   layer(.86*(1-night),many(5,i=>g(i*345-hour*4,420+i%2*65,cloud,'scale(1.4)')))+
-  layer(night,many(44,i=>e(i*197%1440,280+i*61%230,1+i%3*.55,1+i%3*.55,'#fff7cd',0)))+'</g></defs>'
- return r(-200,-200,1840,1300,'#84462b')+shelfSky+
-  `<g id="neighborhood"><g id="skyScene">${skyScene}</g><g id="skyDetails">${skyDetails}</g><g opacity=".94" stroke="#936f4c">`+
+   layer(night,many(44,i=>e(i*197%1440,280+i*61%230,1+i%3*.55,1+i%3*.55,'#fff7cd',0)))+'<use href="#weatherSky"/><use href="#skyRain"/></g></defs>'
+  return r(-200,-200,1840,1300,'#84462b')+shelfSky+
+   `<g id="skyScene">${skyScene}</g><g id="skyDetails">${skyDetails}</g><g id="weatherSky">${weatherSky(night)}</g><g opacity=".94" stroke="#936f4c">`+
  `<g opacity="${1-night*.88}">`+
  p('M0 360Q180 180 410 300T740 296T1140 294T1500 296V450H0','#99caa1',0)+
  `</g>`+
  r(0,445,1440,86,'#f8d599',0,0)+p('M754 453L850 540H383L660 453','#ffebbc',0)+
- tree(527,237,.97)+tree(962,228,1.12)+tree(884,267,.6)+
- house(295,335,1.05,'#e17952','#ffdfa4')+house(805,332,1.04,'#e6734d','#ffe5b1')+
- house(23,343,.92,'#67ada3','#ffffc5')+house(1115,320,1.1,'#d96e44','#ffdda1')+
- many(100,i=>e(i*157%1470,416+i*39%48,26,22,['#81af52','#59965c','#b9cb59'][i%3],0))+
- many(32,i=>r(i*48,454,45,20,'#dca67b',2,1))+
- many(2,i=>g(526+i*420,453,p('M-24 0H24L17 45H-17Z','#cf7451')+many(9,j=>g(0,0,p('M0 0Q-24 -26 0 -73Q18 -27 0 0',j%2?'#57965b':'#92b849',1,'#497447'),`rotate(${j*17-68}) scale(${.65+j%3*.2})`))+r(-28,-3,56,11,'#ef9365')))+`</g>`+
+  [[527,237,.97],[962,228,1.12],[884,267,.6]].map(([x,y,k])=>g(x,y,`<g class="windPalm">${tree(0,0,1)}</g>`,`scale(${k})`)).join('')+
+  streetHouses.map(args=>house(...args)).join('')+
+  r(0,438,1440,6,'#59965c',0,0)+
+  many(100,i=>e(i*157%1470,419+i*39%12,19,14,['#81af52','#59965c','#b9cb59'][i%3],0))+
+  many(32,i=>r(i*48,442,45,20,'#dca67b',2,1))+
+  r(0,462,1440,4,'#9a623a55',0,0)+`</g>`+
+  `<defs><g id="streetPots" stroke="#936f4c">`+
+   many(2,i=>g(526+i*420,468,e(0,45,29,4,'#54332344',0)+p('M-24 0H24L17 45H-17Z','#cf7451')+'<g class="windPlant">'+many(9,j=>g(0,0,p('M0 0Q-24 -26 0 -73Q18 -27 0 0',j%2?'#57965b':'#92b849',1,'#497447'),`rotate(${j*17-68}) scale(${.65+j%3*.2})`))+'</g>'+r(-28,-3,56,11,'#ef9365'),'scale(.66)'))+
+  `</g><g id="streetPlanters"><use href="#streetPots"/><use href="#streetPots" opacity="${night*.64}" style="filter:brightness(.23)"/></g></defs>`+
  layer(.24*dusk*(1-night),r(0,90,1440,445,'#fa732b',0,0))+
  layer(.62*night,r(0,90,1440,445,'#141444',0,0))+
- layer(night,[[295,335,1.05],[805,332,1.04],[23,343,.92],[1115,320,1.1]].map(([x,y,k])=>g(x,y,many(3,i=>g(23+i*78,33,r(0,0,38,54,'#ffdb81',1,0)+p('M19 0V54M0 27H38','none',4,'#996042'))),`scale(${k})`)).join(''))+
-  '</g>'+r(0,90,408,445,'url(#bars)')+r(1020,90,425,445,'url(#bars)')+
- post(367,122)+post(1007,44)+board(475,510,538,32)+
-  cottageRoof()+
+   layer(night,streetHouses.map(([x,y,k])=>g(x,y,many(3,i=>g(23+i*78,33,r(0,0,38,54,'#ffdb81',1,0)+p('M19 0V54M0 27H38','none',4,'#996042'))),`scale(${k})`)).join(''))
+}
+function creditNotice(){
+ return g(428,354,`<g role="img" aria-label="Walang uutang">`+
+  r(-55,-24,110,53,'#955435',6,2)+r(-55,-26,110,51,'#fff0c1',6,3)+
+  r(-51,-22,102,43,'none',4,1)+
+  [-46,46].map(x=>e(x,0,2.4,2.4,'#855637',0)).join('')+
+  txt(0,-3,'WALANG',18,'pack','#843b29')+txt(0,17,'UUTANG',21,'pack','#ad3428')+'</g>','rotate(-3)')
+}
+function storefront(){
+ return r(0,90,408,445,'url(#bars)')+r(1020,90,425,445,'url(#bars)')+
+  post(367,122)+post(1007,44)+creditNotice()+board(475,510,538,32)+
  many(2,i=>g(i?1050:-12,0,board(0,344,i?415:380,20)+board(0,510,i?415:380,24)))+
   `<g id="tableBoards">`+board(-200,535,1840,151)+board(-200,686,1840,25,'#bf6f3a')+
   p('M0 601H1440M0 662H1440','none',2,'#ac5c33aa')+'</g>'
+}
+function frontDoors(){
+ const panel='<g class="slidingDoor meshDoor">'+
+  r(0,0,518,380,'url(#bars)',0,0)+
+  board(0,0,518,14,'#805133')+board(0,366,518,14,'#805133')+
+  board(0,0,14,380,'#805133')+board(504,0,14,380,'#805133')+'</g>'
+ return '<g id="frontDoors" pointer-events="none"><defs><clipPath id="doorOpening"><rect x="489" y="130" width="518" height="380"/></clipPath></defs>'+
+  '<g clip-path="url(#doorOpening)">'+g(489,130,panel)+'</g>'+
+  board(483,128,530,12,'#72452f')+
+  '<g class="doorGrip grip-left" data-door="left" role="slider" tabindex="0" aria-label="Sliding mesh door" aria-valuemin="0" aria-valuemax="100" pointer-events="all">'+
+   r(490,282,24,90,'#714833',8,3)+r(497,298,10,56,'#edc384',5,2)+
+   '</g></g>'
+}
+function lightSwitch(){
+ return hit('toggleLights','Toggle shop lights',
+  '<g id="lightSwitch">'+r(1012,359,35,65,'#fff0d1',7,3)+
+  r(1019,372,21,34,'#6b513c',4,2)+
+  '<rect class="lightRocker" x="1022" y="375" width="15" height="13" rx="3" fill="#fff9df"/>'+
+  '<circle class="lightIndicator" cx="1029.5" cy="415" r="3" fill="#ffd55f"/></g>')
 }
 function heart(x,y,size=1,color='#ff8091'){
  return g(x,y,p('M0 15C-43 -8 -12 -26 0 -10C12 -26 43 -8 0 15Z',color,2.6),`scale(${size})`)
@@ -97,8 +156,42 @@ function catFace(){
    p('M45 9L67 6M45 15L65 20','none',2.6),`scale(${s} 1)`)).join('')+
   p('M-10 11Q-8 19 0 11Q8 19 10 11','none',3)+p('M-4 6H4L0 10Z','#e57774',2)
 }
+function walkingCat(back=false){
+ const cream='#fff4d9',ginger='#f6a459'
+ const leg=(x,near,front)=>g(x,18,`<g class="catWalkLeg ${near?'near':'far'} ${front?'frontLeg':'backLeg'}">`+
+  r(-7,-2,14,33,near?ginger:'#d98d51',7,2)+e(4,31,11,6,cream,2)+'</g>')
+ return `<g class="catRunner ${back?'rearView':'frontView'}">`+
+  e(0,52,67,7,'#70342d44',0)+leg(-31,false,false)+leg(29,false,true)+
+  '<g class="catWalkBody">'+
+  p('M-44 3Q-81 -2 -77 -43','none',15,ink)+p('M-44 3Q-81 -2 -77 -43','none',10,ginger)+
+  e(-2,8,49,25,ginger,3)+e(6,20,32,12,cream,0)+
+  p('M-25 -14L-20 -1M-8 -17L-3 -3M9 -15L14 -2','none',6,'#d87a36')+'</g>'+
+  leg(-31,true,false)+leg(29,true,true)+
+  g(39,-12,p('M-23 -10L-25 -36L-7 -25L8 -34L14 -12',ginger,3)+
+   e(0,0,27,25,ginger,3)+e(19,10,18,13,cream,2)+
+   p('M-18 -29L-10 -23','none',4,'#ec9b91')+
+   '<g class="blink">'+e(10,-5,4,6,ink,0)+e(11,-7,1.5,2,cream,0)+'</g>'+
+   e(34,6,4,3,'#b76865',1)+p('M28 15L42 17M25 19L39 24','none',2))+'</g>'
+}
+function runningCat(back=false){
+ const cream='#fff4d9',ginger='#f6a459'
+ const legs=(rear)=>[-1,1].map((side,i)=>g(side*(rear?25:20),rear?6:21,
+  `<g class="catRunLeg ${rear?'hind':'fore'} leg-${i}">`+
+  r(-8,-5,16,39,rear?ginger:cream,8,2)+e(0,34,11,7,cream,2)+'</g>')).join('')
+ const ears=p('M-30 -39L-32 -64L-12 -52Q0 -58 12 -52L32 -64L30 -39Z',ginger,3)
+ const rearHead=ears+e(0,-33,34,27,ginger,3)+
+  p('M-10 -56L-7 -42M10 -56L7 -42','none',5,'#d87a36')
+ return `<g class="catRunner ${back?'rearView':'frontView'}">`+
+  e(0,49,43,8,'#70342d44',0)+legs(true)+
+  '<g class="catRunTorso">'+e(0,6,31,39,ginger,3)+
+  (back?p('M-23 -5L-13 -1M23 -5L13 -1M-25 9L-15 13M25 9L15 13','none',5,'#d87a36'):
+   e(0,15,22,28,cream,0))+'</g>'+
+  legs(false)+(back?rearHead:g(0,-31,catFace(),'scale(.65)'))+
+  (back?'<g class="catRunTail">'+p('M0 20Q32 6 18 -25Q8 -43 25 -52','none',15,ink)+
+   p('M0 20Q32 6 18 -25Q8 -43 25 -52','none',10,ginger)+'</g>':'')+'</g>'
+}
 function shopCat(){
- if(minutes()>=nightHour*60)return ''
+ if(!catIsHere())return ''
  const cream='#fff4d9',ginger='#f6a459',head=catFace()
  // Keep the same animation phase when the shop redraws after a sale or drag.
  const now=document.timeline.currentTime??0
@@ -107,35 +200,117 @@ function shopCat(){
   catArrivalStart=now
  }
  const elapsed=now-catArrivalStart
- const arriving=catArrivalStart!==null&&elapsed<2400&&!state.delivery
+ const arriving=catArrivalStart!==null&&elapsed<2400
  const phase=-now
  const tail='M29 33C65 43 94 42 98 1'
- return `<g id="shopCat" pointer-events="none" aria-hidden="true" style="--cat-phase:${phase}ms;--trot-delay:${-elapsed}ms">`+g(state.delivery?620:875,474,
-  `<g class="${arriving?'catArrival':''}">`+
-  e(0,43,83,10,'#70342d55',0)+
+ return `<g id="shopCat" pointer-events="none" aria-hidden="true" style="--cat-phase:${phase}ms;--trot-delay:${-elapsed}ms">`+g(875,474,
+   `<g class="catPose ${arriving?'catArrival':''}">`+
+   '<g class="catSeated">'+e(0,43,83,10,'#70342d55',0)+
   `<g class="catTail">${p(tail,'none',26)+p(tail,'none',19,ginger)}
    <path d="${tail}" fill="none" stroke="${cream}" stroke-width="19" pathLength="100" stroke-dasharray="0 84 16 1"/></g>`+
-  `<g class="catBreath">${e(0,28,47,21,ginger)}<g class="catHead">${head}</g></g>`+
+   `<g class="catBreath"><g class="catBody">${e(0,13,36,35,ginger)+
+    e(0,19,24,28,cream)+e(-28,33,20,16,ginger)+e(28,33,20,16,ginger)+
+    p('M-27 -3L-18 0M27 -3L18 0M-32 9L-23 12M32 9L23 12','none',5,'#d87a36')+
+    r(-23,10,16,37,cream,8,2)+r(7,10,16,37,cream,8,2)}</g>`+
+    g(0,-28,`<g class="catHead">${head}</g>`,'scale(.8)')+'</g>'+
   [-1,1].map(s=>g(30*s,40,`<g class="catPaw ${s<0?'left':'right'}">`+e(0,0,15,11,cream)+p('M-4 5V10M4 5V10','none',2)+'</g>')).join('')+
-  heart(0,40,.55)+'</g>')+'</g>'
+   heart(0,40,.55)+'</g>'+walkingCat()+walkingCat(true)+'</g>')+'</g>'
 }
-function rearHead(long,skin){
- const hair=long?
-  p('M-89 0C-99 -138 99 -138 89 0Q86 61 104 103Q85 131 45 129L49 115Q23 144 -28 133L-39 120L-36 132Q-84 130 -104 105Q-86 54 -89 0Z','url(#hair)',4)+
-  p('M-54 18Q-49 79 -69 107M-21 66Q-16 94 -30 115M57 9Q52 76 74 104','none',4,'#85442e')+flower(71,-39,1.08):
-  e(-81,16,15,19,skin)+e(81,16,15,19,skin)+
-  p('M-83 8Q-103 -30 -85 -61L-98 -60Q-78 -92 -33 -99L-48 -111Q-13 -119 14 -102Q81 -101 92 -43L98 -14L89 -19L81 18L69 10Q67 44 42 56L42 47Q26 65 6 62L-1 54Q-23 67 -48 50L-43 60Q-72 49 -73 10Z','url(#hair)',4)
- return hair+p('M-60 -55Q-40 -82 -5 -82M8 -82L21 -80','none',9,'#a95636')
-}
+const lolaId=5,loloId=6
+const elderKind=id=>id===lolaId?'lola':id===loloId?'lolo':null
 function faceTraits(c,seed=0){
  const n=(Math.imul((seed|0)+17,2654435761)+Math.imul((c|0)+3,40503))>>>0
  const t=(shift,count)=>Math.floor(n/2**shift)%count
- return {long:t(0,2)===0,eyes:t(3,4),brows:t(6,3),nose:t(9,3),mouth:t(12,4),extra:t(16,6)}
+ const elder=elderKind(c)
+ const skin=['#ffcc9f','#e8aa76','#f7ba8a','#da9564','#ffd3a3'][elder?t(8,5):c]
+ if(elder){
+  const lola=elder==='lola'
+  const shirt=(lola?['#c47794','#9377bc','#da765c']:['#69a7a1','#8094bc','#96a568'])[t(12,3)]
+  return {elder,skin,shirt,long:lola,eyes:0,brows:2,nose:1,mouth:0,extra:2}
+ }
+ const shirt=['#fe8569','#5abfc1','#f3b642','#87ad65','#ba91dc'][c]
+ return {skin,shirt,long:t(0,2)===0,eyes:t(3,4),brows:t(6,3),nose:t(9,3),mouth:t(12,4),extra:t(16,6)}
 }
-function customer(c,walking=false,rear=false,mood='',seed=0){
- const traits=faceTraits(c,seed)
- const skin=['#ffcc9f','#e8aa76','#f7ba8a','#da9564','#ffd3a3'][c],shirt=['#fe8569','#5abfc1','#f3b642','#87ad65','#ba91dc'][c],long=traits.long
- const brows=[-1,1].map(i=>g(i*39,16,p(mood==='angry'?
+function elderHair(kind,profile=false){
+ const silver='url(#silverHair)',shine='#fff9ed'
+ if(kind==='lola'){
+  const bun=profile?g(-80,-68,e(0,0,34,33,silver,4)+p('M-24 -3Q-20 -21 0 -23','none',6,shine)):
+   g(-21,-94,e(0,0,36,34,silver,4)+p('M-25 -5Q-20 -23 3 -25','none',6,shine))
+  return bun+(profile?
+   p('M-43 22C-91 48 -108 -14 -87 -57C-58 -117 50 -119 78 -56Q89 -34 82 -14Q60 -17 43 -49Q17 -11 -23 -8L-30 13Z',silver,4)+
+   p('M-65 -57Q-40 -91 12 -82M-42 -27Q-7 -36 13 -58','none',6,shine):
+   p('M-85 10C-108 -40 -70 -117 -4 -99C53 -119 104 -57 85 10L74 -14Q26 -14 0 -61Q-26 -14 -74 -14Z',silver,4)+
+   [-1,1].map(s=>g(0,0,p('M13 -79Q35 -42 67 -40M32 -81Q57 -70 67 -56','none',6,shine),`scale(${s} 1)`)).join(''))
+ }
+ return profile?
+  p('M-44 40Q-86 31 -78 -33Q-69 -66 -41 -73Q-45 -44 -12 -38L-24 -3L-39 3Z',silver,4)+
+  p('M-62 -24L-56 5','none',6,shine):
+  [-1,1].map(s=>g(0,0,p('M76 16Q58 -26 60 -54Q72 -51 79 -39L83 -52Q103 -25 87 11Z',silver,4)+
+   p('M76 -28L80 -11','none',5,shine),`scale(${s} 1)`)).join('')
+}
+function elderDetails(kind,profile=false){
+ const wrinkles='#a55b43'
+ if(profile)return p('M22 -24Q39 -29 57 -24M16 24L22 22M18 29L24 26','none',2,wrinkles)+
+  (kind==='lola'?e(-29,37,6,6,paper,2):
+   p('M79 34Q59 29 50 46Q69 46 77 40L85 43Z','url(#silverHair)',2))
+ return p('M-22 -30Q0 -26 22 -30M-16 -39Q0 -36 16 -39M-65 18L-72 16M-64 23L-71 25M65 18L72 16M64 23L71 25','none',2,wrinkles)+
+  (kind==='lola'?[-1,1].map(s=>e(s*82,34,6,6,paper,2)).join(''):
+   p('M0 37C-12 28 -23 43 -35 40Q-22 54 0 42Q22 54 35 40C23 43 12 28 0 37Z','url(#silverHair)',2.2))
+}
+// The window sill hides the lower body as customers pass from left to right.
+function walkingCustomer(c,seed,scared=false){
+  const {skin,shirt:top,long,eyes,extra,elder}=faceTraits(c,seed)
+  const shirt=wetDay()?coatColor(seed):top
+ const hair=long?
+  'M-29 52Q-39 12 -24 -3Q20 -13 41 -50Q52 -22 86 -12C84 -117 -64 -135 -91 -39Q-103 -4 -91 29Q-90 82 -117 112Q-86 144 -38 127L-20 91Z':
+  'M-30 50L-35 3Q14 -5 37 -47Q43 -22 77 -9L72 -28L94 -10Q94 -87 14 -104L-4 -117L-37 -98L-72 -99L-64 -87Q-97 -68 -98 -29L-108 -12L-95 -16Q-94 32 -59 55L-56 39Z'
+  return rainGear(seed)+umbrellaArm(seed,skin,true)+p('M-60 172Q-64 75 -7 72Q59 65 61 172Z',shirt,4)+
+  p('M-15 66Q12 104 37 81L37 58Z',paper)+flower(42,122,.64)+
+  `<g class="swing">`+p('M-29 120L-30 185Q-23 209 -2 191L4 120Z',skin,4)+
+  p('M-42 127Q-44 82 -13 84Q16 85 13 130Z',shirt,4)+'</g>'+
+  p('M-58 7Q-65 -93 20 -87Q81 -84 82 12L94 25Q96 31 82 33C78 91 -42 92 -58 7Z',skin,4)+
+  (elder?elderHair(elder,true):p(hair,'url(#hair)',4)+p('M-75 -46Q-56 -82 -17 -83M-5 -84L7 -83','none',8,'#a95636'))+
+  e(-29,18,15,19,skin)+p('M-36 19Q-32 8 -24 19','none',3,'#c5664e')+
+  p(scared?'M32 -18Q39 -10 57 -12':'M34 -6Q46 -14 56 -6','none',3)+
+  (scared?e(47,16,17,19,'white',3)+e(54,16,7,10,'#30182a',0):
+   eyes===3?p('M37 19Q46 6 55 19','none',4):e(47,16,10,13,'#40202a',1)+e(50,12,4,4,'white',0))+
+  e(31,37,15,9,'#ff8b88',0)+(scared?e(63,48,9,11,'#512038',3):p('M59 44Q66 51 77 45','none',3))+
+  ([2,5].includes(extra)?e(49,16,20,19,'none',3)+p('M29 15L-17 11'):'')+
+  ([1,5].includes(extra)?many(3,i=>e(23+i*8,34+i%2*4,2,2,'#b4643f',0)):'')+
+  (extra===3?e(-29,37,5,5,'#ffd65e',2):extra===4?e(24,35,2.6,2.6,'#5a3120',0):'')+
+  (elder?elderDetails(elder,true):long?flower(-57,-35,1.08):'')
+}
+function fleeFromCounter(svg){
+ const passers=svg.querySelector('#passers')
+ passers.replaceChildren()
+ const scared=svg.querySelector('.startled')
+ if(!scared)return
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+  // Switch between still frames so the shout and the visitor's line stay readable.
+  const shout=svg.querySelector('.shout'),speech=svg.querySelector('.hauntSpeech,.threatBubble')
+  shout.style.visibility='visible'
+  if(speech)speech.style.display='none'
+  setTimeout(()=>{
+   scared.remove()
+   shout.remove()
+   if(speech)speech.style.display=''
+  },1170)
+  return
+ }
+ passers.innerHTML=`<g class="panicRun"><g class="footsteps">`+
+  p('M-130 -20H-202M-116 36H-176M-131 84H-227','none',6,'#fff4be')+
+  walkingCustomer(state.customer,state.look,true)+'</g></g>'
+ const runner=passers.firstElementChild
+ runner.addEventListener('animationend',event=>{
+  if(event.animationName==='dashAway')runner.remove()
+ })
+}
+function customer(mood='',who=state){
+ const traits=faceTraits(who.customer,who.look)
+ const {skin,shirt,long,elder}=traits
+ const scared=mood==='scared'
+ const brows=[-1,1].map(i=>g(i*39,16,p(scared?
+  (i<0?'M-15 -26Q-1 -26 11 -38':'M-11 -38Q1 -26 15 -26'):mood==='angry'?
   (i<0?'M-12 -27L12 -14':'M-12 -14L12 -27'):
   mood==='sneaky'?
    (i<0?'M-12 -21H12':'M-12 -29Q0 -37 12 -29'):
@@ -144,13 +319,15 @@ function customer(c,walking=false,rear=false,mood='',seed=0){
   const eyes=traits.eyes===3?p('M-11 4Q0 -12 11 4','none',5):
    e(0,0,[10,12,13][traits.eyes],[14,12,15][traits.eyes],'#40202a',1)+
    e(0,7,7,4,'#97534b',0)+e(-3,-5,4.7,4.7,'#fff',0)+e(4,4,2.5,2.5,'#fff5cf',0)
- const openEye=mood==='angry'?
+ const openEye=scared?
+  e(0,0,17,20,'#fffdf3',3)+e(-6,0,7,10,'#30182a',1)+e(-8,-5,2.7,3,'white',0):mood==='angry'?
   e(0,1,8,9.5,'#3e201f',1)+e(-2,-2,3,3,'white',0)+e(2,6,2.8,1.8,'#985335',0):
   mood==='sneaky'?
    e(4,2,8,9,'#3e201f',1)+e(2,-1,2.8,2.8,'white',0)+e(6,6,2.6,1.8,'#985335',0):eyes
  const lid=mood==='angry'?p('M-10 -5H10','none',3.2,'#3b1f1a'):mood==='sneaky'?p('M-5 -5H13','none',3.2,'#3b1f1a'):''
  const nose=[p('M-2 27L2 30Q1 33 -2 32','none',2.6),p('M-3 31Q0 34 3 31','none',2.6),p('M0 25V31Q0 34 4 32','none',2.4)][traits.nose]
- const mouth=mood==='angry'?
+ const mouth=scared?
+  e(0,53,12,15,'#512038',3)+p('M-8 61Q0 53 8 61Q0 71 -8 61Z','#ff9392',0):mood==='angry'?
   p('M-14 50Q0 38 14 50','none',3.4):
   mood==='sneaky'?
    p('M-14 46Q2 56 15 42M15 39Q19 40 18 44','none',3.2):
@@ -164,32 +341,92 @@ function customer(c,walking=false,rear=false,mood='',seed=0){
   e(-39,16,21,19,'none',2.8)+e(39,16,21,19,'none',2.8)+p('M-18 16H18M-60 14L-80 10M60 14L80 10','none',2.6):''
  const earrings=traits.extra===3?e(-83,36,4.5,4.5,'#ffd65e',2.2)+e(83,36,4.5,4.5,'#ffd65e',2.2):''
  const mole=traits.extra===4?e(24,35,2.6,2.6,'#5a3120',0):''
- const moodMark=mood==='angry'?
+ const moodMark=scared?
+  g(78,-10,p('M0 -22Q-22 9 0 11Q22 9 0 -22Z','#92e6ff',3,'#446791')+e(-4,1,2,4,'white',0),'rotate(-18)')+
+  g(-102,-71,p('M-14 1L-32 -18M0 -8L-7 -39M-19 18L-45 13','none',12,'#783f37')+
+   p('M-14 1L-32 -18M0 -8L-7 -39M-19 18L-45 13','none',6,'#ffe273')):mood==='angry'?
   g(98,-42,p('M-11 -2Q-4 -5 0 0M3 -11Q5 -4 0 0M11 2Q4 5 0 0M-3 11Q-5 4 0 0','none',3,'#c63c2a'),'rotate(12)'):
   mood==='sneaky'?
    g(102,-42,p('M0 -12Q2 -2 12 0Q2 2 0 12Q-2 2 -12 0Q-2 -2 0 -12Z','#ffd45c',2.4,'#9a5a21')):''
- const head=rear?rearHead(long,skin):
+ const head=
  [-1,1].map(i=>e(82*i,14,16,20,skin)+e(85*i,14,7,9,'#c5664e',0)).join('')+
  p('M-84 -9Q-87 -90 0 -91Q87 -90 84 -9L81 23C76 99 -74 99 -81 23Z',skin,4)+
- p('M-79 4Q-27 -3 5 -43Q37 0 81 6V-39L-2 -78L-79 -39Z','#b356383b',0)+
+  (elder?elderHair(elder):p('M-79 4Q-27 -3 5 -43Q37 0 81 6V-39L-2 -78L-79 -39Z','#b356383b',0)+
  p(long?'M-85 7C-106 -49 -61 -111 -5 -104C65 -111 105 -52 85 6Q62 -6 55 -30Q56 -18 65 -11Q28 -20 14 -52Q11 -26 -26 -15Q-14 -29 -13 -41Q-38 -7 -71 -4L-66 -17Z':'M-85 8Q-101 -20 -86 -58L-100 -57Q-86 -89 -49 -94L-60 -107Q-18 -124 7 -104Q89 -100 94 -37L101 -13L79 9L66 -29L42 -22L48 -42Q18 -15 -26 -16L-13 -35L-60 -17L-59 -29Z','url(#hair)',4)+
- p('M-64 -54Q-42 -87 -5 -84M7 -85L19 -83','none',9,'#a95636')+
+  p('M-64 -54Q-42 -87 -5 -84M7 -85L19 -83','none',9,'#a95636'))+
  brows+
   [-1,1].map(i=>g(i*39,16,e(11*i,22,17,10,mood==='angry'?'#ef6c5c':'#ff8b88',0)+g(11*i,22,p('M-7 2L-5 -2M-1 2L1 -2M5 2L7 -2','none',2,'#ffd0b2'))+`<g class="blink">${openEye}</g>`+lid)).join('')+
  nose+mouth+moodMark+freckles+glasses+earrings+mole+
- (long?flower(-70,-39,1.08):'')
- const limbs=walking?[-1,1].map(i=>g(0,0,
-  `<g class="stride ${i<0?'left':''}">`+
-  p('M4 184H50L44 296H14Z','#446278',4)+
-  (rear?r(9,281,41,28,paper,9,4)+p('M11 300H48'):p('M13 283H45Q78 289 69 308H11Z',paper,4)+p('M13 300H68'))+
-  `</g><g class="swing ${i<0?'left':''}">`+
-  p('M60 122L87 120L94 202Q108 235 79 233Q66 231 67 207Z',skin,4)+
-  `</g>`,`scale(${i} 1)`)).join('')+r(-55,152,110,61,'#446278',13,4):''
- return g(walking?0:658,walking?0:356,limbs+(long&&!rear?p('M-88 5L-107 121Q-100 154 0 154Q100 154 107 121L88 5Z','#48201e'):'')+
+  (elder?elderDetails(elder):long?flower(-70,-39,1.08):'')
+  return g(scared?911:658,scared?401:356,rainGear(who.look)+(long&&!elder?p('M-88 5L-107 121Q-100 154 0 154Q100 154 107 121L88 5Z','#48201e'):'')+
  p('M-64 169L-67 147L-97 132Q-85 84 -32 79H32Q85 84 97 132L67 147L64 169Z',shirt,4)+
-  (rear?p('M-34 79Q0 101 34 79L23 69H-23Z',paper)+p('M-24 38V77Q0 87 24 77V38Z',skin):
-   p('M-37 79Q0 128 37 79L24 73H-24Z',paper)+p('M-24 57V80Q0 105 24 80V57Z',skin)+flower(34,126,.72))+
+  p('M-37 79Q0 128 37 79L24 73H-24Z',paper)+p('M-24 57V80Q0 105 24 80V57Z',skin)+flower(34,126,.72)+
   p('M-58 122L-54 150M58 122L54 150')+
- head+
-  (walking?'':state.cashOffer?customerCash(skin):[-1,1].map(i=>g(0,0,p('M85 137Q108 164 76 169L21 169Q6 171 3 160Q2 151 17 150L49 148L62 144L66 133Z',skin)+p('M15 162L16 168M25 162V168','none',2),`scale(${i} 1)`)).join('')))
+  rainGear(who.look,true)+head+umbrellaArm(who.look,skin)+
+   (who===state&&(state.cashOffer||state.walkout?.tender)?customerCash(skin):(wetDay()?[1]:[-1,1]).map(i=>g(0,0,p('M85 137Q108 164 76 169L21 169Q6 171 3 160Q2 151 17 150L49 148L62 144L66 133Z',skin)+p('M15 162L16 168M25 162V168','none',2),`scale(${i} 1)`)).join('')),
+   scared?'scale(.75)':'')
+}
+
+// After-hours visitors. Their faces sit where a customer's face would be, so the
+// same window scene, speech bubble placement and portrait scaling apply.
+function whiteLady(shadow=false){
+ const dark='#090910',cloth=shadow?dark:'url(#ladyGown)',edge=shadow?dark:'#838590'
+ const sleeve=p('M42 -110Q66 -108 69 -82L81 -11Q70 -5 55 -5L40 -66Z',cloth,2,edge)+
+  p('M59 -5L76 -9L80 37L76 52L71 58L68 41L64 46L65 31Z',shadow?dark:'#494650',2,dark)
+ const gown='M-51 -109Q0 -129 51 -109L42 -40C46 2 66 53 64 109L75 163Q56 174 37 169Q17 180 -7 171Q-32 177 -44 168Q-60 172 -77 163C-69 91 -68 43 -43 -41Z'
+ const hair='M-3 -185C-44 -185 -40 -135 -56 -110C-69 -87 -42 -28 -57 14Q-36 -6 -38 -46L-33 -16Q-17 -59 -22 -91Q-3 -77 19 -92C22 -59 52 -51 41 -10Q65 -43 47 -98C36 -141 41 -184 -3 -185Z'
+ const feet=shadow?[-1,1].map(side=>g(side*26,160,`<g class="ladyFoot">${p('M-9 -8H9L12 27Q14 36 -10 34Z',dark,0)}</g>`)).join(''):''
+ return feet+`<g class="ghostFloat">${sleeve+g(0,0,sleeve,'scale(-1 1)')+p(gown,cloth,2,edge)}`+
+  (shadow?'':p('M-34 -110L3 -66L33 -111Z','#383743',2,'#767787')+
+   p('M-31 -85L3 -65L26 -90M3 -65Q-1 -15 5 36L3 161M34 -45Q50 79 39 165M-34 -49Q-56 90 -43 163','none',2,'#76788988')+
+   many(8,i=>p(`M${i*8-29} -34Q${i*12-39} 38 ${i*17-60} 162`,'none',i%2?3:1,'#ffffff66')))+
+  `<g class="ghostHair">${p(hair,shadow?dark:'url(#ladyHair)',2,dark)}`+
+  (shadow?'':p('M-4 -181C-39 -173 -25 -102 -45 -67M8 -180Q34 -168 33 -119T51 -34M19 -172Q43 -107 46 -83','none',1.5,'#86869844')+
+   p('M-28 -124Q-23 -35 -46 1M-35 -133Q-68 -76 -51 -16M31 -129Q34 -75 51 -55T45 -8','none',1.6,dark))+'</g></g>'
+}
+function ghostApparition(){
+ return `<g class="apparition apparition-ghost" aria-hidden="true">
+  <defs>
+   <linearGradient id="ladyGown"><stop stop-color="#656778"/><stop offset=".32" stop-color="#c2c4cc"/><stop offset=".69" stop-color="#f6f5ee"/><stop offset="1" stop-color="#a8adbc"/></linearGradient>
+   <linearGradient id="ladyHair"><stop stop-color="#20202a"/><stop offset=".45" stop-color="#040407"/><stop offset=".82" stop-color="#121219"/><stop offset="1" stop-color="#36353f"/></linearGradient>
+  </defs>
+  <ellipse class="ghostAura" cx="0" cy="0" rx="135" ry="185" fill="url(#coldGlow)" stroke="none"/>
+  ${whiteLady()}</g>`
+}
+function apparition(kind){
+ if(kind==='ghost')return ghostApparition()
+ return `<g class="apparition apparition-${kind}" aria-hidden="true">${folklore[kind]()}</g>`
+}
+const hauntWindow=[60,240],hauntLead=6
+const hauntLines=[['Hindi ka pa','magsasara?'],['May hinihintay','ka ba?']]
+const hauntQuotes=hauntLines.map(lines=>lines.join(' '))
+function customerShout(y=227,scale=1){
+ return g(883,y,`<g class="shout">`+
+  p('M-114 2L-146 -41L-68 -34L-47 -71L-6 -41L49 -73L57 -40L134 -57L112 -8L153 19L82 26L91 60L21 44L32 89L-15 48L-87 66L-75 33L-145 44Z','#fff1ad',5,'#91332d')+
+  txt(0,20,'AAAH!',66,'pack','#c33a32','#fffbe6',7)+'</g>',`rotate(-7) scale(${scale})`)
+}
+const spiritPosition='translate(658 355) scale(.72)'
+function outsideVisitor(kind){
+ return `<g transform="${spiritPosition}"><g class="streetHover">${apparition(kind)}</g></g>`
+}
+function hauntScene(quote,hasCustomer=true){
+ const lines=hauntLines[hauntQuotes.indexOf(quote)]
+ return (hasCustomer?`<g class="startled">${customer('scared')}</g>`:'')+
+  (hasCustomer?customerShout():'')+
+  g(878,167,
+  `<g class="hauntSpeech" data-speech="haunt" lang="tl" role="note" aria-label="${quote}">`+
+   txt(0,53,lines[0]+' ',30,'pack','#fff5ff','#160d26',7)+
+   txt(0,96,lines[1],34,'pack','#ffb2b2','#160d26',7)+
+   `</g>`)
+}
+// The warning shows only the visitor that is on its way, as a dark silhouette.
+function omenGhostSilhouette(){
+ return '<ellipse class="omenHalo" cx="0" cy="0" rx="130" ry="183" fill="url(#coldGlow)"/>'+whiteLady(true)
+}
+const omenBuilders={ghost:omenGhostSilhouette,...folklore}
+function omenScene(kind='ghost'){
+ const k=omenBuilders[kind]?kind:'ghost'
+ const approach=` style="--approach-x:${k==='ghost'&&Math.random()<.5?-422:580}px;animation-duration:${hauntLead}s"`
+ return `<rect class="omenDim" x="0" y="90" width="1440" height="420" fill="#0b0618" opacity=".2"/>`+
+  `<g transform="${spiritPosition}" stroke="none"><g class="omenFigure omenFigure-${k}"${approach} data-kind="${k}" aria-hidden="true"><g class="approachMotion">${omenBuilders[k]()}</g></g></g>`
 }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather practice · Sari-Sari Store</title>
+<style>
+@font-face{font-family:round;src:url(assets/fonts/nunito.ttf)}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#35251f;color:#ffefcc;font:700 15px round,sans-serif;text-align:center}
+nav{display:flex;gap:6px;justify-content:center;padding:8px 3px 4px}
+button{font:inherit;color:#492f20;background:#ffebbe;border:0;border-radius:16px;padding:6px 15px;cursor:pointer}
+button[aria-pressed=true]{background:#94debc;box-shadow:inset 0 -3px #559678}
+p{margin:2px 8px 6px}
+iframe{flex:1;width:100%;min-height:0;border:0}
+@media(max-width:600px){body{font-size:12px}button{padding:6px 7px}nav{gap:3px}}
+@media(max-width:370px){button{font-size:11px;padding:6px 4px}}
+</style>
+<nav aria-label="Weather scenarios">
+ <button value="sunny">Sunny</button><button value="summer">Summer</button>
+ <button value="windy">Cold Winds</button><button value="rainy">Rainy</button>
+ <button value="bagyo">Bagyo</button><button id="replay">Replay</button>
+</nav>
+<p aria-live="polite"></p>
+<iframe title="Weather practice shop"></iframe>
+<script>
+const tips={
+ sunny:'Month 1 · 30 days · Normal demand and a light breeze.',
+ summer:'Month 2 · 31 days · Try filling an order for cola, ice and ice candy.',
+ windy:'Month 3 · 28 days · Watch the clouds, palm trees and leaves.',
+ rainy:'Month 4 · 30 days · Customers wear raincoats and bring umbrellas.',
+ bagyo:'Month 4 · Random typhoon · After a sale, the next customer takes 45–90 seconds.'
+}
+let current='bagyo'
+function start(kind){
+ current=kind
+ for(const button of document.querySelectorAll('button[value]'))button.setAttribute('aria-pressed',button.value===kind)
+ document.querySelector('p').textContent=tips[kind]
+ document.querySelector('iframe').src='index.html?practice='+kind
+}
+for(const button of document.querySelectorAll('button'))button.onclick=()=>start(button.value||current)
+start(current)
+</script>
+</html>

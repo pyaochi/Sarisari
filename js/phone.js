@@ -1,6 +1,6 @@
-function phoneScreen(title,body,footer=''){
+function phoneScreen(title,body,footer='',preview=false){
  const home=title==='Home'
- const status=`<div class="phoneStatus"><span>${timeText()}</span><i></i>
+ const status=`<div class="phoneStatus"><span class="liveTime">${timeText()}</span><i></i>
   <svg width="55" height="15" viewBox="0 0 55 15" fill="currentColor" aria-hidden="true">
    ${many(4,j=>r(j*5,10-j*3,3,4+j*3,'currentColor',1,0))}
    <rect x="27" y="1" width="24" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -8,7 +8,7 @@ function phoneScreen(title,body,footer=''){
   </svg></div>`
  const header=home?'':`<div class="phoneHeader"><button data-act="phone" aria-label="Back to home">‹</button>${title}</div>`
  show('phone',title,`${status}${header}<div class="appContent">${body}</div>${footer}
-  <button class="homeBar" data-act="${home?'back':'phone'}" aria-label="${home?'Put phone away':'Home'}"></button>`)
+  <button class="homeBar" data-act="${home?'back':'phone'}" aria-label="${home?'Put phone away':'Home'}"></button>`,preview)
  zoom.classList.toggle('phoneHome',home)
 }
 function appIcon(id){
@@ -24,7 +24,7 @@ function appIcon(id){
   p('M-30 -17H30L35 32Q0 40 -35 32Z','#ffe1a3',3)+flower(0,9,1.24)
  return `<svg viewBox="-54 -54 108 108" stroke="${ink}" stroke-linejoin="round" aria-hidden="true">${art}</svg>`
 }
-function phoneHome(){
+function phoneHome(preview=false){
  const app=(id,label,badge)=>`<button class="appIcon" data-act="${id}">${appIcon(id)}${badge?`<sup>${badge}</sup>`:''}${label}</button>`
  const garden=`<svg class="phoneGarden" viewBox="0 0 360 148" stroke="${ink}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
   ${p('M0 69Q81 7 206 69Q293 14 360 45V148H0Z','#a4ca83',0)}
@@ -36,10 +36,11 @@ function phoneHome(){
   ${many(8,j=>flower(11+j*48,91+j*23%37,.53+j%3*.2))}
  </svg>`
  phoneScreen('Home',`<div class="phoneWallpaper">
-  <div class="phoneClock">${timeText()}</div><div>${dayName()} · Day ${state.day}</div>
+   <div class="phoneClock liveTime">${timeText()}</div><div class="phoneDate">${dayName()} · Day ${state.day}</div>
   <div class="phoneWallet"><span>Level ${state.level}</span><span>${pesos(state.cash)} cash</span></div>
   <div class="appGrid">${app('orders','Orders',cart.size)}${app('upgrades','Upgrades',state.newCategory?'!':'')}${app('musicSettings','Settings')}${app('restartGame','Restart')}</div>
-  ${garden}</div>`)
+  ${billButton()}<small class="riderHours">Rider hours: 8 AM – 8 PM</small>
+  ${garden}</div>`,'',preview)
 }
 function confirmRestart(){
  phoneScreen('Restart',`<div class="restartPrompt">
@@ -47,7 +48,7 @@ function confirmRestart(){
   <h3>Restart game?</h3>
   <small>Day ${state.day} · Level ${state.level} · ${pesos(state.cash)} cash</small>
   <p>This permanently erases your saved progress, inventory and upgrades.</p>
-  <p>You’ll start on Day 1 with ₱500 and an empty store. Buy stock and packaging in Orders. Your music settings will stay the same.</p>
+   <p>You’ll return to the menu. Choose Play to name a new store and start Day 1 with ₱500 and empty shelves. Your music settings will stay the same.</p>
   ${button('Cancel','phone','primary')}${button('Erase progress and restart','confirm','eraseStore')}
  </div>`)
  panel.querySelector('.restartPrompt .primary').focus({preventScroll:true})
@@ -65,7 +66,8 @@ function displayUpgrade(confirming){
  const header=`<div class="shelfInfo">${rack}<div><b>Mesh display</b>
   <small>${spaces} shelf spaces · ${hookCount} snack hooks</small>
   <small>${count} of ${shelfCosts.length} expansions installed</small></div></div>
-  ${count?'<small>Hover over or tap More on either side of the store to see the extra shelves.</small>':''}`
+  <small>${shelfProducts} of ${goods.length} products need display space. Ice goes in the freezer. ${count<shelfCosts.length?`${shelfCosts.length-count} more ${count===shelfCosts.length-1?'upgrade':'upgrades'} to fit them all.`:'Room for every product.'}</small>
+  ${count?'<small>Hover over or tap a side arrow to see the extra shelves.</small>':''}`
  let body
  if(price==null)body='<strong>Fully expanded</strong>'
  else if(confirming&&state.cash>=price){
@@ -95,6 +97,24 @@ function registerUpgrade(confirming){
  }
  return `<div class="shelfUpgrade registerUpgrade">${header}${body}</div>`
 }
+const restockLevel=3,restockCost=500
+function restockUpgrade(confirming){
+ const price=pesos(restockCost)
+ let body
+ if(state.restockIds)body='<strong>Installed · Open the inventory logbook</strong>'
+ else if(state.level<restockLevel)body=`<strong>Unlocks at Level ${restockLevel} · ${price}</strong>`
+ else if(confirming&&state.cash>=restockCost){
+  body=`<b>Add the checklist to your logbook for ${price}?</b>
+   <small>Cash after purchase: ${pesos(rounded(state.cash-restockCost))}</small>
+   <div class="shelfActions">${button('Cancel','upgrades')}${button('Pay '+price,'installRestock','primary')}</div>`
+ }else{
+  body=(state.cash<restockCost?`<small>You need ${pesos(restockCost-state.cash)} more cash.</small>`:'')+
+   button(`Buy checklist · ${price}`,'upgradeRestock','primary',state.cash<restockCost)
+ }
+ return `<div class="shelfUpgrade restockUpgrade"><div class="shelfInfo">
+  <svg viewBox="-145 -72 290 150" stroke="${ink}" stroke-linejoin="round" aria-hidden="true">${notebook()}</svg>
+  <div><b>Restock checklist</b><small>Find products with fewer than 5 left. Choose which ones to refill.</small></div></div>${body}</div>`
+}
 function showUpgrades(confirming=''){
  const unlocked=state.newCategory
  if(unlocked){
@@ -111,7 +131,7 @@ function showUpgrades(confirming=''){
    ${earned?button('Order','shopLevel'+level):''}</div>`
  }).join('')
  phoneScreen('Upgrades',notice+levelCard()+
-  '<small class="levelHelp">The sales bar resets each morning. The level ring remembers your best day. Once you meet the sales goal, you can reach the cash goal on a later day.</small>'+
-  displayUpgrade(confirming==='mesh')+registerUpgrade(confirming==='register')+rewards)
- if(confirming)panel.querySelector(confirming==='register'?'.registerUpgrade':'.shelfUpgrade').scrollIntoView({block:'nearest'})
+    '<small class="levelHelp">Meet the sales goal in one day to keep the green ring full. The gold ring then tracks your cash on hand until you level up.</small>'+
+   displayUpgrade(confirming==='mesh')+restockUpgrade(confirming==='restock')+registerUpgrade(confirming==='register')+rewards)
+ if(confirming)panel.querySelector({register:'.registerUpgrade',restock:'.restockUpgrade',mesh:'.shelfUpgrade'}[confirming]).scrollIntoView({block:'nearest'})
 }

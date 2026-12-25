@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop practice · Sari-Sari Store</title>
+<style>
+@font-face{font-family:pack;src:local("Trebuchet MS")}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#372521;color:#fff2cb;font:600 14px pack,sans-serif}
+header{display:flex;gap:7px;align-items:center;justify-content:center;padding:7px;flex-wrap:wrap}
+select,button{font:inherit;border:0;border-radius:15px;padding:7px 12px;color:#48291f;background:#ffebbe;cursor:pointer}
+button:last-child{background:#92d6aa}
+iframe{flex:1;min-height:0;width:100%;border:0}
+@media(max-width:480px){strong{display:none}select,button{padding:8px}}
+</style>
+<header><strong>Shop practice</strong>
+ <select aria-label="Practice scenario">
+  <optgroup label="Night visitors">
+  <option value="ghost">Ghost</option><option value="mananggal">Manananggal</option>
+  <option value="monster">Monster</option><option value="creep">Creep</option>
+  <option value="tikbalang">Tikbalang</option><option value="kapre">Kapre</option>
+  <option value="santelmo">Santelmo</option><option value="robber">Robber</option>
+  <option value="holdaper">Holdaper</option>
+  </optgroup>
+  <optgroup label="Upgrades">
+   <option value="upgrades">Buy upgrades</option>
+   <option value="register">Cash register</option>
+   <option value="mesh">Mesh display</option>
+   <option value="bills">Monthly bill</option>
+  </optgroup>
+  <optgroup label="Seasons &amp; weather">
+   <option value="sunny">Month 1 · Sunny</option>
+   <option value="summer">Month 2 · Summer</option>
+   <option value="windy">Month 3 · Cold Winds</option>
+   <option value="rainy">Month 4 · Rainy</option>
+   <option value="bagyo">Month 4 · Bagyo</option>
+  </optgroup>
+ </select>
+ <button id="replay">Replay</button><button id="nextVisit">Next ›</button>
+</header>
+<iframe title="Practice shop"></iframe>
+<script>
+const visitor=document.querySelector('select')
+if(location.hash==='#weather')visitor.value='sunny'
+if(location.hash==='#bagyo')visitor.value='bagyo'
+function startRound(){
+ const frame=document.createElement('iframe')
+ frame.title='Practice shop'
+ frame.src='index.html?practice='+visitor.value
+ document.querySelector('iframe').replaceWith(frame)
+}
+visitor.onchange=document.querySelector('#replay').onclick=startRound
+document.querySelector('#nextVisit').onclick=()=>{
+ visitor.selectedIndex=(visitor.selectedIndex+1)%visitor.length
+ startRound()
+}
+startRound()
+</script>
+</html>

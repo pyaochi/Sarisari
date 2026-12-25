@@ -134,13 +134,17 @@ const fitsShelf=(i,slot)=>i!==iceId&&(slot>=hookCount||isSnack(i))
 // Only for old saves that predate player-arranged shelves.
 const legacyLayout=()=>[0,null,1,null,2,null,3,null,4,5,6,10,11,12,7,8,9,13,14,15,16]
 // Each purchase appends permanent slots without renumbering existing displays.
-const shelfCosts=[300,750,1500],slotsPerExpansion=10,shelfHeight=168
+const slotsPerExpansion=10,shelfHeight=168
 const displayExpansions=()=>state.meshUpgrades
 const displayCapacity=()=>shelfPlaces.length+displayExpansions()*slotsPerExpansion
 function displayArt(i){
  return sweetItems.includes(i)?jar(i):i===16?cooler():icon(i)
 }
+// Keep the small handles mounted. Build only the open panel, so hidden displays
+// don't clone the animated street or add every catalog illustration to the SVG.
+const meshPanels=new Map()
 function shelves(){
+ meshPanels.clear()
   const arranging=storageOpen||state.delivery?.[0].kind==='product'&&state.delivery[0].i!==iceId
  const showHooks=storageOpen?(placing===null?storedItems().some(isSnack):isSnack(placing)):isSnack(state.delivery?.[0].i)
  function place(x,y,w,slot){
@@ -165,31 +169,39 @@ function shelves(){
  return sides+`<g id="extraShelves"><clipPath id="meshBounds"><rect width="1440" height="540"/></clipPath>${meshDisplay(place)}</g>`
 }
 function meshDisplay(place){
- const count=displayExpansions()
+ const pages=Math.ceil(displayExpansions()/3)
+ return many(pages,page=>meshPage(place,page,pages))
+}
+function meshPage(place,page,pages){
+ const count=Math.min(3,displayExpansions()-page*3)
  const w=446,half=slotsPerExpansion/2,pitch=(w-16)/half
  const step=count===3?144:shelfHeight,top=532-count*step,scale=step/shelfHeight
  return many(2,side=>{
   const name=side?'Right':'Left',x=side?1440-w:0
-  const first=shelfPlaces.length+side*half
+  const key=name+(page?page+1:'')
+  const first=shelfPlaces.length+page*3*slotsPerExpansion+side*half
   const slotAt=(row,col)=>first+row*slotsPerExpansion+col
   const stock=Array.from({length:count*half},(_,j)=>state.layout[slotAt(Math.floor(j/half),j%half)])
   const needed=state.open&&!state.delivery&&state.order.some(([i,n])=>stock.includes(i)&&state.tray.filter(k=>k===i).length<n)
-  const title=`${name} display · ${stock.filter(i=>i!=null).length}/${stock.length}`
-  const backing=r(0,top-54,w,588-top,'#a86537',12,5)+
-   `<svg x="8" y="${top}" width="${w-16}" height="${532-top}" viewBox="${x+8} ${top} ${w-16} ${532-top}" overflow="hidden"><use class="meshView" href="#neighborhood"/></svg>`+
+  const title=`${name} display${pages>1?' '+(page+1):''} · ${stock.filter(i=>i!=null).length}/${stock.length}`
+  meshPanels.set(key,()=>{
+   const href=shop.classList.contains('portrait')?'#shelfSky':'#backdrop'
+   const backing=r(0,top-54,w,588-top,'#a86537',12,5)+
+   `<svg x="8" y="${top}" width="${w-16}" height="${532-top}" viewBox="${x+8} ${top} ${w-16} ${532-top}" overflow="hidden"><use class="meshView" href="${href}"/></svg>`+
    r(8,top,w-16,532-top,'url(#bars)')+
    r(4,top-51,w-8,50,'#ffe2aa',10,3)+txt(w/2,top-17,title,26)+
    sprig('blooms',39,top-26,.47)+sprig('blooms',w-39,top-26,.47)
-  const rows=many(count,row=>g(0,top+row*step,board(0,step-23,w,23)+many(half,col=>
+   const rows=many(count,row=>g(0,top+row*step,board(0,step-23,w,23)+many(half,col=>
    g(8+(col+.5)*pitch,0,place(0,81,(pitch-5)/scale,slotAt(row,col)),`scale(${scale})`)
   )))
-  const handle=g(side?1472:-32,406,
-   r(-32,-90,64,180,'#bc7745',16,4)+r(-28,-86,56,170,needed?'#b74937':'#32715f',14,3)+
-   (needed?txt(0,-48,'!',35,'pack',paper):sprig('paw',0,-58,.67))+
-   g(0,5,txt(0,8,'More',27,'pack',paper),`rotate(${side?90:-90})`)+
-   g(0,60,`<g class="meshArrow">${p('M-7 -13L7 0L-7 13','none',7,paper)}</g>`,side?'scale(-1 1)':''))
-  return `<g class="meshSide" data-side="${name}">`+
-   `<g class="meshHandle">${hit('mesh'+name,title+(needed?' · Requested item':''),handle)}</g>`+
-   `<g clip-path="url(#meshBounds)"><g class="meshPanel">${g(x,0,backing+rows)}</g></g></g>`
+   return g(x,0,backing+rows)
+  })
+  const arrow='M-8 -14L8 0L-8 14'
+  const handle=g(side?1472:-32,340+(page-(pages-1)/2)*68,
+   r(-32,-34,64,68,'transparent',0,0)+
+   g(0,0,`<g class="meshArrow">${p(arrow,'none',14,paper)+p(arrow,'none',8,needed?'#c23824':'#215d50')}</g>`,side?'scale(-1 1)':''))
+  return `<g class="meshSide" data-side="${key}">`+
+   `<g class="meshHandle">${hit('mesh'+key,title+(needed?' · Requested item':''),handle)}</g>`+
+   '<g clip-path="url(#meshBounds)"><g class="meshPanel"></g></g></g>'
  })
 }

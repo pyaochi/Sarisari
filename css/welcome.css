@@ -1,5 +1,34 @@
 main[inert]{visibility:hidden}
+#studio{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#215c51,#0b2e32 73%);display:grid;place-items:center;color:#fff2bc;text-align:center}
+.studioMark{display:grid;justify-items:center;gap:1.4vmin;animation:studioReveal .7s ease-out both}
+.studioMark svg{width:min(62vw,48dvh,340px);overflow:visible}
+.studioMark strong{font:clamp(29px,8vmin,78px)/1.15 pack;text-shadow:0 .06em #20604e}
+.studioMark span{font:clamp(14px,2.8vmin,22px) round;color:#b7e7cb;letter-spacing:.06em;animation:studioReveal .5s .85s backwards}
+.dragonHead,.gamepad,.dragonPaw,.studioStars{transform-box:fill-box;transform-origin:center}
+.dragonHead{animation:dragonNod .8s ease-in-out infinite alternate}
+.gamepad{animation:padPlay .45s ease-in-out infinite alternate}
+.dragonPaw{animation:pressPad .35s ease-in-out infinite alternate}
+.padLight{animation:padGlow .35s infinite alternate}
+.studioStars{animation:studioTwinkle .85s infinite alternate}
+@keyframes studioReveal{from{opacity:0;transform:translateY(15px) scale(.9)}}
+@keyframes dragonNod{to{transform:translateY(6px) rotate(5deg)}}
+@keyframes padPlay{to{transform:rotate(-6deg) translateY(-4px)}}
+@keyframes pressPad{to{transform:translate(-13px,-9px)}}
+@keyframes padGlow{to{fill:#fff;filter:drop-shadow(0 0 6px gold)}}
+@keyframes studioTwinkle{to{opacity:.55;transform:scale(.93)}}
+#intro #continue[hidden]{display:none}
+#intro #play:has(+ #continue[hidden]){grid-column:1/-1;justify-self:center;width:75%}
+#shopNaming{width:min(90vw,396px);padding:24px;background:#fff2d1;border:4px solid #744535;border-radius:26px;box-shadow:inset 0 0 0 5px #ffda99,0 6px #b06a44,0 10px #603c30}
+#shopNaming form{display:grid;gap:18px}
+#shopQuestion{font:clamp(22px,6vw,27px)/1.2 pack;color:#31745f;text-align:center}
+#shopNaming form div{display:flex;gap:12px}
+#shopNaming button{flex:1;border-radius:22px;padding:9px}
+#shopNaming button[type=submit]{background:#39856b;color:#fff5cd}
+#shopName{min-width:0;width:100%;border:2px solid #a56c45;border-radius:12px;padding:12px;font:19px round;color:#54392e;background:#fffdf1;user-select:text}
+#shopName:focus{outline:3px solid #ffcf68}
+@media(prefers-reduced-motion:reduce){#studio *{animation:none}}
 #intro{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:linear-gradient(#81d5e3 40%,#b7d982 60%);user-select:none}
+#intro[hidden]{display:none}
 .titleStage{width:min(100vw,80dvh);aspect-ratio:4/5;position:relative;container-type:inline-size}
 #village{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .titleLogo{animation:logoIn .8s cubic-bezier(.22,1.45,.52,1) both;transform-origin:0 195px}
@@ -17,11 +46,12 @@ main[inert]{visibility:hidden}
 #intro nav{position:absolute;top:73%;left:0;right:0;display:grid;justify-content:center;grid-template-columns:repeat(2,32cqw);gap:3.7cqw 3cqw;animation:menuIn .55s .18s backwards}
 @keyframes menuIn{from{opacity:0;transform:translateY(14px)}}
 #intro button{display:flex;align-items:center;justify-content:center;gap:1.4cqw;background:linear-gradient(#fff9e3,#ffe1ab);color:#714334;font:4.2cqw/1 pack;border:max(2px,.55cqw) solid #704335;border-radius:10cqw;padding:0;height:9.8cqw;box-shadow:inset 0 0 0 .52cqw #fff7d4,0 .7cqw #d28b55,0 1.2cqw #754538,0 1.9cqw #68321b28;transition:transform .17s}
-#intro #play{grid-column:1/-1;justify-self:center;width:48cqw;height:13cqw;background:linear-gradient(#6ec2a0,#368868);color:#fff5cd;text-shadow:0 .6cqw #285f4c;font-size:7.5cqw;gap:2.2cqw;box-shadow:inset 0 0 0 .6cqw #b5e6ac,0 .8cqw #306044,0 1.36cqw #694130,0 2.2cqw #68321b28}
+#intro .startGame{height:13cqw;background:linear-gradient(#6ec2a0,#368868);color:#fff5cd;text-shadow:0 .5cqw #285f4c;font-size:5.2cqw;box-shadow:inset 0 0 0 .6cqw #b5e6ac,0 .8cqw #306044,0 1.36cqw #694130,0 2.2cqw #68321b28}
+#intro .startGame:disabled{opacity:1;filter:grayscale(1);background:linear-gradient(#e1dfda,#bcb9b5);color:#696561;text-shadow:0 .32cqw #f8f6f1;box-shadow:inset 0 0 0 .6cqw #efeee9,0 .8cqw #928d86,0 1.36cqw #635f5c,0 2.2cqw #68321b28}
 #intro button svg{width:1.02em;height:1.02em;stroke:#774933;stroke-width:2.4;stroke-linejoin:round;overflow:visible}
-#intro #play svg{width:.75em;stroke:#2f674e}
-#intro button:hover{transform:translateY(-.55cqw) scale(1.035)}
-#intro button:active{transform:translateY(.6cqw)}
+#intro .startGame svg{width:.87em;stroke:#2f674e}
+#intro button:enabled:hover{transform:translateY(-.55cqw) scale(1.035)}
+#intro button:enabled:active{transform:translateY(.6cqw)}
 #intro button:focus-visible,#preferences :focus-visible{outline:4px solid #245e60;outline-offset:6px}
 #preferences{width:min(90vw,396px);background:#fff2d1;border:4px solid #744535;border-radius:28px;padding:26px;box-shadow:inset 0 0 0 5px #ffda99,0 6px #b06a44,0 10px #603c30,0 16px 45px #42221466}
 #preferences h2{color:#31745f}
@@ -30,19 +60,48 @@ main[inert]{visibility:hidden}
 .musicRow{margin:22px 0;padding-bottom:15px;border-bottom:2px dashed #dcb57d}
 .musicRow button{min-width:70px;border-radius:22px}
 .musicRow button[aria-pressed=true]{background:#3e846d;color:white}
-#soundControls .musicRow:last-child{margin-bottom:0;padding:14px 0 0;border:0;border-top:2px dashed #dcb57d}
+#soundControls .musicRow:has(#registerSound){margin:12px 0 16px;padding:12px 0;border-top:2px dashed #dcb57d}
+#uiSizes>div{display:flex;justify-content:space-between;align-items:center;gap:14px;color:#246452}
+#sizeHelp{font-size:15px;line-height:1.3}
+#resetSizes{font-size:15px;padding:5px 10px;color:#643821}
+#uiSizes label{font-size:18px}
+#uiSizes output{color:#246452;font-variant-numeric:tabular-nums}
+#uiSizes input{display:block;width:100%;height:28px;margin:0 0 8px;accent-color:#387d67;cursor:pointer}
 #preferences{overflow-y:auto}
 .volumeRow{margin:10px 0 6px}
 .volumeRow button{font-size:24px;line-height:1;width:42px;padding:6px}
 #musicVolume{flex:1;min-width:0;accent-color:#387d67;cursor:pointer;height:32px}
 #attribution strong{display:block;font:35px script;color:#ac4b39;margin-top:7px}
-.phone .appGrid{gap:2%;padding:0 2%}
-.phone .appIcon{min-width:0;width:23%;font-size:clamp(18px,4.2vw,20px)}
-.phone .appIcon svg{max-width:86%}
-@media(max-width:445px){
- .phone .appGrid{display:grid;grid-template-columns:repeat(2,42%);gap:12px}
- .phone .appIcon{width:100%}
- .phone .appIcon svg{width:clamp(62px,11dvh,88px)}
+.phone .appIcon{min-width:0;width:100%;font-size:clamp(18px,4.2vw,20px)}
+.phone .appIcon svg{max-width:86%;width:clamp(54px,11dvh,88px)}
+.phoneHome section{container-type:size}
+.phone:not(.phoneHome) section{container-type:inline-size}
+@container (width < 320px){
+ .phone .phoneStatus{padding-inline:10px;font-size:14px}
+ .phoneStatus i{width:20%}
+ .phone .row{flex-wrap:wrap;justify-content:center}
+ .phone .row span:first-child{flex-basis:100%}
+ .phoneHeader{font-size:26px}
+}
+@container (height < 720px){
+ .phoneWallpaper{padding-top:30px;padding-bottom:31%}
+ .phoneWallpaper .phoneWallet{margin:12px auto;padding-block:6px}
+ .phoneWallpaper .appGrid{row-gap:6px}
+ .phoneWallpaper .appIcon svg{width:clamp(50px,11cqh,78px)}
+ .phoneWallpaper .phoneClock{font-size:min(12cqw,48px)}
+}
+@container (height < 540px){
+ .phoneWallpaper .appIcon{padding:2px 0;gap:4px;font-size:16px}
+ .phoneWallpaper .riderHours{font-size:14px;margin-top:6px}
+}
+@container (height < 430px) and (width > 370px){
+ .phoneWallpaper{display:grid;grid-template-columns:44% 56%;align-content:center;padding:12px 26px 12px 5px}
+ .phoneWallpaper .phoneClock{font-size:32px}
+ .phoneWallpaper .phoneDate{font-size:15px}
+ .phoneWallpaper .phoneWallet{display:grid;font-size:16px}
+ .phoneWallpaper .appGrid{grid-column:2;grid-row:1/5;align-self:center}
+ .phoneWallpaper .phoneGarden{display:none}
+ .phoneWallpaper .appIcon svg{width:clamp(40px,22cqh,62px);border-radius:14px}
 }
 .phone .appIcon[data-act=musicSettings] svg{background:#a0c6ed}
 .phone .appIcon[data-act=restartGame] svg,.restartPrompt svg{background:#f9c779}
@@ -54,11 +113,11 @@ main[inert]{visibility:hidden}
 @media(max-aspect-ratio:7/10){
  #intro nav{top:76%;grid-template-columns:repeat(2,39cqw);gap:5cqw 3cqw}
  #intro button{height:13cqw;font-size:5.5cqw}
- #intro #play{width:60cqw;height:17cqw;font-size:9cqw}
+ #intro .startGame{height:15cqw;font-size:6.4cqw}
 }
 @media(max-height:455px) and (orientation:landscape){
  #intro nav{top:72.5%;grid-template-columns:repeat(2,39cqw);gap:2.7cqw}
  #intro button{height:11cqw;font-size:5cqw}
- #intro #play{height:13cqw;font-size:8cqw}
+ #intro .startGame{height:13cqw;font-size:6.2cqw}
 }
 @media(prefers-reduced-motion:reduce){#intro *,#preferences{animation:none!important;transition:none!important}}

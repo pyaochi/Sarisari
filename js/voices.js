@@ -1,6 +1,9 @@
 // Original, wordless shop chatter. The two voices use different pitch and vowel ranges.
 const customerVoice=(()=>{
- let audio,voice,spokenBubble
+ let audio,voice,spokenBubble,stopRecording,wailTimer
+ const effects=document.querySelector('#registerSound')
+ const recordings={},omenSet=new Set(),stingSet=new Set()
+ const recordingURL=name=>`assets/audio/${name}.mp3`
  const vowels={
   a:[820,1340,2680],e:[530,1940,2560],i:[340,2250,3010],
   o:[530,940,2450],u:[380,820,2200]
@@ -8,20 +11,126 @@ const customerVoice=(()=>{
  const phrases=['aiio','aeiu','oiae','ueao','ieoa']
  const replies={payment:'aao',thanks:'aaiaio',short:'uaoe',return:'eoao',extra:'eiau'}
  function prepare(){
-  if(!window.AudioContext||document.hidden||soundToggle.getAttribute('aria-pressed')!=='true')return
-  audio??=new AudioContext()
+  if(!window.AudioContext||document.hidden||effects.getAttribute('aria-pressed')!=='true')return
+  if(!audio){
+   audio=new AudioContext()
+   // Use the gesture-unlocked context for timed reactions on mobile.
+   if(location.protocol!=='file:')for(const name of ['lola-angry','lolo-angry','male-scream','female-scream','apparition-wail']){
+    fetch(recordingURL(name)).then(response=>response.arrayBuffer())
+     .then(bytes=>audio.decodeAudioData(bytes))
+     .then(buffer=>{recordings[name]=buffer}).catch(()=>{})
+   }
+  }
   if(audio.state==='suspended')audio.resume().catch(()=>{})
   return audio
  }
  // Unlock effects on a gesture, even if the café music is switched off.
- document.querySelector('#play').addEventListener('click',prepare,{once:true})
- document.querySelector('#registerSound').addEventListener('click',()=>queueMicrotask(prepare))
- function stop(){
+ for(const button of document.querySelectorAll('.startGame'))button.addEventListener('click',prepare)
+ document.querySelector('#shop')?.addEventListener('pointerdown',prepare,{once:true})
+ // Run after the button updates aria-pressed, while the tap is still active.
+ document.addEventListener('click',event=>{
+  if(effects.contains(event.target)&&prepare()&&document.querySelector('.apparition'))wail()
+ })
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&document.querySelector('.apparition'))wail()
+ })
+ function stopVoice(){
+  clearTimeout(wailTimer)
+  wailTimer=null
+  stopRecording?.()
+  stopRecording=null
   if(!voice)return
   voice.gain.setTargetAtTime(0,audio.currentTime,.006)
   voice=null
  }
- function syllable(letter,hz,scale,start,duration,bend){
+ function stopSet(set){for(const source of set){try{source.stop()}catch{}}set.clear()}
+ function stopOmen(){stopSet(omenSet)}
+ function stop(){stopVoice();stopSet(omenSet);stopSet(stingSet);stopOutdoors()}
+ function playRecording(name,volume=1){
+  stopRecording?.()
+  const buffer=recordings[name]
+  if(!buffer){
+   // Local file pages cannot fetch MP3 bytes, but can play the file directly.
+   const clip=new Audio(recordingURL(name))
+   clip.volume=volume
+   stopRecording=()=>clip.pause()
+   clip.play().catch(()=>{})
+   return
+  }
+  const source=audio.createBufferSource(),gain=audio.createGain()
+  source.buffer=buffer
+  gain.gain.value=volume
+  source.connect(gain).connect(audio.destination)
+  source.start()
+  stopRecording=()=>source.stop()
+ }
+ function wail(){
+  clearTimeout(wailTimer)
+  if(!document.querySelector('.apparition:not(.banished)')||!prepare())return
+  playRecording('apparition-wail')
+  wailTimer=setTimeout(wail,11000+Math.random()*8000)
+ }
+ function scream(){
+  playRecording(faceTraits(state.customer,state.look).long?'female-scream':'male-scream')
+ }
+ function apparitionVoice(fleeing){
+  if(!prepare())return
+  if(!fleeing)return wail()
+  // Match the voice already used for this customer's chatter, including Lola and Lolo.
+  scream()
+  // Leave the customer scream clear before the lower voice comes in.
+  wailTimer=setTimeout(wail,1300)
+ }
+ function hold(set,source){
+  set.add(source)
+  source.onended=()=>set.delete(source)
+ }
+ function eerieTone(set,type,hz,glide,start,end,peak,bus,attack=.1,release=.5){
+  const osc=audio.createOscillator(),env=audio.createGain()
+  osc.type=type
+  osc.frequency.setValueAtTime(hz,start)
+  if(glide)osc.frequency.exponentialRampToValueAtTime(glide,end)
+  const top=Math.max(.0002,peak),held=Math.max(start+attack,end-release)
+  env.gain.setValueAtTime(.0001,start)
+  env.gain.exponentialRampToValueAtTime(top,start+attack)
+  env.gain.setValueAtTime(top,held)
+  env.gain.exponentialRampToValueAtTime(.0001,end)
+  osc.connect(env).connect(bus)
+  hold(set,osc)
+  osc.start(start);osc.stop(end+.04)
+ }
+ // A low, dissonant drone builds before the visitor arrives.
+ function omen(){
+  if(!prepare())return
+  stopEerie()
+  const t=audio.currentTime+.02,end=t+5.8
+  const bus=audio.createGain();bus.gain.value=.9;bus.connect(audio.destination)
+  const low=audio.createBiquadFilter();low.type='lowpass';low.frequency.value=210;low.Q.value=3;low.connect(bus)
+  eerieTone(omenSet,'sawtooth',43,43,t,end,.26,low,.9,2.1)
+  eerieTone(omenSet,'sawtooth',45.7,45.7,t,end,.2,low,1.2,2.1)
+  eerieTone(omenSet,'sine',294,352,t+.25,t+5.4,.036,bus,2.2,1.5)
+  eerieTone(omenSet,'triangle',311,371,t+.45,t+5.2,.024,bus,2,1.6)
+  eerieTone(omenSet,'sine',62,31,t,t+.85,.38,bus,.025,.4)
+  const lfo=audio.createOscillator(),depth=audio.createGain()
+  lfo.frequency.value=6.3;depth.gain.value=55
+  lfo.connect(depth).connect(low.frequency)
+  hold(omenSet,lfo);lfo.start(t);lfo.stop(end+.04)
+ }
+ function stopEerie(){stopSet(omenSet);stopSet(stingSet)}
+ // A short low sting lands as the apparition reaches the counter.
+ function scare(){
+  if(!prepare())return
+  stopEerie()
+  const t=audio.currentTime+.015
+  const bus=audio.createGain();bus.gain.value=.78;bus.connect(audio.destination)
+  const low=audio.createBiquadFilter();low.type='lowpass';low.frequency.value=780;low.Q.value=2;low.connect(bus)
+  eerieTone(stingSet,'sine',74,27,t,t+1.05,.62,bus,.02,.55)
+  eerieTone(stingSet,'sawtooth',138,131,t,t+1.25,.22,low,.06,.75)
+  eerieTone(stingSet,'sawtooth',146.5,141,t,t+1.15,.16,low,.08,.7)
+  eerieTone(stingSet,'triangle',740,1180,t+.03,t+.58,.075,bus,.05,.32)
+  eerieTone(stingSet,'sine',1180,560,t+.28,t+1.3,.05,bus,.12,.7)
+ }
+ function syllable(letter,hz,scale,start,duration,bend,output=voice){
   // Emphasize the harmonics near each vowel's three resonances.
   const harmonics=new Float32Array(20)
   for(let k=1;k<harmonics.length;k++){
@@ -38,41 +147,170 @@ const customerVoice=(()=>{
   env.gain.linearRampToValueAtTime(1,start+.012)
   env.gain.linearRampToValueAtTime(.74,start+duration*.62)
   env.gain.linearRampToValueAtTime(0,start+duration)
-  source.connect(env).connect(voice)
+  source.connect(env).connect(output)
   source.start(start)
   source.stop(start+duration)
+ }
+ // Keep outdoor sounds below the counter voices and independent of the music.
+ let air,airBuffer,airFilter,nextNature=0,nextGroup=0
+ const outdoorSources=new Set()
+ function stopOutdoors(){
+  stopSet(outdoorSources)
+  air?.disconnect()
+  air=null
+  nextNature=nextGroup=0
+ }
+ function outdoors(now,period,activity,danger,door){
+  if(!audio||audio.state!=='running'||document.hidden||effects.getAttribute('aria-pressed')!=='true')return
+  const dark=['evening','night','late'].includes(period)
+  const t=audio.currentTime
+  if(!air){
+   air=audio.createGain()
+   air.gain.value=0
+   air.connect(audio.destination)
+   if(!airBuffer){
+    airBuffer=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
+    const noise=airBuffer.getChannelData(0)
+    for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
+   }
+   const breeze=audio.createBufferSource(),filter=audio.createBiquadFilter()
+    filter.type='lowpass'
+    airFilter=filter
+   filter.frequency.value=650
+   breeze.buffer=airBuffer
+   breeze.loop=true
+   breeze.connect(filter).connect(air)
+   hold(outdoorSources,breeze)
+   breeze.start()
+  }
+  const storm=weather()==='Bagyo',windy=weather()==='Cold Winds'
+  airFilter.frequency.setTargetAtTime(storm?2300:wetDay()?3400:windy?470:650,t,.45)
+  const volume=storm?.115+.035*Math.sin(t*2):wetDay()?.064:windy?.09+.04*Math.sin(t):dark?.028:.042
+  air.gain.setTargetAtTime(danger?0:volume*(1-door*.7),t,.25)
+  if(danger||wetDay())return
+  const chirp=(start,from,to,len,volume)=>eerieTone(outdoorSources,'sine',from,to,start,start+len,volume,air,.007,len*.65)
+  if(now>=nextNature){
+   nextNature=now+(dark?2+pick(4):5+pick(8))
+   const pitch=dark?3870+pick(520):1780+pick(930)
+   const count=dark?5:2+pick(3)
+   for(let j=0;j<count;j++){
+    if(dark)chirp(t+j*.102,pitch,pitch*1.025,.067,.085)
+    else chirp(t+j*.21,pitch*(j%2?1.21:.93),pitch*(j%2?.93:1.42),.14,.115)
+   }
+  }
+  if(activity==='quiet'||now<nextGroup)return
+  if(activity==='sweep'){
+   nextGroup=now+3
+   for(const start of [t,t+1.55]){
+    const brush=audio.createBufferSource(),filter=audio.createBiquadFilter(),volume=audio.createGain()
+    brush.buffer=airBuffer
+    filter.type='bandpass'
+    filter.frequency.setValueAtTime(2400,start)
+    filter.frequency.exponentialRampToValueAtTime(820,start+.55)
+    volume.gain.setValueAtTime(0,start)
+    volume.gain.linearRampToValueAtTime(.62,start+.18)
+    volume.gain.linearRampToValueAtTime(0,start+.59)
+    brush.connect(filter).connect(volume).connect(air)
+    hold(outdoorSources,brush)
+    brush.start(start,Math.random(),.6)
+   }
+   return
+  }
+  nextGroup=now+5+pick(6)
+  if(activity==='drinks'){
+   for(const freq of [1130,1690,3040])chirp(t,freq,freq,.24,.15)
+  }
+  const distant=audio.createGain()
+  distant.gain.value=.42
+  distant.connect(air)
+  const kids=activity==='play',pitch=kids?410:activity==='chat'?235:124
+  const phrase=kids?'aia':'aeou'
+  for(let j=0;j<phrase.length;j++){
+   syllable(phrase[j],pitch*(.95+Math.random()*.32),kids?1.25:1,t+.3+j*.15,.13,kids?1.3:.89,distant)
+   syllable(phrase[j],pitch*(.8+Math.random()*.28),1,t+1.03+j*.14,.11,.8,distant)
+  }
+  if(kids)chirp(t+.16,175,65,.145,.65)
  }
  function speak(bubble,key){
   if(!bubble.isConnected||spokenBubble===key)return
   spokenBubble=key
   if(!prepare())return
-  const higher=faceTraits(state.customer,state.look).long
-  const pitch=(higher?364:228)*(.95+state.look%11/100)
   const kind=bubble.dataset.speech
-  const phrase=replies[kind]??phrases[state.look%phrases.length]+'eua'.slice(0,state.order.length-1)
-  const ending=kind==='thanks'?1.28:kind==='short' ? .75 : 1.18
+  // Only the holdaper frightens the customer at the counter; his scream is the warning.
+  if(kind==='holdaper'){
+   if(bubble.closest('#customerScene').querySelector('.startled'))scream()
+   return
+  }
+  // A robber speaks with his own voice, like any suki asking for an item.
+  const who=kind==='robber'&&state.threat?state.threat:state
+  const {long:higher,elder}=faceTraits(who.customer,who.look)
+  const eerie=kind==='haunt'
+  // Apparitions draw out a low, hollow whisper instead of a customer's chatter.
+  const pitch=eerie?92+who.look%19:(higher?364:228)*(.95+who.look%11/100)
+  if(elder&&(kind==='walkout'||kind==='short'))return playRecording(elder+'-angry',.8)
+  const fleeing=eerie&&bubble.closest('#customerScene')?.querySelector('.startled')
+  if(eerie)apparitionVoice(fleeing)
+  const phrase=eerie?(bubble.getAttribute('aria-label')||'').length>25?'ouuoaaoiuua':'ouoaauoauua':
+   replies[kind]??phrases[who.look%phrases.length]+'eua'.slice(0,state.order.length-1)
+  const ending=eerie?.7:kind==='thanks'?1.28:kind==='short' ? .75 : 1.18
   voice=audio.createGain()
-  voice.gain.value=higher?.085:.1
+  voice.gain.value=eerie?.055:higher?.085:.1
   voice.connect(audio.destination)
-  let time=audio.currentTime+.012
+  // The apparition speaks when its bubble replaces the customer's shout.
+  let time=audio.currentTime+(fleeing?1.18:.012)
   for(let i=0;i<phrase.length;i++){
    const last=i===phrase.length-1
-   const duration=(last?.153:.084+(state.look+i*13)%35/1000)*(higher?.95:1.06)
-   const hz=pitch*[1,1.19,1.07,.94,1.13,1.02,1.16][i]
-   syllable(phrase[i],hz,higher?1.22:1.04,time,duration,last?ending:.89)
-   time+=duration+(i===2?.054:.014)
+   const duration=(eerie?(last?.32:.15+(i%3)*.03):(last?.153:.084+(who.look+i*13)%35/1000))*(higher?.95:1.06)
+   const hz=pitch*(eerie?[1,1.04,.96,.9,1.02,1.08,.93,1.01,1.05,.95,1.02,1.1,1][i]:[1,1.19,1.07,.94,1.13,1.02,1.16][i])
+   syllable(phrase[i],hz,eerie?1.38:higher?1.22:1.04,time,duration,last?ending:.89)
+   time+=duration+(eerie?i===2?.09:.045:i===2?.054:.014)
   }
  }
  function sync(bubble){
   // Redrawing the shop replaces the SVG even when the customer hasn't said anything new.
-  const key=bubble&&`${state.customer}:${state.look}:${bubble.dataset.speech}:${bubble.textContent}`
-  if(key===spokenBubble)return
-  stop()
+  const who=state.threat?.kind==='robber'&&bubble?.dataset.speech==='robber'?state.threat:state
+  const key=bubble&&`${who.customer}:${who.look}:${bubble.dataset.speech}:${bubble.textContent}`
+  if(key===spokenBubble){
+   // Continuing a saved encounter resumes the wail without repeating the scream.
+   if(bubble?.dataset.speech==='haunt'&&!wailTimer)wail()
+   return
+  }
+  stopVoice()
   spokenBubble=null
   if(!bubble)return
   if(bubble.closest('.settle')){
    bubble.addEventListener('animationstart',()=>speak(bubble,key),{once:true})
   }else speak(bubble,key)
  }
- return {sync,stop}
+ function studioChirp(studio){
+  if(!studio.isConnected||!prepare())return
+  const cues=new Set()
+  let played=false
+  function play(){
+   if(played||!studio.isConnected||document.hidden||audio.state!=='running')return
+   played=true
+   const t=audio.currentTime+.025
+   // Rounded button pops, then a tiny upward squeak with a sparkling tail.
+   const pop=(delay,from,to,length,volume)=>eerieTone(cues,'sine',from,to,t+delay,t+delay+length,volume,audio.destination,.008,length*.85)
+   pop(0,320,760,.15,.16)
+   pop(.18,440,1080,.16,.14)
+   pop(.47,620,1370,.19,.12)
+   pop(.62,1380,1090,.32,.08)
+   pop(.63,2770,2180,.23,.023)
+   pop(.83,1800,1840,.36,.04)
+  }
+  function unlock(){
+   if(!played&&prepare())play()
+  }
+  audio.addEventListener('statechange',play)
+  const gestures=['pointerdown','click','keydown']
+  for(const type of gestures)document.addEventListener(type,unlock)
+  play()
+  return ()=>{
+   audio.removeEventListener('statechange',play)
+   for(const type of gestures)document.removeEventListener(type,unlock)
+   stopSet(cues)
+  }
+ }
+ return {sync,stop,omen,omenStop:stopOmen,scare,apparitionVoice,outdoors,studioChirp}
 })()

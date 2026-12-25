@@ -1,5 +1,8 @@
 // A separate title scene keeps the morning arrival and any saved sale waiting for Play.
-function villageScene(){
+function villageScene(halfWidth){
+ // The village extends far beyond the logo on wide screens. Only build the
+ // houses, garden and moving flags that can reach the viewport.
+ const visible=(count,left,spacing)=>Math.max(0,Math.min(count,Math.ceil((halfWidth-left)/spacing)))
  const cloud=p('M-104 10Q-111 -18 -71 -16C-68 -45 -39 -50 -23 -35C-1 -90 65 -64 61 -21Q99 -34 111 5Q116 18 91 18H-88Q-104 18 -104 10Z','#fffde9',0)
  const sky=grad('morning','#81d5e3','#bcefe5','#fff2bf',true)+
   r(-2400,-190,4800,770,'url(#morning)',0,0)+
@@ -13,14 +16,14 @@ function villageScene(){
   p('M-148 556Q-219 789 -1410 1930H1410Q196 783 150 556Z','#f6d69e',0)+
   many(85,j=>e((j%2?1:-1)*(110+j*83%913),570+j*97%508,6+j%7*4,3+j%3,'#ffedb585',0))
  const street=many(2,s=>g(0,0,
-  many(5,j=>g(361+j*340,j%2*8,
+  many(visible(5,190,340),j=>g(361+j*340,j%2*8,
    tree(235,285,1.29)+house(5,421,.88,(j+s)%2?'#74adac':'#db8b6a',j%2?'#fff5cc':'#ffe2ae')+
    (j?'':tree(-26,317,1.16))))+
-  many(20,j=>sprig('moss',285+j*66,558+j*37%20,.69+j%3*.1))+
-  many(21,j=>g(371+j*44,541,p('M-18 75V-30L0 -50L18 -30V75Z','#ffebc0',2,'#bb815a')+e(0,-2,3,3,'#ae805a',0)))+
+  many(visible(20,210,66),j=>sprig('moss',285+j*66,558+j*37%20,.69+j%3*.1))+
+  many(visible(21,350,44),j=>g(371+j*44,541,p('M-18 75V-30L0 -50L18 -30V75Z','#ffebc0',2,'#bb815a')+e(0,-2,3,3,'#ae805a',0)))+
   board(348,547,950,16)+board(348,587,950,16)+
-  many(14,j=>sprig('blooms',310+j*112,636+j*13%50,1.04+j%4*.15,j*21%56-28))+
-  many(27,j=>g(294+j*53%810,701+j*59%312,flower(0,0,.5+j%4*.16)+p('M-14 8l-9 -11M-13 6l-1 -14','none',4,'#79af5a'))),
+  many(visible(14,174,112),j=>sprig('blooms',310+j*112,636+j*13%50,1.04+j%4*.15,j*21%56-28))+
+  many(27,j=>294+j*53%810>halfWidth+28?'':g(294+j*53%810,701+j*59%312,flower(0,0,.5+j%4*.16)+p('M-14 8l-9 -11M-13 6l-1 -14','none',4,'#79af5a'))),
   s?'scale(-1 1)':''))
  const flags=many(2,s=>g(0,0,
   p('M0 -108Q125 -102 226 -19Q579 276 1090 -116','none',4,'#98704c')+
@@ -28,12 +31,13 @@ function villageScene(){
    p('M-24 0H24L0 48Z',['#ffe27b','#5bb7ac','#fc9390'][j],3,'#a77755'),`rotate(${9+j*12})`))+
   many(11,j=>{
    const t=(j+.85)/12,x=226+706*t+158*t*t,y=-19+590*t-687*t*t
+   if(x>halfWidth+78)return ''
    return g(x,y,`<g class="bunting" style="animation-delay:-${j*.4}s">`+
     p('M-26 0H26L0 62Z',['#fc9390','#ffe27b','#5bb7ac','#fff5cc'][j%4],3,'#a77755')+
     p('M-20 5H20','none',3,'#fff5c9')+'</g>',`rotate(${Math.atan2(590-1374*t,706+316*t)*180/Math.PI})`)
   }),s?'scale(-1 1)':''))
  const foreground=many(2,s=>g(0,0,
-  many(8,j=>g(377+j*113,946-100*Math.sin(j*.45),
+  many(visible(8,193,113),j=>g(377+j*113,946-100*Math.sin(j*.45),
    sprig('moss',0,0,1.95)+sprig('blooms',0,-33,1.52,j%2?19:-18)+
    sprig('rose',-38,-66,1.25)+sprig('petal',45,-91,1.35)+sprig('leaf',-8,-91,1.5,-34))),
   s?'scale(-1 1)':''))
@@ -92,8 +96,59 @@ function storeLogo(){
    sprig('glint',s*312,88,1.02)).join('')+'</g>'
 }
 const intro=document.querySelector('#intro')
-document.querySelector('#village').innerHTML=defs+gardenDefs+villageScene()+littleShop()+storeLogo()
+const village=document.querySelector('#village')
+const playButton=document.querySelector('#play'),continueButton=document.querySelector('#continue')
+const shopName=document.querySelector('#shopName')
+const namingDialog=document.querySelector('#shopNaming')
+shopName.oninput=()=>shopName.setCustomValidity('')
+function sizeVillage(){
+ const scenery=document.querySelector('#scenery')
+ if(!scenery)return
+ // A 720 × 900 stage fits inside the screen with the landscape visible on either side.
+ const halfWidth=Math.max(360,Math.ceil(5*intro.clientWidth/intro.clientHeight)*90)
+ if(Number(scenery.dataset.width)===halfWidth)return
+ scenery.dataset.width=halfWidth
+ scenery.innerHTML=villageScene(halfWidth)
+}
+const villageSize=new ResizeObserver(sizeVillage)
+function showTitle(){
+ const saved=localStorage.getItem(saveKey)!==null
+ playButton.disabled=saved
+ continueButton.disabled=!saved
+ continueButton.hidden=!saved
+ document.title=state.storeName?`${state.storeName} Sari-Sari Store`:'Sari-Sari Store'
+ intro.hidden=false
+ village.innerHTML=defs+gardenDefs+'<g id="scenery"></g>'+littleShop()+storeLogo()
+ sizeVillage()
+ villageSize.observe(intro)
+}
+const studio=document.querySelector('#studio')
+let stopStudioChirp
+function finishStudio(){
+ if(!studio.isConnected)return
+ stopStudioChirp?.()
+ studio.remove()
+ showTitle()
+}
+setTimeout(finishStudio,reducedMotion.matches?1400:3400)
 const preferences=document.querySelector('#preferences')
+const uiSize=preferences.querySelector('#uiSize')
+function applySize(){
+ const percent=uiSize.valueAsNumber
+ document.documentElement.style.setProperty('--uiSize',percent/100)
+ document.documentElement.classList.toggle('largeCalc',percent>100)
+ preferences.querySelector('output[for="uiSize"]').value=percent+'%'
+}
+uiSize.value=localStorage.getItem('sari-ui-size')??100
+applySize()
+uiSize.oninput=()=>{
+ applySize()
+ localStorage.setItem('sari-ui-size',uiSize.value)
+}
+document.querySelector('#resetSizes').onclick=()=>{
+ uiSize.value=100
+ uiSize.oninput()
+}
 function openPreferences(title){
  document.querySelector('#menuTitle').textContent=title
  document.querySelector('#soundControls').hidden=title!=='Settings'
@@ -107,7 +162,96 @@ preferences.addEventListener('click',event=>{
  const b=preferences.getBoundingClientRect()
  if(event.target===preferences&&(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom))preferences.close()
 })
-document.querySelector('#play').onclick=()=>{
- intro.remove()
+playButton.onclick=()=>namingDialog.showModal()
+document.querySelector('#cancelName').onclick=()=>namingDialog.close()
+namingDialog.querySelector('form').onsubmit=event=>{
+ event.preventDefault()
+ const name=shopName.value.trim().replace(/\s+/g,' ')
+ if(!name){
+  shopName.setCustomValidity('Enter your store name to play.')
+  shopName.reportValidity()
+  return
+ }
+ state.storeName=name
+ namingDialog.close()
+ enterShop()
+}
+continueButton.onclick=enterShop
+function enterShop(){
+ document.title=state.storeName?`${state.storeName} Sari-Sari Store`:'Sari-Sari Store'
+ villageSize.disconnect()
+ intro.hidden=true
+ village.replaceChildren()
  startShop()
 }
+
+// Practice uses the same shop, purchase and checkout handlers as a normal save.
+const upgradePractice=['upgrades','register','mesh','bills'].includes(practiceKind)
+const weatherPractice=new Map([['sunny',1],['summer',31],['windy',62],['rainy',90],['bagyo',91]])
+if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','holdaper'].includes(practiceKind)){
+ studio.remove()
+ state=fresh()
+ state.storeName='Mang Kanor'
+ state.open=true
+ state.day=2
+ state.bags=20
+ state.plastic=20
+ for(const i of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]){
+  state.layout[i<4?i:i+4]=i
+  state.stock[i]=state.displayed[i]=5
+ }
+ if(weatherPractice.has(practiceKind)){
+  state.day=weatherPractice.get(practiceKind)
+  state.minute=630
+  if(practiceKind==='bagyo')state.stormDay=state.day
+  state.stock[iceId]=state.displayed[iceId]=5
+  if(practiceKind==='summer')state.order=[[13,1],[iceId,1],[16,1]]
+ }else if(upgradePractice){
+  state.level=registerLevel
+  state.cash=6000
+  state.minute=600
+  if(practiceKind==='bills'){
+   state.hasRegister=true
+   for(let day=1;day<=30;day++){
+    state.day=day
+    const lit=[0,180,270,360,420,540][(day-1)%6]
+    state.lightsOn=true
+    meterPower(lit)
+    state.lightsOn=false
+    meterPower(12*60-lit)
+    closePowerDay()
+   }
+   state.day=31
+   state.lightsOn=true
+   state.minute=540
+  }else if(practiceKind==='register'){
+   state.hasRegister=true
+   state.order=[[0,2]]
+   state.tray=[0,0]
+   state.payment=50
+   }else if(practiceKind==='mesh'){
+    state.level=milestones.length+1
+    state.meshUpgrades=shelfCosts.length
+   const extras=goods.flatMap((_,i)=>i>=17&&i!==iceId&&canOrder(i)?[i]:[])
+   state.extra=extras
+   for(const i of state.extra){
+    const hook=isSnack(i)?state.layout.slice(0,hookCount).indexOf(null):-1
+    if(hook>=0)state.layout[hook]=i
+    else state.layout.push(i)
+    state.stock[i]=state.displayed[i]=5
+   }
+   state.stock[iceId]=state.displayed[iceId]=5
+   state.order=[[state.extra[0],1]]
+  }else state.open=false
+ }else{
+  const human=['robber','holdaper'].includes(practiceKind)
+  state.minute=human?1230:90
+  state.nightPlan={night:human?2:1,kind:practiceKind,at:human?1230:1533+pick(8)}
+  if(practiceKind==='robber')state.arrivalWait=1
+  else if(human)state.order=[[0,1]]
+  else state.arrivalWait=1+pick(8)
+ }
+ enterShop()
+ if(practiceKind==='upgrades')openTool('upgrades')
+}
+stopStudioChirp=customerVoice.studioChirp(studio)

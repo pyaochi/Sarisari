@@ -95,7 +95,7 @@
 @keyframes slideDrawer{from{opacity:.5;transform:translateY(-12px) scaleY(.12)}to{opacity:1;transform:none}}
 
 @media(max-width:490px){
- #counterTools.till{--scale:.88}
+ #counterTools.till{--fit:.88}
  .tillHead{margin:0 3%;gap:5px;padding-inline:6px}
  .tillScreen{padding-inline:6px;font-size:16px}
  .changeDue{font-size:20px}
@@ -107,19 +107,19 @@
  #counterTools.till .noteSlot .money{font-size:13px}
  .paperRoll{font-size:11px;padding-inline:4px}
 }
-@media(max-width:365px){#counterTools.till{--scale:.78}}
+@media(max-width:365px){#counterTools.till{--fit:.78}}
 @media(max-height:655px){
- #counterTools.till{--scale:.86}
+ #counterTools.till{--fit:.86}
  .tillHead{height:123px}
  .till .drawer .noteSlot{min-height:75px}
  .till .drawer .cashSlot:not(.noteSlot){min-height:51px}
 }
 @media(max-height:540px){
- #counterTools.till{--scale:.8}
+ #counterTools.till{--fit:.8}
  .till:has(.drawer) .tillKeys{display:none}
  .till:has(.drawer) .tillHousing{padding-block:5px}
 }
 @media(max-height:390px){
- #counterTools.till{--scale:.75}
+ #counterTools.till{--fit:.75}
  .till:has(.drawer) .tillHousing{display:none}
 }

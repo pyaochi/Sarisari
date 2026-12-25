@@ -1,0 +1,75 @@
+// Keep the elapsed day as the save's clock; only the calendar wraps each year.
+const seasons=['Sunny','Summer','Cold Winds','Rainy']
+const monthLengths=[30,31,28,30]
+const yearLength=monthLengths.reduce((a,b)=>a+b)
+function shopDate(day=state.day||1){
+ let date=(day-1)%yearLength+1,month=0
+ while(date>monthLengths[month])date-=monthLengths[month++]
+ return {year:1+Math.floor((day-1)/yearLength),month:month+1,date,length:monthLengths[month],season:seasons[month]}
+}
+function weather(){
+ return state.stormDay===state.day&&state.day?'Bagyo':shopDate().season
+}
+const wetDay=()=>['Rainy','Bagyo'].includes(weather())
+function rollWeather(){
+ delete state.stormDay
+ if(shopDate().month===4&&pick(6)===0)state.stormDay=state.day
+}
+const customerDelay=()=>weather()==='Bagyo'?45+pick(46):5+pick(11)
+function seasonalDemand(i){
+ if(weather()!=='Summer')return 1
+ return categories[2].ids.includes(i)||categories[5].ids.includes(i)||i===18?5:1
+}
+function weatherSky(night){
+ const kind=weather()
+ if(kind==='Sunny')return ''
+ if(kind==='Summer')return `<g opacity="${.22*(1-night)}">${r(0,65,1440,480,'#ffcb51',0,0)}</g>`
+ const storm=kind==='Bagyo',wet=wetDay()
+ const tint=storm?'#354863':wet?'#758da7':'#abc9d9'
+ const clouds=many(2,j=>`<g class="cloudBank bank${j}">`+many(10,i=>
+  g(i*248-770,190+j*60+(i*71)%54,p('M-154 18Q-146 -26 -90 -21C-84 -102 31 -120 52 -52Q121 -71 127 -13Q169 -15 177 18Z',
+   j?'#e5f2f7':'#fcffff',0),`scale(${1+i%3*.18})`))+'</g>')
+ return `<g id="overcast" opacity="${1-night*.72}">${r(0,65,1440,480,tint,0,0)}<g opacity="${storm?.19:wet?.32:.58}">${clouds}</g></g>`
+}
+function streetWeather(){
+ const kind=weather(),storm=kind==='Bagyo'
+ if(kind==='Sunny'||kind==='Summer')return ''
+ const compact=matchMedia('(pointer:coarse), (max-width:1024px)').matches
+ const gusts=many(compact?3:storm?8:4,i=>`<g class="gust" style="animation-delay:-${i*1.37}s">`+
+  g(i%3*240,286+i*31%180,p('M0 0H108Q138 0 132 -16Q124 -30 112 -17M36 9H166','none',2,'#eefaff88')+
+  p('M184 -7Q195 -19 210 -5Q197 4 184 -7','#bed57d',0))+'</g>')
+ if(!wetDay())return gusts
+ const drops=compact?(storm?146:80):(storm?205:110)
+ const rain='<g id="skyRain">'+many(compact?2:3,j=>`<g class="rainFall" style="animation-delay:-${j*.27}s;opacity:${.43+j*.14}">`+
+  p(many(drops,i=>`M${(i*347+j*113)%2070-600} ${(i*97+j*251)%960-390}l${storm?31:7} ${storm?26:20}`),'none',compact?3:2.3,'#def6ff')+'</g>')+'</g>'
+ const ripples=many(compact?6:14,i=>`<g class="rainRing" stroke="#e9faff" style="animation-delay:-${i*.31}s">${e(compact?492+i*92:37+i*103,470+i*17%36,12,2,'none',1.6)}</g>`)
+ return r(0,90,1440,425,storm?'#192d5366':'#31527a33',0,0)+rain+ripples+(storm?gusts:'')
+}
+const coatColor=seed=>['#ffc543','#62cfc3','#ff8264'][seed%3]||'#ffc543'
+function umbrellaArm(seed,skin,profile=false){
+ if(!wetDay())return ''
+ const sleeve=profile?'M-21 83Q-54 77 -84 111L-110 82L-134 100Q-105 155 -78 150L-22 127Z':
+  'M-58 84Q-81 86 -95 111L-109 83L-135 98Q-115 158 -91 155Q-78 155 -66 135Z'
+ return '<g class="umbrellaGrip" pointer-events="none">'+
+  p(sleeve,coatColor(seed),4)+p('M-131 107L-106 92','none',4,'#fff3c1')+
+  p('M-126 43V114Q-126 137 -106 134Q-94 132 -94 116','none',7,'#523650')+
+  p('M-134 94Q-145 86 -141 71Q-140 60 -130 60H-118Q-109 60 -113 70Q-101 78 -112 89L-119 94Z',skin,3)+
+  p('M-139 71H-126M-139 80H-126M-112 70Q-127 70 -121 82','none',2)+'</g>'
+}
+function rainGear(seed,front=false){
+ if(!wetDay())return ''
+ const color=coatColor(seed)
+ if(front)return `<g class="raincoat">`+
+  p('M-100 133Q-91 85 -42 72L0 100L42 72Q91 85 100 133L63 145L60 157H-60L-63 145Z',color,4)+
+  p('M-50 72L-24 113L0 100L24 113L50 72L0 90Z',color,3)+
+  p('M0 101V151M-62 125L-57 145M62 125L57 145','none',3)+
+  many(3,i=>e(7,111+i*14,3,3,paper,1))+'</g>'
+ return `<g class="umbrella">`+
+  p('M-126 -157V48','none',7,'#523650')+
+  '<g class="canopy" transform="translate(0 -99) scale(1 .58)">'+
+  p('M-37 -170V-183','none',8)+
+  p('M-212 -77Q-186 -172 -37 -172Q100 -172 138 -77Q96 -99 53 -77Q11 -98 -37 -77Q-88 -97 -126 -77Q-173 -98 -212 -77Z',color,4)+
+  p('M-126 -77Q-119 -145 -37 -172Q39 -150 53 -77Q11 -98 -37 -77Q-88 -97 -126 -77Z','#fff2bf',3)+
+  p('M-37 -172V-77','none',3)+p('M-181 -107Q-157 -140 -112 -145','none',6,'#ffffff99')+'</g></g>'+
+  p('M-99 61Q-137 -121 0 -124Q118 -125 99 64L62 104H-67Z',color,4)
+}

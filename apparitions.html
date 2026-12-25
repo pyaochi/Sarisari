@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sari-Sari Store · Night visitors</title>
+<link rel="stylesheet" href="css/style.css?v=86">
+<style>
+ body{min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#443061,#171329 75%);color:#fff1d4}
+ article{width:min(96vw,680px,max(355px,84dvh - 230px));text-align:center;padding:8px 0}
+ header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:9px}
+ h1{margin:0;font:clamp(26px,4vh,40px) pack,sans-serif;text-shadow:0 3px #0e0a1e}
+ #registerSound{flex:none;font-size:16px;padding:5px 10px}
+ #shop{height:auto;aspect-ratio:612/730;border:4px solid #936040;border-radius:22px;box-shadow:0 4px 0 #492a25,0 12px 36px #08051666}
+ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:13px 0 10px}
+ button{font:clamp(15px,3.7vw,18px) pack,sans-serif;padding:5px 2px;background:#fff1d4;color:#64372b}
+ button[aria-pressed="true"]{background:#aa494c;color:#fff6d9;border-color:#ffd398}
+ button:focus-visible,[role=button]:focus-visible{outline:3px solid #ffdc79;outline-offset:2px}
+ footer{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px}
+ time{white-space:nowrap;color:#ffd398;font-weight:bold}
+ footer button{font:inherit;flex:none;padding:6px 12px;background:#44345e;color:#fff1d4;border-color:#a084bb;box-shadow:0 2px #171329}
+ #previewTable.over{fill:#ffe36d1c;stroke:#ffe36d;stroke-width:4;stroke-dasharray:12 8}
+</style>
+<article>
+ <header><h1>Night visitors</h1><button id="registerSound" aria-pressed="false">Sound: Off</button></header>
+ <svg id="shop" viewBox="432 -46 612 730" stroke="#785145" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></svg>
+ <nav aria-label="Replay a visit">
+  <button data-kind="ghost">Ghost</button>
+  <button data-kind="mananggal">Manananggal</button>
+  <button data-kind="monster">Monster</button>
+  <button data-kind="creep">Creep</button>
+  <button data-kind="tikbalang">Tikbalang</button>
+  <button data-kind="kapre">Kapre</button>
+  <button data-kind="santelmo">Santelmo</button>
+  <button data-kind="robber">Robber</button>
+  <button data-kind="holdaper">Holdaper</button>
+ </nav>
+ <footer><time></time><span role="status"></span><button id="cycle">Stop autoplay</button></footer>
+</article>
+<script src="js/folklore.js?v=2"></script>
+<script src="js/weather.js?v=4"></script>
+<script src="js/art.js?v=62"></script>
+<script src="js/night.js?v=11"></script>
+<script src="js/defense.js?v=7"></script>
+<script src="js/garden.js?v=8"></script>
+<script src="js/goods.js?v=29"></script>
+<script src="js/counter.js?v=50"></script>
+<script src="js/voices.js?v=10"></script>
+<script>
+// Use the game's drawings and animations without loading or writing a shop save.
+ const minutes=()=>state.minute,state={open:true,customer:3,look:12,minute:210,order:[]}
+const pesos=value=>'₱'+value
+const previewClock=document.querySelector('time')
+const shop=document.querySelector('#shop'),buttons=[...document.querySelectorAll('nav button')]
+const caption=document.querySelector('[role=status]'),cycle=document.querySelector('#cycle')
+ shop.innerHTML=defs+gardenDefs+background()+'<use href="#streetPlanters"/>'+
+ '<clipPath id="opening"><rect y="90" width="1440" height="420"/></clipPath>'+
+ '<g id="omenSky" clip-path="url(#opening)"></g>'+
+ '<g id="hauntOutside" clip-path="url(#opening)"></g>'+
+ '<g id="passers" clip-path="url(#opening)"></g>'+
+ storefront()+cottageRoof()+cottageSign()+'<g id="customerScene"></g><g id="previewCash"></g><g id="defenseShelf" transform="translate(474 -320)">'+weaponCabinet()+'</g>'
+const outsideLayer=shop.querySelector('#hauntOutside')
+const sky=shop.querySelector('#omenSky'),front=shop.querySelector('#customerScene'),cashLayer=shop.querySelector('#previewCash')
+const cabinet=shop.querySelector('#weaponRack'),closeShop=shop.querySelector('[data-id=toggleShop]')
+const passers=shop.querySelector('#passers')
+const sound=document.querySelector('#registerSound')
+sound.onclick=()=>{
+ const enabled=sound.getAttribute('aria-pressed')!=='true'
+ sound.setAttribute('aria-pressed',String(enabled))
+ sound.textContent=enabled?'Sound: On':'Sound: Off'
+ if(!enabled)customerVoice.stop()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)customerVoice.stop()})
+const previous={}
+let timer,autoplay=true,previewHaunt,paying=null,previewPay=null,carrying=null,previewHand=null
+function endVisit(text){
+ outsideLayer.replaceChildren()
+ clearTimeout(timer)
+ customerVoice.stop()
+ defense.clear()
+ sky.replaceChildren()
+ cabinet.innerHTML=weaponRack(false)
+ passers.replaceChildren()
+ cashLayer.replaceChildren()
+ front.replaceChildren()
+ paying=null
+ previewPay=null
+ carrying=null
+ previewHand=null
+ caption.textContent=text
+}
+function refreshPreviewWeapons(){
+ cabinet.innerHTML=weaponRack(true)
+ for(const key of previewHaunt.resisted)markResisted(cabinet.querySelector(`[data-weapon="${key}"]`))
+}
+const defense=weaponControls(shop,{
+ onThrow:id=>{
+  state.weaponStock[id]--
+  refreshPreviewWeapons()
+ },
+ getHaunt:()=>previewHaunt,
+ onChange:hit=>{
+  refreshPreviewWeapons()
+  caption.textContent=hit?'Hit! The weakness may have changed.':'Immune! Try another weapon.'
+ },
+ onWin:()=>endVisit('The visitor is gone!')
+})
+shop.addEventListener('pointerdown',stopForThrow)
+shop.addEventListener('keydown',stopForThrow)
+function stopForThrow(event){
+ if(event.target.closest('[data-weapon][role=button]'))setAutoplay(false)
+}
+// The preview works like the game: drag (or tap) a bill onto the holdaper, or drag
+// the requested product from the table onto the tabletop.
+function overHoldap(event){
+ return !!document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-id="dropHoldap"]')
+}
+function overPreviewTable(event){
+ const box=front.querySelector('#previewTable')?.getBoundingClientRect()
+ return !!box&&event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom
+}
+shop.addEventListener('pointerdown',event=>{
+ if(!event.isPrimary||event.button!==0||paying||carrying)return
+ if(previewPay){
+  const bill=event.target.closest('#previewCash [data-id^="holdap"]')
+  if(!bill||shop.querySelector('.threatBubble.awaitEscape'))return
+  paying={value:Number(bill.dataset.id.slice(6)),id:event.pointerId,x:event.clientX,y:event.clientY,ghost:null,zone:front.querySelector('[data-id="dropHoldap"]')}
+  shop.setPointerCapture(event.pointerId)
+  return
+ }
+ if(!previewHand)return
+ const item=event.target.closest('[data-id="previewItem"]')
+ if(!item)return
+ carrying={id:event.pointerId,x:event.clientX,y:event.clientY,ghost:null}
+ shop.setPointerCapture(event.pointerId)
+})
+shop.addEventListener('pointermove',event=>{
+ const money=paying?.id===event.pointerId,current=money?paying:carrying?.id===event.pointerId?carrying:null
+ if(!current)return
+ const {clientX:x,clientY:y}=event
+ if(!current.ghost){
+  if(Math.hypot(x-current.x,y-current.y)<6)return
+  const ghost=document.createElementNS(shop.namespaceURI,'g')
+  ghost.id='carry'
+  ghost.innerHTML=money?tenderArt(current.value):icon(0)
+  shop.append(ghost)
+  current.ghost=ghost
+  if(money){if(typeof playMoneySound==='function')playMoneySound(current.value)}
+  else if(typeof playProductSound==='function')playProductSound(0)
+ }
+ const point=new DOMPoint(x,y).matrixTransform(shop.getScreenCTM().inverse())
+ current.ghost.setAttribute('transform',`translate(${point.x} ${point.y-15}) rotate(-7) scale(.8)`)
+ if(money)current.zone?.classList.toggle('over',overHoldap(event))
+ else front.querySelector('#previewTable')?.classList.toggle('over',overPreviewTable(event))
+})
+function finishPreviewDrag(event){
+ const money=paying?.id===event.pointerId,moved=carrying?.id===event.pointerId
+ if(!money&&!moved)return
+ const current=money?paying:carrying
+ if(money)paying=null
+ else carrying=null
+ const dropped=event.type==='pointerup'
+ if(current.ghost){
+  current.ghost.remove()
+  current.zone?.classList.remove('over')
+  front.querySelector('#previewTable')?.classList.remove('over')
+  if(!dropped)return
+  if(money){if(overHoldap(event))previewPay?.(current.value)}
+  else if(overPreviewTable(event))previewHand?.()
+  return
+ }
+ if(!dropped)return
+ if(money)previewPay?.(current.value)
+ else previewHand?.()
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])shop.addEventListener(type,finishPreviewDrag)
+shop.addEventListener('keydown',event=>{
+ if(!['Enter',' '].includes(event.key))return
+ if(previewHand&&event.target.closest?.('[data-id="previewItem"]')){
+  event.preventDefault()
+  previewHand()
+  return
+ }
+ if(!previewPay)return
+ const bill=event.target.closest?.('#previewCash [data-id^="holdap"]')
+ if(!bill)return
+ event.preventDefault()
+ previewPay(Number(bill.dataset.id.slice(6)))
+})
+function previewThreat(kind,index){
+ const cash=kind==='holdaper',demand=50,item=0
+ const start=performance.now()
+ sky.replaceChildren()
+ cashLayer.replaceChildren()
+ paying=carrying=null
+ previewPay=previewHand=null
+ // A different face plays the visitor, so the robber never looks like the victim.
+ const threat={customer:kind==='robber'?1:3,look:kind==='robber'?4321:state.look,kind,demand,item}
+ // Just like a normal sale, the robber's Pattos is dragged from the table to the tabletop.
+ front.innerHTML=threatScene(threat,cash)+
+  (cash?'':'<rect id="previewTable" x="484" y="535" width="482" height="149" rx="18" fill="transparent" stroke="none" pointer-events="none"/>'+
+   g(552,592,hit('previewItem','Drag Pattos to the table',e(0,42,48,11,'#6b432633',0,0)+r(-56,-56,112,108,'transparent',0,0)+icon(0))))
+ let paid=0
+ if(cash)cashLayer.innerHTML=g(0,0,holdapCash(demand,paid),'translate(-395 -245)')
+ if(cash)fleeFromCounter(shop)
+ else if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  front.innerHTML=`<g class="settle">${front.innerHTML}</g>`
+  front.classList.add('walking')
+  passers.innerHTML=`<g class="walkIn"><g class="footsteps">${walkingCustomer(threat.customer,threat.look)}</g></g>`
+  passers.firstElementChild.addEventListener('animationend',event=>{
+   if(event.animationName!=='walkIn')return
+   passers.replaceChildren()
+   front.classList.remove('walking')
+  })
+ }
+ customerVoice.sync(front.querySelector('[data-speech]'))
+ caption.textContent=cash?'Drag ₱50 from the cash cabinet to the holdaper.':'He won’t pay for his order.'
+ function finish(loss){
+  paying=carrying=null
+  const result=cash?`−${pesos(loss)} cash`:'−1 Pattos · Unpaid'
+  endVisit(result)
+  front.innerHTML=theftResult(threat,loss,result)
+  if(!cash)robberRun(shop,threat)
+  if(autoplay)timer=setTimeout(()=>play((index+1)%buttons.length),3000)
+ }
+ if(!cash)previewHand=()=>{setAutoplay(false);finish(1)}
+ else previewPay=value=>{
+  if(!front.querySelector('.threatBubble')||shop.querySelector('.threatBubble.awaitEscape'))return
+  setAutoplay(false)
+  paid+=value
+  cashLayer.innerHTML=g(0,0,holdapCash(demand,paid),'translate(-395 -245)')
+  if(paid>=demand)return finish(paid)
+  caption.textContent=`${pesos(paid)} of ${pesos(demand)} paid. Drag more cash.`
+ }
+ function tick(){
+  const elapsed=Math.floor((performance.now()-start)/1000)
+  previewClock.textContent=`8:${String(30+elapsed).padStart(2,'0')} PM`
+  const remaining=demandSeconds+escapeSeconds-elapsed
+  if(remaining<=0){
+   // Running out the clock only costs what he still lacks, never double.
+   if(cash)return finish(Math.max(demand-paid,0))
+   if(autoplay)play(index+1)
+   return
+  }
+  if(cash)updateCountdown(shop,remaining)
+  timer=setTimeout(tick,1000)
+ }
+ tick()
+}
+function play(index){
+ outsideLayer.replaceChildren()
+ state.weaponStock=initialWeapons()
+ clearTimeout(timer)
+ customerVoice.sync(null)
+ customerVoice.stop()
+ defense.clear()
+ passers.replaceChildren()
+ front.classList.remove('walking')
+ cashLayer.replaceChildren()
+ paying=carrying=null
+ previewPay=previewHand=null
+ const {kind}=buttons[index].dataset
+ buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
+ cabinet.innerHTML=weaponRack(false)
+ state.look=12+index%2
+ const human=kind==='robber'||kind==='holdaper'
+ shop.querySelector('#defenseShelf').style.display=human?'none':''
+ if(human)return previewThreat(kind,index)
+ const hasCustomer=Math.random()<.5
+ const approachAt=2+Math.floor(Math.random()*5)
+ front.innerHTML=hasCustomer?customer():''
+ sky.replaceChildren()
+ caption.textContent='Watch the street.'
+ // Start late in the night so the preview also demonstrates the 4 AM cutoff.
+ const start=performance.now()
+ function tick(){
+  const elapsed=Math.floor((performance.now()-start)/1000)
+  state.minute=Math.min(hauntWindow[1],210+elapsed)
+  previewClock.textContent=`${Math.floor(minutes()/60)}:${String(minutes()%60).padStart(2,'0')} AM`
+  if(minutes()>=hauntWindow[1]){
+   endVisit('4 AM. The visitor is gone!')
+   if(autoplay)timer=setTimeout(()=>play((index+1)%buttons.length),1400)
+   return
+  }
+  timer=setTimeout(tick,1000)
+  if(elapsed<approachAt)return
+  if(!sky.firstChild&&!outsideLayer.firstChild){
+   sky.innerHTML=omenScene(kind)
+   caption.textContent='Close now to avoid the visitor.'
+  }
+  if(elapsed<approachAt+hauntLead||!sky.firstChild)return
+  sky.replaceChildren()
+  previewHaunt=encounterDefense(kind,previous)
+  cabinet.innerHTML=weaponRack(true)
+  const quote=hauntQuotes[index%hauntQuotes.length]
+  outsideLayer.innerHTML=outsideVisitor(kind)
+  front.innerHTML=hauntScene(quote,hasCustomer)
+  fleeFromCounter(shop)
+  customerVoice.apparitionVoice(hasCustomer)
+  caption.textContent='Use a weapon or wait until 4 AM.'
+ }
+ tick()
+}
+function setAutoplay(on){
+ autoplay=on
+ cycle.textContent=on?'Stop autoplay':'Play all'
+}
+function closeVisit(){
+ if(outsideLayer.firstChild||front.querySelector('.threatBubble'))return
+ setAutoplay(false)
+ endVisit('Shop closed. Pick a visitor to replay.')
+}
+closeShop.onclick=closeVisit
+closeShop.onkeydown=event=>{
+ if(event.key==='Enter'||event.key===' '){event.preventDefault();closeVisit()}
+}
+buttons.forEach((button,index)=>button.onclick=()=>{setAutoplay(false);play(index)})
+cycle.onclick=()=>{
+ setAutoplay(!autoplay)
+ if(autoplay)play(0)
+ else if(!sky.firstChild&&!front.firstChild)clearTimeout(timer)
+}
+play(0)
+</script>
+</html>

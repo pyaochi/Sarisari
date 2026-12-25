@@ -1,38 +1,40 @@
 function levelBadge(){
  const goal=nextLevelGoal(),percent=levelPercent()
- const description=`Level ${state.level} · ${goal?percent+'% toward '+goal.name:'Maximum level'} · View upgrades`
+ const salesMet=goal&&levelSales()>=goal.sales
+ const description=`Level ${state.level} · ${salesMet?'Sales goal met · Cash '+percent+'%':goal?percent+'% toward '+goal.name:'Maximum level'} · View upgrades`
+ const arc=(radius,width,value,color)=>`<circle cx="32" cy="30" r="${radius}" fill="none" pathLength="100" stroke="${color}" stroke-width="${width}" stroke-dasharray="${value} 100" transform="rotate(-90 32 30)"/>`
  const ring=`<circle cx="32" cy="30" r="22" fill="#fff9e7" stroke="#e9c99b" stroke-width="6"/>`+
-  (percent?`<circle cx="32" cy="30" r="22" fill="none" pathLength="100" stroke="${goal?'#32866d':'#df9628'}" stroke-width="6" stroke-dasharray="${percent} 100" transform="rotate(-90 32 30)"/>`:'')
+  (salesMet?arc(23,5,100,'#32866d')+arc(17,4,100,'#f2dfbd')+arc(17,4,percent,'#d78316'):arc(22,6,percent,goal?'#32866d':'#df9628'))
  return hit('upgrades',description,r(0,0,122,60,'transparent',0,0)+ring+
-  txt(32,39,state.level,26,'pack','#275f50')+txt(87,23,'LEVEL',16)+
+  txt(32,salesMet?37:39,state.level,salesMet?21:26,'pack','#275f50')+txt(87,23,'LEVEL',16)+
   txt(87,46,goal?percent+'%':'MAX',22,'round',goal?'#296957':'#a45a25'))
 }
 function statusBoard(){
  const balance=pesos(state.cash),sales=pesos(state.revenue)
  return `<g id="statusBoard">`+
+  hit('backToMenu','Back to main menu',r(0,4,60,61,'#945c39',22)+r(0,0,60,60,paper,22)+
+   r(5,5,50,50,'#398369',17,2)+p('M29 16L15 30L29 44M16 30H45','none',7,paper))+
+  '<g transform="translate(70 0)">'+
   r(0,4,600,61,'#bf895f',24)+r(0,0,600,60,'#fff4d6',24)+
   `<rect x="5" y="5" width="590" height="50" rx="19" stroke="#e6bb84" stroke-width="2" fill="none"/>`+
   levelBadge()+
   hit('cash','Cash on hand: '+balance,r(122,0,156,60,'transparent',0,0)+txt(200,23,'CASH',16)+txt(200,47,balance,Math.min(26,225/balance.length),'round','#8e5335'))+
   hit('cash','Sales today: '+sales,r(278,0,156,60,'transparent',0,0)+txt(356,23,'SALES TODAY',16)+txt(356,47,sales,Math.min(26,225/sales.length),'round','#49774d'))+
   p('M122 12V48M278 12V48M434 12V48','none',2,'#dda562')+
-  hit('clock','Time: '+timeText(),r(434,0,166,60,'transparent',0,0)+g(461,29,clock(),'scale(.34)')+txt(535,38,timeText(),24))+'</g>'
-}
-function closingSign(){
- return hit('end','Closed • View daily summary',g(742,331,r(-196,-78,392,163,'#60271d',20)+r(-196,-85,392,163,'#a33c28',20)+
- txt(0,-21,'Closed',52,'script',paper)+txt(0,19,'Open tomorrow at 8 AM',23,'round',paper)+txt(0,56,'View daily summary ›',20,'round',gold)))
+  hit('clock','Store clock',r(434,0,166,60,'transparent',0,0)+g(461,29,clock(),'scale(.34)')+
+   txt(535,22,weather().toUpperCase(),16,'round','#386778')+
+   `<g class="clockDigits">${txt(535,46,'',23)}</g>`)+'</g></g>'
 }
 function clock(){
- const time=minutes()
  return e(0,3,53,53,'#74371f')+e(0,0,53,53,'#bd4930')+e(0,0,45,45,paper)+
- many(12,j=>txt(34*Math.sin(j*Math.PI/6),4-34*Math.cos(j*Math.PI/6),j||12,12))+
- g(0,0,p('M0 2V-22','none',5),`rotate(${time/2})`)+g(0,0,p('M0 3V-28'),`rotate(${time*6})`)+e(0,0,4,4,'#d44532',2)
+  many(12,j=>txt(34*Math.sin(j*Math.PI/6),4-34*Math.cos(j*Math.PI/6),j||12,12))+
+  `<g class="hourHand">${p('M0 2V-22','none',5)}</g><g class="minuteHand">${p('M0 3V-28')}</g>`+e(0,0,4,4,'#d44532',2)
 }
 function calendar(){
  return p('M-39 -38L0 -70L39 -38')+e(0,-70,5,5,'#dad2ac',2)+
  r(-48,-40,96,104,'#c57e47',6)+r(-48,-44,96,101,paper,6)+
- r(-48,-44,96,30,'#d64832',5,2)+txt(0,-22,'DAY',19,'round',paper)+
- txt(0,26,String(state.day).padStart(2,'0'),44,'pack')+txt(0,48,dayName().toUpperCase(),14)+
+  r(-48,-44,96,30,'#d64832',5,2)+txt(0,-22,'MONTH '+shopDate().month,16,'round',paper)+
+  txt(0,26,String(shopDate().date).padStart(2,'0'),44,'pack')+txt(0,48,dayName().toUpperCase(),14)+
  many(2,i=>r(i?27:-33,-50,6,13,'#e9dcc0',3,2))
 }
 function notebook(){
@@ -65,7 +67,7 @@ function calcText(){
 }
 function phone(){
  return r(-48,-73,96,151,'#292834',13)+r(-48,-76,96,149,'#474047',13)+r(-41,-68,82,133,'#76beb7',8,2)+
- r(-18,-68,36,7,'#373135',3,1)+txt(0,-37,timeText(),16,'round','#133e40')+
+  r(-18,-68,36,7,'#373135',3,1)+`<g class="clockDigits">${txt(0,-37,'',16,'round','#133e40')}</g>`+
   r(-34,-18,31,32,'#fff2b1',8,2)+p('M-29 -9H-25L-22 3H-11L-8 -6H-23','none',3,'#237469')+e(-21,8,2,2,ink,0)+e(-11,8,2,2,ink,0)+
   r(3,-18,31,32,'#ffac97',8,2)+p('M18 6V-10M10 -2L18 -10L26 -2','none',4,paper)+
    txt(0,42,'Phone',21,'round','#123f40')+p('M-10 57H10','none',3,paper)+
@@ -101,13 +103,6 @@ function bags(x){
   many(4,j=>g(j%2*4,-9-j*4,p(bagShape,'#d5f7ff55',3,'#6e949e'),'skewX(-24) scale(1 .36)'))+
   g(0,-25,bagIcon(),'skewX(-24) scale(1 .36)'))
 }
-function drawerFront(x,y,w,h){
- return g(x,y,board(0,0,w,h,'url(#cabinet)')+
-  r(12,11,w-24,h-23,'#edbf90',11,2)+
-  p(`M19 ${h-19}H${w-19}V20`,'none',4,'#ffdfac')+
-  p(`M20 18H${w-19}M18 20V${h-22}`,'none',3,'#ce9668')+
-  (y===867?g(w/2,64,e(0,5,29,27,'#b47d57')+e(0,0,28,27,'#d89d68')+sprig('paw',0,1,.81)):''))
-}
 function cash(){
  if(state.hasRegister)return registerBase()
  return board(865,719,535,210,'#79412a')+
@@ -117,25 +112,54 @@ function cash(){
    (state.cashOffer?`<g class="cashTarget"><rect x="865" y="718" width="535" height="148" rx="14" fill="#ffe36d22" stroke="#ffdf73" stroke-width="7" stroke-dasharray="15 9"/>`+
     g(1130,805,r(-115,-22,230,45,'#317560',15)+txt(0,8,'Cash cabinet',25,'round',paper))+'</g>':'')
 }
+// During a holdap the cabinet money becomes the payment source. Bills are dragged
+// straight onto the holdaper; the bill that finishes the demand (or the coin dish
+// for odd amounts) is outlined in gold, and bills already handed over show as paid.
+function holdapCash(demand,paid=0){
+ const remaining=Math.max(demand-paid,0)
+ const note=holdapNotes.indexOf(remaining)
+ // Amounts that match no bill get a coin dish in the two small-bill slots, so it
+ // never covers the bills the player can still drag.
+ const coins=note<0&&remaining>0
+ const colors=['#ec9854','#ec7a76','#aa8ec4','#94b976']
+ return board(865,719,535,210,'#79412a')+
+  many(4,i=>g(895+i*122,721,many(3,j=>g(0,-4*j,r(0,23,108,90,colors[i],4,2)))+
+   e(57,52,24,30,'#ffffff60',1)+txt(56,49,'₱'+holdapNotes[i],19))+
+   (holdapNotes[i]>remaining?r(0,0,108,52,'#40202a45',5,0):''))+
+  (coins?hit('holdap'+remaining,`Drag ${pesos(remaining)} to the holdaper`,
+   `<rect x="889" y="720" width="238" height="59" rx="12" fill="transparent"/>`+
+   `<rect class="holdapTab" x="892" y="727" width="232" height="48" rx="12"/>`+
+   r(905,733,200,42,'#ffe3a7',10,3)+g(938,754,tenderArt(remaining),'scale(.44)')+
+   txt(990,763,pesos(remaining),24,'round','#7c3c22')):'')+
+  drawerFront(865,771,535,96)+r(1049,807,162,22,'#b97b57',10)+r(1061,810,138,7,'#ffdb98',3,0)+drawerFront(865,867,535,132)+
+  g(1130,806,r(-120,-22,240,45,'#317560',15)+txt(0,9,paid?`Paid ${pesos(paid)} / ${pesos(demand)}`:'Cash cabinet',paid?19:24,'round',paper))+
+  many(4,i=>{
+   if(coins&&i<2)return ''
+   const x=895+i*122
+   return hit('holdap'+holdapNotes[i],`Drag ${pesos(holdapNotes[i])} to the holdaper`,
+    `<rect x="${x-6}" y="720" width="120" height="59" rx="12" fill="transparent"/>`+
+    (i===note?`<rect class="holdapTab" x="${x-4}" y="726" width="116" height="50" rx="12"/>`:''))
+  })
+}
 function paymentSpeech(){
  return g(882,199,p('M-86 0H86Q116 0 116 30V68Q116 98 86 98H-58Q-85 129 -132 126Q-103 112 -99 96Q-116 89 -116 68V30Q-116 0 -86 0Z','#fffae8',4)+
   txt(0,40,'Bayad po!',30,'pack','#993820')+txt(0,78,pesos(state.cashOffer),32,'round','#306951'))
 }
 function tenderArt(value){
  if(value<20)return g(0,0,changePiece(value),'scale(1.29)')
- const color={20:'#ffb260',50:'#ff928b',100:'#c7a4ed',200:'#a4d586',500:'#ffe077',1000:'#91c9ef'}[value]
+ const color={20:'#ffb260',50:'#ff928b',100:'#c7a4ed',200:'#a4d586',500:'#ffe077',1000:'#91c9ef'}[value]||'#e9b46c'
  return r(-82,-38,164,76,color,7,4)+r(-75,-31,150,62,'#fff4ce55',5,2)+
   many(2,j=>g(j?60:-60,0,e(0,0,11,22,color,1.5)+flower(0,0,.58)))+
   e(0,0,47,27,'#fff8d8aa',1.5)+txt(0,10,pesos(value),value>=1000?26:31,'round','#462d27')
 }
 function customerCash(skin){
- const value=state.cashOffer,grip=value<20?26:66
- const both=art=>[-1,1].map(s=>g(0,0,art,`scale(${s} 1)`)).join('')
- return `<g class="cashOffer">`+
-  both(p(`M85 137Q108 164 76 169L${grip} 166L${grip-9} 132L66 133Z`,skin))+
-  hit('customerCash',`Drag ${pesos(value)} to the cash ${state.hasRegister?'register':'cabinet'}`,g(0,124,
-   r(-91,-44,182,91,'transparent',0,0)+tenderArt(value)+
-   both(g(grip,19,e(0,0,14,18,skin,3)+p('M-7 4H6M-6 10H5','none',2)))))+'</g>'
+ const value=state.cashOffer||state.walkout.tender,grip=value<20?26:66
+ const hands=art=>(wetDay()?[1]:[-1,1]).map(s=>g(0,0,art,`scale(${s} 1)`)).join('')
+ const money=g(0,124,r(-91,-44,182,91,'transparent',0,0)+tenderArt(value)+
+  hands(g(grip,19,e(0,0,14,18,skin,3)+p('M-7 4H6M-6 10H5','none',2))))
+ return `<g class="${state.walkout?'cashReturned':'cashOffer'}">`+
+   hands(p(`M85 137Q108 164 76 169L${grip} 166L${grip-9} 132L66 133Z`,skin))+
+   (state.walkout?money:hit('customerCash',`Drag ${pesos(value)} to the cash ${state.hasRegister?'register':'cabinet'}`,money))+'</g>'
 }
 function changePiece(v){
  if(v<20)return e(0,3,29,29,'#956634')+e(0,0,29,29,v<1?'#ed996b':v===1?'#d1d0c0':'#ffcf62')+
@@ -245,49 +269,72 @@ function refrigerator(){
   (delivery?'<rect class="stockTarget" width="279" height="126" rx="15"/>':'')))
 }
 function counter(){
- const items=state.tray
-   return many(3,i=>board(0,712+i*105,1440,105,'#874427'))+
+ const holdaper=state.threat?.kind==='holdaper'
+ return many(3,i=>board(0,712+i*105,1440,105,'#874427'))+
  postBottom(0)+postBottom(500)+postBottom(818)+postBottom(1412)+
-   drawerFront(31,775,467,92)+drawerFront(31,867,467,132)+
+   drawerFront(31,775,467,92)+
   (state.bags?hit('bags',`Drag a cellophane bag to the table • ${state.bags} left`,r(49,710,426,132,'transparent',0,0)+bags(149)+bags(365)+r(181,800,172,39,paper,11)+txt(267,827,`BAGS · ${state.bags}`,22)):
    hit('orderPackaging','Order packaging supplies',r(49,710,426,132,'transparent',0,0)+
     r(122,725,286,43,paper,8)+txt(265,754,'Order packaging ›',22)+txt(267,827,`BAGS · 0    TINGI · ${state.plastic}`,21)))+
-   hit(state.feedback?'cash':'cabinet',state.hasRegister?'Register drawer':'Money cabinet',cash())+drawerFront(536,720,281,147)+stockDrawer()+refrigerator()+
+   (holdaper?holdapCash(state.threat.demand,state.threat.paid):hit(state.feedback?'cash':'cabinet',state.hasRegister?'Register drawer':'Money cabinet',cash()))+
+   drawerFront(536,720,281,147)+stockDrawer()+refrigerator()+
   `<g id="deskTools">`+hit('book','Inventory logbook',g(161,613,notebook(),'rotate(-6) skewX(10) scale(1 .88)'))+
   (state.feedback<0&&state.receipt?hit('receipt','Review customer receipt',receiptPaper()):
    hit('prices','Price card',g(390,613,priceCard(),'rotate(-6) skewX(9) scale(.94 .91)')))+
  (state.hasRegister?hit('calc','Cash register',g(1120,611,registerArt(registerReadout()))):
    hit('calc','Calculator',g(1108,610,calc(),'rotate(3) skewX(-9) scale(1.48 1.1)')))+
-   hit('phone','Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'+
-  tabletop(items)+
-   `<g id="correctionDrawer">${state.feedback<0&&drawerOpen?smallDrawer():''}</g>`
+   hit('phone','Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'
 }
 function tabletop(items){
  const space=r(-241,-75,482,150,'transparent',0,0)
  const packed=needsBag(items)&&(state.cashOffer||state.payment||state.handover)
  const goodsOnTable=packed?hit(state.handover?'give0':'pay',state.handover?'Hand the bag to the customer':'Packed order',g(0,4,bagIcon(items),'scale(.91)')):trayItems(items,!!state.handover)
- return `<g id="tray"${state.handover?' class="handover"':''}>`+g(725,610,
+ return g(725,610,
   (state.handover||state.feedback?space:hit('tray','Table • View customer order',space))+
-  (state.feedback<0?customerTray():`<g class="tableGoods">${goodsOnTable}</g>`))+'</g>'
+  (state.feedback<0?customerTray():`<g class="tableGoods">${goodsOnTable}</g>`))
 }
 function postBottom(x){return board(x,710,32,341,'url(#beam)')}
-function speech(){
- let lines=state.order.map(([i,n])=>`${n}× ${goods[i][0]}`)
- let h=76+lines.length*33
+function orderConversation(){
+ const missing=state.order.find(([i])=>!state.stock[i])
+ if(!missing)return hit('tray','View customer order',customerBubble('order',speech()))
+ if(replyingTo===state.order){
+  const name=goods[missing[0]][0]
+  return g(856,386,`<g class="shopReply" role="status">`+
+   p('M-142 -47Q-142 -73 -116 -73H116Q142 -73 142 -47V12Q142 38 116 38H-17L-56 67L-51 38H-116Q-142 38 -142 12Z','#e2f5da',4,'#376550')+
+   txt(0,-31,'Wala po kaming',28,'pack','#24573f')+
+   txt(0,9,`${name} ngayon.`,Math.min(27,435/(name.length+8)),'round','#24573f')+'</g>')
+ }
+ return customerBubble('order',speech(state.order,state.customer,missing[0]))
+}
+function speech(order=state.order,who=state.customer,missing){
+ let lines=order.map(([i,n])=>`${n}× ${goods[i][0]}`)
+ const gap=missing===undefined?33:43
+ let h=76+lines.length*gap
  return g(882,199,p(`M-86 0H86Q116 0 116 30V${h-30}Q116 ${h} 86 ${h}H-58Q-85 ${h+31} -132 ${h+28}Q-103 ${h+14} -99 ${h-2}Q-116 ${h-9} -116 ${h-32}V30Q-116 0 -86 0Z`,'#fffae8',4)+
- txt(0,42,state.customer%2?'Pabili po!':'Pabili po:',31,'pack','#993820')+
-  lines.map((v,j)=>txt(0,78+j*33,v,Math.min(24,355/v.length))).join(''))
+ txt(0,42,who%2?'Pabili po!':'Pabili po:',31,'pack','#993820')+
+   lines.map((v,j)=>{
+    const y=78+j*gap,size=Math.min(24,355/v.length)
+    if(missing===undefined)return txt(0,y,v,size)
+    const i=order[j][0],out=i===missing
+    return hit(out?'unavailable'+i:'tray',out?`${goods[i][0]} is unavailable. Ask for another item.`:'View customer order',
+     r(-110,y-30,220,42,'transparent',0,0)+txt(0,y,v,size,'round',out?'#bb2225':ink))
+   }).join(''))
 }
 function handoverSpeech(){
  return g(882,199,p('M-86 0H86Q116 0 116 30V56Q116 86 86 86H-58Q-85 117 -132 114Q-103 100 -99 84Q-116 77 -116 54V30Q-116 0 -86 0Z','#fffae8',4)+
   txt(0,35,'Maraming',28,'pack','#993820')+txt(0,68,'salamat po!',28,'pack','#993820'))
 }
-function deliveryScene(){
- const {kind,i,qty}=state.delivery[0]
- const product=kind==='product',name=product?goods[i][0]:kind==='bags'?'Cellophane bags':'Tingi plastic'
- const canDisplay=product&&state.layout.some((id,slot)=>fitsShelf(i,slot)&&(id==null||id===i))
- const parcel=product?displayArt(i):kind==='bags'?bagIcon():many(3,j=>g(j*6-6,j*4,sweetPouch([])))
- const rider=g(623,342,
+function walkoutSpeech(){
+ const {refund,tender}=state.walkout
+ // After change was given, the original bill and the net refund can differ.
+ const lines=refund?['Pakibalik ang',refund===tender?`${pesos(refund)} ko!`:'bayad ko!']:['Huwag na lang!']
+ return g(882,199,p('M-86 0H86Q116 0 116 30V93Q116 123 86 123H-58Q-85 154 -132 151Q-103 137 -99 121Q-116 114 -116 93V30Q-116 0 -86 0Z','#ffe5ce',4,'#a53728')+
+  txt(0,41,'Ang tagal!',33,'pack','#b42e21')+
+  lines.map((line,i)=>txt(0,refund?75+i*30:86,line,24)).join(''))
+}
+const riderPresent=()=>state.delivery&&ordersOpen()&&state.deliveryDay===state.day
+function deliveryRider(){
+ return '<g class="riderArrival">'+g(623,342,
   p('M-103 179Q-113 75 -34 64H34Q113 75 103 179Z','#14746c',4)+
   p('M-61 83L-47 177M61 83L47 177','none',16,gold)+
   p('M-25 75L0 110L25 75M0 110V173')+
@@ -298,16 +345,23 @@ function deliveryScene(){
   p('M-78 -74Q-68 -97 -44 -103','none',7,'#bceadd')+
   [-1,1].map(s=>g(0,0,e(94,10,15,27,'#225254')+e(94,10,7,15,gold,1)+
    p('M21 -5Q35 -14 48 -5')+e(35,13,8,12,ink)+e(33,9,3,4,'white',0)+e(49,33,14,7,'#ef8662',0),`scale(${s} 1)`)).join('')+
-  p('M-17 45Q0 51 17 45Q0 75 -17 45Z','#a64036')+p('M-12 48H12','none',4,paper))
+  p('M-17 45Q0 51 17 45Q0 75 -17 45Z','#a64036')+p('M-12 48H12','none',4,paper))+'</g>'
+}
+function deliveryScene(){
+ const present=riderPresent()
+ const {kind,i,qty}=state.delivery[0]
+ const product=kind==='product',name=product?goods[i][0]:kind==='weapon'?weaponNames[i]:kind==='bags'?'Cellophane bags':'Tingi plastic'
+ const canDisplay=product&&state.layout.some((id,slot)=>fitsShelf(i,slot)&&(id==null||id===i))
+ const parcel=product?displayArt(i):kind==='weapon'?weapons[i]():kind==='bags'?bagIcon():many(3,j=>g(j*6-6,j*4,sweetPouch([])))
  const box=g(863,422,
   r(-108,-36,216,136,'#d89149',5)+p('M-108 -36L-87 -83H87L108 -36Z','#935329')+
   p('M-108 -36L-87 -83L-123 -113L-144 -64ZM108 -36L87 -83L123 -113L144 -64Z','#f5c578')+
   p('M-18 7H18V100H-18Z','#f6c883',0)+
   hit('parcel',`Unpack ${qty} × ${name}`,r(-90,-160,180,128,'transparent',0,0)+g(0,-93,parcel,`scale(${i===16?.92:1.08})`))+
   p('M-108 -36H108L127 1H-127Z','#f9c97c')+r(-93,16,186,68,paper,5,2)+
-      txt(0,44,`${qty} × ${name}`,kind==='bags'?16:qty>=100?18:21,'pack')+txt(0,70,i===iceId?'Drag to fridge':product?(canDisplay?'Shelf or drawer':'Drag to drawer'):'Drag to bags',19,'round','#11635b'))
- return `<g class="delivery" role="group" aria-label="Delivery rider">${rider}${box}`+
+      txt(0,44,`${qty} × ${name}`,kind==='bags'?16:qty>=100?18:21,'pack')+txt(0,70,i===iceId?'Drag to fridge':product?(canDisplay?'Shelf or drawer':'Drag to drawer'):kind==='weapon'?'Paw drawer':'Drag to bags',19,'round','#11635b'))
+ return `<g class="delivery" role="group" aria-label="${present?'Delivery rider':'Delivered parcels'}">${box}`+
    g(863,214,state.delivery.length>1?
     hit('nextParcel','Show next item in box',r(-119,-36,238,72,'#fffbe9',25)+txt(0,-6,`${state.delivery.length} items left`,25,'pack','#993820')+txt(0,21,'Next item ›',22,'round','#11635b')):
-    r(-119,-36,238,72,'#fffbe9',25)+txt(0,10,'Delivery po!',32,'pack','#993820'))+'</g>'
+    r(-119,-36,238,72,'#fffbe9',25)+txt(0,10,present?'Delivery po!':'Delivered',32,'pack','#993820'))+'</g>'
 }
