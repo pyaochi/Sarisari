@@ -13,9 +13,8 @@ const acashServices={
 }
 function acashUpgrade(){
  if(!acashUnlocked())return ''
- const action=state.hasAcash?'<strong>Installed · Free</strong>':button('Install Acash · Free','installAcash','primary')
  return `<div class="shelfUpgrade"><b>Acash · Level 9</b>
-  <small>Add a storefront sign and the free phone app. Earn 1% on cash-ins, 2% on cash-outs and 3% on load.</small>${action}</div>`
+  <small>Earn 1% on cash-ins, 2% on cash-outs and 3% on load.</small><strong>Installed · Free</strong></div>`
 }
 function newAcashNumber(exclude){
  const n=100+pick(899)
@@ -571,12 +570,6 @@ function showAcash(mode='home',notice=''){
 }
 function acashAction(a){
  if(!acashUnlocked())return
- if(a==='installAcash'){
-  if(state.hasAcash)return
-  state.hasAcash=true
-  render()
-  return showAcash()
- }
  if(!state.hasAcash)return a==='acash'?showUpgrades():undefined
  const visit=state.acashVisit,locked=payingOut()
  if(a==='acash')return showAcash()

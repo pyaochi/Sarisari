@@ -30,7 +30,17 @@ main[inert]{visibility:hidden}
 #scoreBoard b{overflow-wrap:anywhere}
 #scoreBoard span{grid-row:span 2;color:#235c48}
 #scoreStatus:empty{display:none}
-#shopNaming{width:min(90vw,396px);padding:24px;background:#fff2d1;border:4px solid #744535;border-radius:26px;box-shadow:inset 0 0 0 5px #ffda99,0 6px #b06a44,0 10px #603c30}
+#shopNaming,#shopIntro{width:min(90vw,396px);padding:24px;background:#fff2d1;border:4px solid #744535;border-radius:26px;box-shadow:inset 0 0 0 5px #ffda99,0 6px #b06a44,0 10px #603c30}
+#shopIntro{width:min(92vw,460px);overflow-y:auto;font:clamp(16px,4vw,19px)/1.4 round}
+#shopIntro h2{margin:0;text-align:center;color:#31745f;font:32px pack}
+#introStory p{margin:14px 0}
+#introStory p:last-child{text-align:center;color:#31745f}
+#shopIntro button{display:block;margin:auto;background:#39856b;color:#fff5cd;border-radius:22px;padding:9px 36px}
+@media(max-height:500px){
+ #shopIntro{width:min(92vw,650px);font-size:16px;padding:16px 22px}
+ #shopIntro h2{font-size:25px}
+ #introStory p{margin:8px 0}
+}
 #shopNaming form{display:grid;gap:18px}
 #shopQuestion{font:clamp(22px,6vw,27px)/1.2 pack;color:#31745f;text-align:center}
 #shopNaming form div{display:flex;gap:12px}

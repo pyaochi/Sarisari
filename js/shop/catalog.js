@@ -124,6 +124,7 @@ function updateLevel(){
   if(sales<goal.sales||totalCash()<goal.cash)break
   if(state.level<goal.level){
    state.level=goal.level
+   if(goal.level===acashLevel)state.hasAcash=true
    state.newCategory=goal.name
   }
  }
@@ -141,7 +142,8 @@ function levelCard(){
  const credited=goal&&levelSales()>=goal.sales?goal.sales:state.revenue
  const salesPercent=goal?Math.floor(cents(credited)*10000/cents(goal.sales))/100:0
  const salesGoal=goal?metric(`Sales goal · ${pesos(goal.sales)}`,`${salesPercent}%`,credited,goal.sales):''
- return `<div class="levelCard"><b>Level ${state.level} / ${milestones.length+1}</b> ${goal?'Next: '+goal.name:'All categories unlocked!'}
+  return `<div class="levelCard"><b>Level ${state.level} / ${milestones.length+1}</b> ${goal?'Next: '+goal.name:'All categories unlocked!'}
+  ${goal?.level===acashLevel?'<div>Level 9: Acash installs automatically for free.</div>':''}
   <div>Total sales today<strong>${pesos(state.revenue)}</strong></div>
   ${salesGoal}${goal?metric('Total cash',`${pesos(totalCash())} / ${pesos(goal.cash)}`,totalCash(),goal.cash):''}</div>`
 }

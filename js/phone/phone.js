@@ -141,6 +141,7 @@ function showUpgrades(confirming=''){
   const earned=level<=state.level
   return `<div class="reward ${earned?'earned':''}">
    <b>${level}</b><div>${name}<small>${ids.map(i=>offers[i].name).join(' · ')}</small>
+   ${level===acashLevel?`<small><strong>${earned?'Acash installed · Free':'Acash will install automatically for free at Level 9.'}</strong></small>`:''}
    ${earned?'':`<small>${goalText({sales,cash})}</small>`}</div>
    ${earned?button('Order','shopLevel'+level):''}</div>`
  }).join('')

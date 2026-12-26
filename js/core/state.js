@@ -27,7 +27,7 @@ if(!acashUnlocked()){
  delete state.acashVisit
  delete state.queueCashOut
  delete state.hasAcash
-}
+}else state.hasAcash=true
 if(incomingAcash())state.acashVisit.number??=newAcashNumber(state.acashNumber)
 // Older saves kept customer Load/Cash in requests in a phone-only review step
 // that never collected cash. Resume them at the counter as unpaid requests.

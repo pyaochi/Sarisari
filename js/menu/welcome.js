@@ -100,6 +100,8 @@ const village=document.querySelector('#village')
 const playButton=document.querySelector('#play'),continueButton=document.querySelector('#continue')
 const shopName=document.querySelector('#shopName')
 const namingDialog=document.querySelector('#shopNaming')
+const shopIntro=document.querySelector('#shopIntro')
+shopIntro.onclose=()=>enterShop()
 shopName.oninput=()=>shopName.setCustomValidity('')
 function sizeVillage(){
  const scenery=document.querySelector('#scenery')
@@ -182,7 +184,8 @@ namingDialog.querySelector('form').onsubmit=event=>{
  }
  state.storeName=name
  namingDialog.close()
- enterShop()
+ shopIntro.showModal()
+ shopIntro.scrollTop=0
 }
 continueButton.onclick=enterShop
 function enterShop(){
