@@ -139,7 +139,8 @@ function lightSwitch(){
   '<g id="lightSwitch">'+r(1012,359,35,65,'#fff0d1',7,3)+
   r(1019,372,21,34,'#6b513c',4,2)+
   '<rect class="lightRocker" x="1022" y="375" width="15" height="13" rx="3" fill="#fff9df"/>'+
-  '<circle class="lightIndicator" cx="1029.5" cy="415" r="3" fill="#ffd55f"/></g>')
+  '<circle class="lightIndicator" cx="1029.5" cy="415" r="5" fill="#ffcc23"/></g>'+
+  '<rect id="lightTarget" x="1007" y="350" width="44" height="83" fill="transparent" pointer-events="all"/>')
 }
 function heart(x,y,size=1,color='#ff8091'){
  return g(x,y,p('M0 15C-43 -8 -12 -26 0 -10C12 -26 43 -8 0 15Z',color,2.6),`scale(${size})`)

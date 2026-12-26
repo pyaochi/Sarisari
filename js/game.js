@@ -778,6 +778,20 @@ function resize(){
   if(el.getAttribute('transform')!==transform)el.setAttribute('transform',transform)
  })
  shop.classList.toggle('portrait',tall)
+ // The switch lives inside the scaled street, which shrinks again in landscape.
+ const streetScale=tall?1+Math.min(120,(h-1800)*.29)/600:1
+ const tapSize=matchMedia('(any-pointer:coarse),(max-width:1024px)').matches?
+  Math.max(44,44*w/shop.clientWidth/streetScale):44
+ const target=shop.querySelector('#lightTarget')
+ target.setAttribute('width',tapSize)
+ target.setAttribute('height',Math.max(83,tapSize))
+ // Leave the first bottle on the right shelf reachable in landscape.
+ target.setAttribute('x',Math.min(1029.5-tapSize/2,tall?Infinity:1054-tapSize))
+ target.setAttribute('y',391.5-Math.max(83,tapSize)/2)
+ const shade=shop.querySelector('#shopShade')
+ shade.setAttribute('y',tall?120+Math.min(36,(h-1800)*.08):0)
+ shade.setAttribute('width',width)
+ shade.setAttribute('height',height)
  for(const view of shop.querySelectorAll('.meshView')){
   const href=tall?'#shelfSky':'#backdrop'
   if(view.getAttribute('href')!==href)view.setAttribute('href',href)
@@ -949,11 +963,12 @@ function buildShop(){
    '<g id="passers" clip-path="url(#opening)" pointer-events="none" aria-hidden="true"></g></g>'+
    '<g id="riderScene" clip-path="url(#opening)" pointer-events="none"></g>'+
    '<g id="catScene"></g>'+storefront()+'<g id="customerScene"></g>'+
-   frontDoors()+'<g pointer-events="none">'+cottageRoof()+'</g><g id="sign"></g>'+
-   lightSwitch()+'<g id="wallClock"></g></g>'+shelfWall()+
+    lightSwitch()+frontDoors()+'<g pointer-events="none">'+cottageRoof()+'</g><g id="sign"></g>'+
+    '<g id="wallClock"></g></g>'+shelfWall()+
   '<g id="shopCounter"><g id="fixtures"></g><g id="tray"></g><g id="correctionDrawer"></g>'+
    gardenTrim()+'<g id="defenseShelf">'+weaponCabinet()+'</g><g id="stockOverlay"></g></g>'+
-  '<g id="shopFrame" pointer-events="none"></g><g id="merchandise"></g><g id="status"></g>'
+  '<g id="shopFrame" pointer-events="none"></g><g id="merchandise"></g>'+
+  '<rect id="shopShade" fill="#10152e" pointer-events="none" aria-hidden="true"/><g id="status"></g>'
 }
 function refreshStreetTime(){
  const hour=minutes()/60
@@ -962,6 +977,8 @@ function refreshStreetTime(){
  shop.style.setProperty('--ambient-light',.45+(.48-.18*morningShade)*daylight)
  shop.style.setProperty('--outside-light',.45+(.55-.15*morningShade)*daylight)
  shop.style.setProperty('--ambient-color',.65+.35*daylight)
+ // A single translucent layer avoids filtering multiple animated SVG groups on mobile.
+ shop.querySelector('#shopShade').setAttribute('opacity',.55-(.37-.1*morningShade)*daylight)
  const backdrop=shop.querySelector('#backdrop')
  // Update the daylight in quarter-hour steps, leaving the night sky in place.
  const forecast=weather()
@@ -1164,7 +1181,14 @@ function moneyStack(v){
  return count?money(v,count):''
 }
 function calculatorPad(){
- return `<div class="calculator"><div class="display" aria-live="polite">${expr||0}</div><div class="keys">${'789÷456×123−C0.+='.split('').map(k=>button(k,'key'+k)).join('')}</div></div>`
+ return `<div class="calculator"><div class="display" aria-live="polite">${expr||0}</div>
+  <div class="keys">${'789÷456×123−C0.+'.split('').map(k=>button(k,'key'+k)).join('')}
+   <button type="button" data-act="keyerase" aria-label="Backspace" title="Backspace">
+    <svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M9 2H24Q26 2 26 4V18Q26 20 24 20H9L2 11Z M13 7L21 15M21 7L13 15"/>
+    </svg>
+   </button>${button('=','key=')}
+  </div></div>`
 }
 function orderSlip(){
  const lines=[...new Set(state.tray)].map(i=>`<div><span>${state.tray.filter(v=>v===i).length}× ${goods[i][0]}</span><b>${pesos(state.price[i])}</b></div>`).join('')
@@ -2167,12 +2191,12 @@ document.addEventListener('click',event=>{
 },true)
 // Some touch browsers suppress the next click immediately after a drag.
 shop.addEventListener('touchend',event=>{
- const back=event.target.closest('[data-id="backToMenu"]')
- if(!back||event.touches.length)return
+ const control=event.target.closest('[data-id="backToMenu"],[data-id="toggleLights"]')
+ if(!control||event.touches.length||!event.cancelable)return
  const {clientX,clientY}=event.changedTouches[0]
- if(!back.contains(document.elementFromPoint(clientX,clientY)))return
+ if(!control.contains(document.elementFromPoint(clientX,clientY)))return
  event.preventDefault()
- backToMenu()
+ action(control.dataset.id)
 },{passive:false})
 shop.addEventListener('click',event=>{
  const el=event.target.closest('[data-id]')

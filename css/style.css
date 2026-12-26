@@ -290,7 +290,9 @@ dialog.prices{width:min(610px,96vw)}
 @media(max-width:470px){.prices .row{gap:3px}.prices .row button{padding:6px 9px}.prices .basePrice{font-size:13px;margin-right:0}.prices .row b{min-width:38px}.prices small{font-size:12px}}
 .calculator button{background:#fff6e3;padding:9px 0}
 .calculator button:nth-child(4n),.calculator button:last-child{background:#ffc05c}
-.calculator button:last-child{grid-column:1/-1}
+.calculator button[data-act="keyerase"]{background:#ffa58b}
+.calculator button[data-act="keyerase"] svg{vertical-align:middle;pointer-events:none}
+.calculator button:last-child{grid-column:2/-1}
 .calculator button:nth-child(13){background:#ee8063}
 .drawer .big{font:24px round;text-align:center;margin-top:6px}
 .big{font:42px pack;text-align:center}
@@ -523,6 +525,11 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
 #shop.lightsOff #shelfWall,#shop.lightsOff #frontDoors{filter:brightness(var(--ambient-light,.45)) saturate(var(--ambient-color,.65))}
 #shop.lightsOff #street{filter:brightness(var(--outside-light,.45)) saturate(var(--ambient-color,.65))}
 #shop.lightsOff #street #tableBoards,#shop.lightsOff #street #frontDoors{filter:none}
+#shopShade{display:none}
+@media(any-pointer:coarse),(max-width:1024px){
+ #shop.lightsOff :is(#street,#merchandise,#shopCounter,#tableBoards,#shelfWall,#frontDoors){filter:none}
+ #shop.lightsOff #shopShade{display:inline}
+}
 .lightRocker{transition:transform .15s}
 .lightsOff .lightRocker{transform:translateY(15px)}
 .lightsOff .lightIndicator{fill:#665349}
