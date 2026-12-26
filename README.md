@@ -1,34 +1,44 @@
 # Sari-Sari Store
 
-[Play the game](https://pyaochi.github.io/Sarisari/) · [View High Scores](https://pyaochi.github.io/Sarisari/#scores)
+[Play the game](https://pyaochi.github.io/Sarisari/) · [View High Scores](https://pyaochi.github.io/Sarisari/#scores) · [See future updates](#ideas-for-future-updates)
 
-Run a Filipino neighborhood store, stock the shelves, serve customers, and unlock upgrades through Level 21. Progress is saved in this browser.
+Lola has handed you the keys to her sari-sari store. What will you stock first? Set your prices, serve the neighborhood, and grow your shop through Level 21. Your progress is saved in your browser.
+
+## Ideas for future updates
+
+These are possibilities for Level 22 and beyond. Features and release dates are still open.
+
+### Life in the neighborhood
+
+- **Kids at the counter:** Serve children buying snacks or running errands for their families.
+- **Neighborhood map:** Find your house on the map and spend your earnings on home upgrades.
+- **Friendship and utang:** Get to know neighbors who stop by to make friends. When someone asks to buy on credit, will you let them pay later?
+
+### Growing the store
+
+- **Glass storefront:** Upgrade the wire mesh to a glass storefront.
+- **CCTV:** Install cameras to spot robbers and holdapers and review what happened after an incident.
+- **Mini convenience store:** Let customers browse the aisles, pick their own products, and bring them to your counter for checkout.
+- **Card payments:** Accept credit and debit cards alongside cash and Acash.
+- **Alcoholic drinks and cigarettes:** Add age-restricted products for adults, with customer encounters involving alcohol dependence and nicotine addiction.
+
+### Brab deliveries
+
+- **Online orders:** Receive Brab orders on your phone while serving customers at the counter.
+- **Packing minigame:** Match each item to the right delivery bag before the rider arrives. Can you keep several orders straight during a rush?
+
+More ideas to come as the neighborhood grows!
 
 ## Community high scores
 
-Open **High Scores** from the menu to see your personal best and the community top 10. The highest level wins; total cash (cash on hand plus Acash) breaks ties. Practice sessions do not count.
+Open **High Scores** from the menu to see your personal best and the community top 10. Players rank by level, then by total cash (cash on hand plus Acash). Practice sessions do not count.
 
-To enter, return to the menu and select **High Scores → Share best score on GitHub**. Sign in, review the public issue, and submit it with the generated title and body. Your GitHub account, store name, level, and cash will be public. The game never uploads your full save. Use a store name you are comfortable sharing.
+To enter, select **High Scores → Share best score on GitHub**. Sign in, review the public issue, and submit it with the generated title and body. Your GitHub account, store name, level, and cash will be public. The game never uploads your full save. Use a store name you are comfortable sharing.
 
-To update your score, copy the new generated body into your existing issue. Only the best open submission per GitHub account counts. Closing an issue removes it from the board after refresh; the issue itself stays public. Scores are self-reported. Maintainers can close invalid entries. Reading uses GitHub's public API and may be temporarily limited; the personal best works offline.
+To update your score, paste the newly generated score into your existing issue or submit a new one. Only the best open submission per GitHub account counts. Closing an issue removes it from the board after refresh; the issue itself stays public. Scores are self-reported. Maintainers can close invalid entries. The leaderboard uses GitHub's public API and may be temporarily unavailable. Your personal best works offline.
 
-## Run locally
+## Credits
 
-From this directory run `python -m http.server 8000` and open `http://localhost:8000/`. No build step or API keys are required. `index.html` lists classic scripts in dependency order; they share a browser scope. Keep the HTML entry points at the site root so existing links, relative assets, and GitHub Pages project paths work.
+Created by **PyaoChi** with OpenCode AI on December 23, 2026.
 
-## Where to make changes
-
-| Folder | Responsibilities and entry points |
-| --- | --- |
-| `js/core/` | `state.js` creates and migrates saves; `clock-market.js` updates time and prices; `actions.js` routes `action()`; `session.js` starts and stops play. |
-| `js/shop/` | `catalog.js` defines levels, `goods.js` products, `orders.js` customer arrivals and checkout, `management.js` restocking and deliveries, `counter.js` tray and tool illustrations, `register.js` register operations. |
-| `js/ui/` | `calculator.js` builds the drawer and handles keyboard input; `drag.js` handles pointer input, payment targets, and item handover. |
-| `js/phone/` | `phone.js` home and upgrades, `weather.js` five-day outlook, `acash.js` transfers and services, `bills.js` electricity. |
-| `js/menu/` | `welcome.js` title, settings, and practice setups; `scores.js` local records, GitHub issue format, and ranking. |
-| `js/world/` | `layout.js` responsive scene composition, `render.js` layer updates and saving, `art.js` SVG primitives and characters, garden, neighborhood, and weather. |
-| `js/encounters/` | `events.js` encounter timing, `night.js` visitors, `folklore.js` apparition art, `defense.js` weapons, `tanod.js` disputes. |
-| `js/audio/` | Music and customer voices. Register and item sounds are triggered in `js/shop/register.js`. |
-| `css/` | Shared rules in `style.css`; menu, shop, and world styles in their respective folders. |
-| `assets/` | `audio/shop/` effects, `audio/voices/` recordings, `fonts/` typefaces and their `licenses/`. |
-
-**Checkout path:** `next()` → `makeCustomerOrder()` → `beginPayment()` → `collectCash()` or `action('scanQR')` → `action('handover')`. Keep existing product IDs stable. Browser storage keys: `sari-shop-1`, `sari-practice-1`, `sari-best-1`.
+Special thanks to our game testers **Serendipity**, **Scarletnighthero**, and **Philos**.

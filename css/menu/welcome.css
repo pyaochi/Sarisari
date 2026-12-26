@@ -95,6 +95,8 @@ main[inert]{visibility:hidden}
 #musicVolume{flex:1;min-width:0;accent-color:#387d67;cursor:pointer;height:32px}
 #attribution strong{display:block;font:35px script;color:#ac4b39;margin-top:7px}
 #attribution ul{list-style:none;padding:0;margin:0;color:#256452;font:23px/1.35 pack}
+#attribution time{display:block;margin-top:-10px;font-size:16px}
+#attribution a{display:inline-block;padding:10px 4px;margin-top:12px;color:#205d53;text-underline-offset:4px}
 #shopIntro::backdrop{backdrop-filter:none;background:#32190e66}
 .phone .futureReward{background:#e4e3df;color:#626262;border-radius:14px;padding:12px;margin:12px 0}
 .phone .futureReward b{background:#c9c9c7;color:#505050;width:42px;border-radius:12px}

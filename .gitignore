@@ -14,3 +14,4 @@ node_modules/
 /tests/
 *-test.html
 test_*.py
+/DEVELOPMENT.local.md
