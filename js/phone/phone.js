@@ -44,7 +44,8 @@ function phoneHome(preview=false){
   ${many(8,j=>flower(11+j*48,91+j*23%37,.53+j%3*.2))}
  </svg>`
  phoneScreen('Home',`<div class="phoneWallpaper">
-   <div class="phoneClock liveTime">${timeText()}</div><div class="phoneDate">${dayName()} · Day ${state.day}</div>
+   <div class="phoneClock liveTime">${timeText()}</div>
+   <div class="phoneToday"><span class="phoneDate">${dayName()} · Day ${state.day}</span>${phoneWeather()}</div>
   ${acashEnabled()?`<div class="phoneWallet acashWallet"><span>Cash on hand<b>${pesos(state.cash)}</b></span><span>Cash on Acash<b>${pesos(state.acash)}</b></span></div>`:
    `<div class="phoneWallet"><span>Level ${state.level}</span><span>${pesos(state.cash)} cash</span></div>`}
   <div class="appGrid">

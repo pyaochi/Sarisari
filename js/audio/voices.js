@@ -3,7 +3,8 @@ const customerVoice=(()=>{
  let audio,voice,spokenBubble,stopRecording,wailTimer
  const effects=document.querySelector('#registerSound')
  const recordings={},omenSet=new Set(),stingSet=new Set()
- const recordingURL=name=>`assets/audio/voices/${name}.mp3`
+ const voicesRoot=new URL('../../assets/audio/voices/',document.currentScript.src)
+ const recordingURL=name=>new URL(`${name}.mp3`,voicesRoot).href
  const vowels={
   a:[820,1340,2680],e:[530,1940,2560],i:[340,2250,3010],
   o:[530,940,2450],u:[380,820,2200]

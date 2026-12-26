@@ -27,6 +27,7 @@ function backToMenu(restart=false){
  menuButton.focus({preventScroll:true})
 }
 function startShop(){
+ prepareWeather()
  gameView.inert=false
  resetHauntScene()
  // A shop saved at the former curfew can have stock but no waiting order.

@@ -1,5 +1,9 @@
 function resize(){
  if(gameView.inert||!shop.clientWidth||!shop.clientHeight)return
+ if(gameView.classList.contains('streetPreview')){
+  shop.setAttribute('viewBox','490 160 510 340')
+  return
+ }
  const ratio=shop.clientWidth/shop.clientHeight
  const tall=ratio<.96
  const width=tall?1020:1440,fullWidth=width+(!tall&&displayExpansions()?140:0)

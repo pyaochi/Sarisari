@@ -213,7 +213,10 @@ if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','
   state.minute=630
   if(practiceKind==='bagyo')state.stormDay=state.day
   state.stock[iceId]=state.displayed[iceId]=5
-  if(practiceKind==='summer')state.order=[[13,1],[iceId,1],[16,1]]
+  if(new URLSearchParams(location.search).get('street')==='1'){
+   gameView.classList.add('streetPreview')
+   state.arrivalWait=999
+  }else if(practiceKind==='summer')state.order=[[13,1],[iceId,1],[16,1]]
  }else if(upgradePractice){
   state.level=registerLevel
   state.cash=6000

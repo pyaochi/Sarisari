@@ -1,7 +1,8 @@
 const shop=document.querySelector('#shop'),zoom=document.querySelector('#zoom'),panel=document.querySelector('section'),toast=document.querySelector('#toast')
 const dock=document.querySelector('#counterTools')
 const gameView=shop.closest('main')
-const practiceKind=new URLSearchParams(location.search).get('practice')
+const localShop=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+const practiceKind=localShop?new URLSearchParams(location.search).get('practice'):null
 const saveKey=practiceKind?'sari-practice-1':'sari-shop-1'
 const pick=n=>Math.floor(Math.random()*n)
 const starterProduct=i=>i<17||i===iceId

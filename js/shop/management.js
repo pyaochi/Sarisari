@@ -68,8 +68,8 @@ function openTool(id,preview=false){
    syncClocks(panel)
    break
  case 'calendar':{
-  const {year,month,date,length,season}=shopDate()
-  const tip=weather()==='Bagyo'?'Bagyo today. Expect fewer customers.':season==='Summer'?'Cold drinks, ice and ice candy are in demand.':season==='Rainy'?'Watch for occasional bagyo.':''
+  const {year,month,date,length}=shopDate()
+  const tip=weather()==='Bagyo'?'Bagyo today. Expect fewer customers.':weather()==='Summer'?'Cold drinks, ice and ice candy are in demand.':''
   show(id,`${dayName()} · ${weather()}`,`<p>Year ${year} · Month ${month} · Day ${date} of ${length}</p>${tip?`<p>${tip}</p>`:''}<div class="days">${'MTWTFSS'.split('').map(a=>`<b>${a}</b>`).join('')}${many((state.day-date)%7,()=>'<i></i>')}${many(length,i=>`<span class="${i+1===date?'today':''}">${i+1}</span>`)}</div><p>Day ${state.day} overall · Week ${week()} · Next market update: Day ${week()*7+1}</p>`+summary);break}
   case 'end':return closingSummary()
   case 'cash':show(id,state.hasRegister?'Cash register':'Money cabinet',`<div class="big">${pesos(state.cash)}</div>`+summary+`<p>Total customers served: ${state.served}</p>`+primary('View inventory','book')+button('Start over','reset'));break

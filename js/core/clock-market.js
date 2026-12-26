@@ -16,7 +16,7 @@ function syncOrderAccess(){
  if(hours)hours.textContent=open?'Rider hours: 8 AM – 8 PM':'Orders closed · Reopens at 8 AM'
 }
 const timeText=()=>`${Math.floor(minutes()/60)%12||12}:${String(minutes()%60).padStart(2,'0')} ${minutes()<720?'AM':'PM'}`
-const dayName=()=>['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][(state.day-1)%7]
+const dayName=(day=state.day)=>['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][(day-1)%7]
 // Keep the current prices from older saves until the next Monday.
 state.marketPrices??=goods.map(([,base],i)=>base+(state.day===1||base<3?0:(state.day*13+i*7)%5-2))
 const week=()=>Math.ceil(state.day/7)
@@ -95,6 +95,9 @@ function refreshDay(){
  if(!zoom.open)return
  if(['calendar','cash'].includes(tool)||monday&&['prices','book'].includes(tool))openTool(tool)
  if(tool==='phone'){
+  if(panel.querySelector('.weatherReport'))return showWeather()
+  const weatherButton=panel.querySelector('.phoneWeather')
+  if(weatherButton)weatherButton.outerHTML=phoneWeather()
   if(panel.querySelector('.billList'))return showBills()
   const bills=panel.querySelector('.appIcon[data-act=bills]')
   if(bills)bills.outerHTML=billButton()
@@ -122,6 +125,7 @@ function advanceClock(count){
   if(state.delivery)updateLayer(shop.querySelector('#customerScene'),windowScene())
  }
  if(rolledOver)refreshDay()
+ if(rolledOver&&!state.haunt&&!state.threat)updateLayer(shop.querySelector('#customerScene'),windowScene())
  refreshStreetTime()
  syncHaunts()
  neighborhoodLife.sync()
@@ -150,7 +154,7 @@ function tickClock(){
 }
 function resetClockTimer(){
  clearTimeout(clockTimer)
- if(document.hidden||gameView.inert||zoom.open&&tool==='end')return
+ if(document.hidden||gameView.inert||gameView.classList.contains('streetPreview')||zoom.open&&tool==='end')return
  nextMinute=performance.now()+minuteMs
  clockTimer=setTimeout(tickClock,minuteMs)
 }

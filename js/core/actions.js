@@ -168,6 +168,7 @@ function action(a){
  const i=Number(a.match(/\d+$/)?.[0]||0)
  if(a==='installAcash'||a.startsWith('acash'))return acashAction(a)
  if(a==='bills')return showBills()
+ if(a==='weather')return showWeather()
  if(/^payPower\d+$/.test(a))return payPower(i)
  if(a==='expandDisplay')return showUpgrades('mesh')
  if(a==='upgradeRestock')return showUpgrades('restock')

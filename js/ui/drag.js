@@ -313,7 +313,7 @@ payoutPanel.onclick=dock.onclick=event=>{
 }
 zoom.onclick=event=>{
  // Open a selected app in the regular dialog so it stays put while in use.
-  if(previewOpen()&&event.target.matches('.appIcon,.book [data-act]'))zoom.close()
+  if(previewOpen()&&event.target.matches('.appIcon,.phoneWeather,.book [data-act]'))zoom.close()
  if(event.target.dataset.act)return action(event.target.dataset.act)
  if(event.target.id==='close'||event.target===zoom)zoom.close()
 }

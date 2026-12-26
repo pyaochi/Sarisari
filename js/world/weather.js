@@ -7,13 +7,45 @@ function shopDate(day=state.day||1){
  while(date>monthLengths[month])date-=monthLengths[month++]
  return {year:1+Math.floor((day-1)/yearLength),month:month+1,date,length:monthLengths[month],season:seasons[month]}
 }
+// The season sets the usual weather. Keep the outlook in the save so opening
+// the phone or reloading cannot reroll a spell of rain or cold winds.
+function extendOutlook(plan){
+ while(plan.days.length<5){
+  const day=plan.day+plan.days.length,usual=shopDate(day).season
+  if(pick(4)!==0){
+   plan.days.push(usual)
+   continue
+  }
+  const alternatives=seasons.filter(kind=>kind!==usual)
+  const change=alternatives[pick(alternatives.length)]
+  const duration=1+pick(2)
+  for(let i=0;i<duration;i++)plan.days.push(change)
+  plan.days.push(shopDate(day+duration).season)
+ }
+}
+function prepareWeather(){
+ if(state.weatherPlan?.day===state.day)return
+ const storm=state.stormDay===state.day
+ state.weatherPlan={day:state.day,days:storm?['Bagyo','Rainy']:[shopDate().season]}
+ delete state.stormDay
+ extendOutlook(state.weatherPlan)
+}
 function weather(){
- return state.stormDay===state.day&&state.day?'Bagyo':shopDate().season
+ return state.weatherPlan?.day===state.day?state.weatherPlan.days[0]:shopDate().season
 }
 const wetDay=()=>['Rainy','Bagyo'].includes(weather())
 function rollWeather(){
- delete state.stormDay
- if(shopDate().month===4&&pick(6)===0)state.stormDay=state.day
+ const plan=state.weatherPlan
+ if(plan?.day!==state.day-1)return prepareWeather()
+ const yesterday=plan.days.shift()
+ plan.day=state.day
+ // Only decide on a storm at daybreak, after a rainy day in any season.
+ // A storm never appears in advance and always leaves a full day of rain.
+ if(yesterday==='Rainy'&&pick(6)===0){
+  plan.days[0]='Bagyo'
+  plan.days[1]='Rainy'
+ }
+ extendOutlook(plan)
 }
 const customerDelay=()=>weather()==='Bagyo'?45+pick(46):5+pick(11)
 function seasonalDemand(i){
@@ -31,6 +63,48 @@ function weatherSky(night){
    j?'#e5f2f7':'#fcffff',0),`scale(${1+i%3*.18})`))+'</g>')
  return `<g id="overcast" opacity="${1-night*.72}">${r(0,65,1440,480,tint,0,0)}<g opacity="${storm?.19:wet?.32:.58}">${clouds}</g></g>`
 }
+const weatherShape=d=>p(d,'currentColor',0)
+const weatherLine=(d,w)=>p(d,'none',w,'currentColor')
+function summerKite(anchor,dx,height,scale){
+ const tail=weatherLine('M0 32Q-12 47 3 61T-5 99',3)+
+  [[-4,47],[6,66],[6,84]].map(([x,y],i)=>g(x,y,weatherShape('M-8 -5L8 4V-5L-8 4Z'),`rotate(${i===1?20:-15})`)).join('')
+ const line=weatherLine(`M0 0Q${dx*.66} ${-height*.32} ${dx} ${-height}`,1.2)
+ const kite=`<g class="kiteTail">${tail}</g>`+weatherShape('M0 -33L27 -6L0 35L-27 -6Z')
+ return g(anchor,390,`<g class="summerKite">${line}${g(dx,-height,kite,`scale(${scale})`)}</g>`)
+}
+function windUmbrella(){
+ return weatherLine('M0 -39V26Q0 41 12 36Q17 34 15 27',5)+
+  weatherShape('M-49 0Q-43 -32 0 -33Q42 -32 49 0Q35 -9 24 0Q11 -9 0 0Q-12 -9 -24 0Q-37 -9 -49 0Z')
+}
+function flyingNeighbor(){
+ // The hand and the umbrella handle share the origin. Legs kick from the hips.
+ const leg=i=>`<g class="stormLeg ${i?'otherLeg':''}">${weatherLine('M0 0L-22 4L-38 -7L-42 -1',9)}</g>`
+ return g(0,-33,windUmbrella())+g(-52,31,leg(0)+leg(1))+
+  weatherLine('M-29 21L-37 49L-57 54M-23 24L-8 14L0 0M-29 19L-31 5',7)+
+  weatherShape('M-56 20L-28 9Q-10 16 -19 31L-51 44Z')+
+  g(-32,0,e(0,0,11,13,'currentColor',0)+weatherShape('M-10 2L-20 -6L-13 -5L-19 -14L-7 -12Q0 -19 11 -7L14 3L7 4Z'))
+}
+function stormRoof(){
+ return weatherShape('M-71 18V10L-48 -22V-26H49V-22L71 10V18Z')+
+  many(9,i=>p(`M${i*11-44} -19L${i*15-60} 10`,'none',3,'#ffffff24'))
+}
+function stormWalker(){
+ const leg=side=>`<g class="bracedLeg ${side}">`+
+  weatherLine('M0 0L-5 17L1 34L-8 34',8)+'</g>'
+ return g(0,440,`<g class="stormWalker">`+e(0,39,34,4,'#34244255',0)+
+  g(4,0,leg('rear'))+g(-4,0,leg('front'))+
+  `<g class="bracing">`+
+  weatherShape('M-13 -34Q6 -34 16 -5L25 5Q0 10 -16 4Z')+
+  weatherLine('M-12 -30L-39 -23L-44 -45M-8 -21L-25 -13L-33 -34M-10 -29L-16 -45',7)+
+  e(-17,-49,12,14,'currentColor',0)+weatherShape('M-27 -50L-34 -46L-25 -44M-29 -53L-36 -58L-14 -63L-6 -55Z')+
+  g(-5,-31,`<g class="stormScarf">`+weatherShape('M-6 -4Q10 -13 25 -6T54 -7L47 0L56 4Q37 11 23 4T-4 5Z')+'</g>')+'</g></g>')
+}
+function windFlights(storm){
+ const fly=(cls,y,art,scale)=>g(0,y,`<g class="windFlight ${cls}"><g class="windSpin">${g(0,0,art,`scale(${scale})`)}</g></g>`)
+ return fly('looseUmbrella',262,windUmbrella(),.72)+
+  (storm?fly('looseRoof',229,stormRoof(),.8)+fly('secondUmbrella',349,windUmbrella(),.55)+
+   fly('flyingNeighbor',290,flyingNeighbor(),.82):'')
+}
 function streetWeather(){
  const kind=weather(),storm=kind==='Bagyo'
  if(kind==='Sunny'||kind==='Summer')return ''
@@ -38,12 +112,12 @@ function streetWeather(){
  const gusts=many(compact?3:storm?8:4,i=>`<g class="gust" style="animation-delay:-${i*1.37}s">`+
   g(i%3*240,286+i*31%180,p('M0 0H108Q138 0 132 -16Q124 -30 112 -17M36 9H166','none',2,'#eefaff88')+
   p('M184 -7Q195 -19 210 -5Q197 4 184 -7','#bed57d',0))+'</g>')
- if(!wetDay())return gusts
+ if(!wetDay())return gusts+windFlights(false)
  const drops=compact?(storm?146:80):(storm?205:110)
  const rain='<g id="skyRain">'+many(compact?2:3,j=>`<g class="rainFall" style="animation-delay:-${j*.27}s;opacity:${.43+j*.14}">`+
   p(many(drops,i=>`M${(i*347+j*113)%2070-600} ${(i*97+j*251)%960-390}l${storm?31:7} ${storm?26:20}`),'none',compact?3:2.3,'#def6ff')+'</g>')+'</g>'
  const ripples=many(compact?6:14,i=>`<g class="rainRing" stroke="#e9faff" style="animation-delay:-${i*.31}s">${e(compact?492+i*92:37+i*103,470+i*17%36,12,2,'none',1.6)}</g>`)
- return r(0,90,1440,425,storm?'#192d5366':'#31527a33',0,0)+rain+ripples+(storm?gusts:'')
+ return r(0,90,1440,425,storm?'#192d5366':'#31527a33',0,0)+(storm?windFlights(true)+stormWalker()+gusts:'')+rain+ripples
 }
 const coatColor=seed=>['#ffc543','#62cfc3','#ff8264'][seed%3]||'#ffc543'
 function umbrellaArm(seed,skin,profile=false){

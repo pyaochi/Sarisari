@@ -82,7 +82,7 @@ const neighborhoodLife=(()=>{
    return
   }
   if(!street.firstChild){
-   street.innerHTML='<g class="neighbors"></g><g class="pedestrians"></g>'
+   street.innerHTML='<g class="summerPlayers"></g><g class="neighbors"></g><g class="pedestrians"></g>'
    street.addEventListener('animationend',event=>{
     if(event.animationName==='crossStreet')event.target.parentNode.remove()
     if(event.animationName==='visitRoute')event.target.closest('.streetGathering')?.parentNode?.remove()
@@ -93,8 +93,16 @@ const neighborhoodLife=(()=>{
    street.dataset.change=street.dataset.walk=0
   }
   const neighbors=street.querySelector('.neighbors')
+  const summer=weather()==='Summer'&&(period==='morning'||period==='afternoon')
+  const players=street.querySelector('.summerPlayers')
+  if(summer!==!!players.firstChild){
+   // A second game of catch on the left keeps the regular visit route free.
+   players.innerHTML=summer?g(631,477,block('streetGathering',
+    [-1,1].map(side=>g(side*44,0,shadow(20)+block('kidJump',person('play',side===1?'pony':'cap')),`scale(${-side*.69} .69)`)).join('')+
+    block('streetBall',dot(0,0,7)))):''
+  }
   if(now>=Number(street.dataset.change)&&(!neighbors.firstChild||reducedMotion.matches)){
-   const choices=options.filter(item=>item==='quiet'||item!==street.dataset.activity)
+   const choices=(summer?[...options,'play','play','play']:options).filter(item=>item==='quiet'||item!==street.dataset.activity)
    const kind=wetDay()?'quiet':choices.length?choices[pick(choices.length)]:options[0]
    const duration=kind==='quiet'?22+pick(15):48+pick(10)
    street.dataset.change=now+duration

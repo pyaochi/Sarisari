@@ -90,6 +90,18 @@ main[inert]{visibility:hidden}
 .phone .appIcon[data-act=bills] svg{background:#b9a3e4}
 .phone .appIcon sup{right:14%;padding:0 4px}
 .phoneWallpaper .appGrid{row-gap:6px}
+.phoneToday{display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;font-size:clamp(14px,4.4cqw,18px)}
+.phone .phoneWeather{display:inline-flex;align-items:center;gap:5px;color:#25594f;background:#fff9e7dc;border:1px solid #ffffffbf;border-radius:22px;box-shadow:0 2px #418a7933;font:inherit;padding:4px 10px}
+.phoneWeather svg{width:26px;height:26px;pointer-events:none}
+.weatherToday,.forecastDay{display:flex;align-items:center;gap:12px}
+.weatherToday{background:linear-gradient(#a7e0eb,#e0f4e6);border-radius:20px;color:#22554e;padding:16px;justify-content:center}
+.weatherToday strong{display:block;font:clamp(26px,8cqw,38px) pack}
+.weatherToday svg{width:22%;max-width:88px}
+.weatherReport h3{color:#266457;font:24px pack;margin:16px 0 4px}
+.forecastDay{border-top:1px solid #dcc29a;padding:10px 0}
+.forecastDay svg{width:36px;flex:none}
+.forecastDay b{min-width:25%}
+.forecastDay small{display:block;font-size:14px}
 .phoneWallpaper .appIcon{padding:3px 0;gap:5px}
 .phoneWallpaper .phoneWallet{margin:10px auto;padding-block:6px}
 .phoneHome .phoneWallpaper{padding-top:5cqh;padding-bottom:min(34%,14cqh)}
