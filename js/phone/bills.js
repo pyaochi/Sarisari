@@ -72,8 +72,7 @@ function billLine(line){
  </details>`
 }
 function billButton(){
- const count=state.bills?.length||0
- return `<button class="billButton" data-act="bills">${boltIcon()} Bills${count?` · ${count} unpaid`:''}</button>`
+ return phoneApp('bills','Bills',state.bills?.length)
 }
 function boltIcon(){
  return `<svg viewBox="-20 -22 40 44" width="27" height="29" aria-hidden="true">${p('M1 -19H14L5 -4H16L-8 20L-3 4H-15Z','#ffce54',2.4)}</svg>`
@@ -108,7 +107,7 @@ function payPower(id){
 const workerLook=10008
 function inviteBillWorker(){
  if(state.billVisit)return true
- if(!state.open||minutes()<480||minutes()>=1080||state.delivery||state.order.length||
+ if(!state.open||minutes()<480||minutes()>=1080||state.delivery||state.order.length||state.acashVisit||
     state.walkout||state.feedback||state.payment||state.handover||state.tray.length||
     state.threat||state.haunt||hauntOmen||!state.bills?.some(bill=>!bill.delivered))return false
  for(const bill of state.bills)bill.delivered=true

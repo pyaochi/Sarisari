@@ -156,7 +156,7 @@ function openRegisterDrawer(){
 }
 
 // Reuse the recordings so rapid inputs don't stack copies of a sound.
-const effect=name=>new Audio(`assets/audio/${name}.mp3`)
+const effect=name=>new Audio(`assets/audio/shop/${name}.mp3`)
 const printerSound=effect('receipt-printer')
 const drawerSound=effect('cash-register-open')
 const drawerCloseSound=effect('cash-register-close')

@@ -12,7 +12,13 @@ function phoneScreen(title,body,footer='',preview=false){
  zoom.classList.toggle('phoneHome',home)
 }
 function appIcon(id){
- const art=id==='restartGame'?
+ const art=id==='acash'?
+  p('M-34 -16L20 -37Q28 -39 28 -29V-9Z','#ffe290',4)+
+  r(-37,-20,72,52,'#fff3d3',10,4)+r(8,-6,33,24,'#78d6ee',7,4)+e(19,6,4,4,ink,0)+
+  txt(-15,18,'₱',35,'round','#185c92'):id==='bills'?
+  p('M-29 -37H29V37L19 30L10 37L0 30L-10 37L-19 30L-29 37Z','#fff8dc',4)+
+  p('M-18 -24H17M-18 -13H-3','none',4)+
+  p('M2 -14H19L10 1H23L-6 27L0 10H-14Z','#ffca49',3):id==='restartGame'?
   p('M-26 -15A31 31 0 1 1 -28 13','none',15)+
   p('M-26 -15A31 31 0 1 1 -28 13','none',8,paper)+
   p('M-40 -35L-38 -4L-7 -10Z',paper,4)+heart(2,1,.52,'#ed8070'):id==='musicSettings'?
@@ -24,9 +30,11 @@ function appIcon(id){
   p('M-30 -17H30L35 32Q0 40 -35 32Z','#ffe1a3',3)+flower(0,9,1.24)
  return `<svg viewBox="-54 -54 108 108" stroke="${ink}" stroke-linejoin="round" aria-hidden="true">${art}</svg>`
 }
+function phoneApp(id,label,badge){
+ return `<button class="appIcon" data-act="${id}">${appIcon(id)}${badge?`<sup>${badge}</sup>`:''}${label}</button>`
+}
 function phoneHome(preview=false){
- const app=(id,label,badge)=>`<button class="appIcon" data-act="${id}">${appIcon(id)}${badge?`<sup>${badge}</sup>`:''}${label}</button>`
- const garden=`<svg class="phoneGarden" viewBox="0 0 360 148" stroke="${ink}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
+ const garden=`<svg class="phoneGarden" viewBox="0 0 360 148" preserveAspectRatio="none" stroke="${ink}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
   ${p('M0 69Q81 7 206 69Q293 14 360 45V148H0Z','#a4ca83',0)}
   ${g(180,73,p('M-57 8L-55 -49L-26 -31Q0 -39 26 -31L55 -49L57 8C67 58 -67 58 -57 8Z','#fff1cf')+
    p('M-52 -42L-52 -9L-25 -26ZM52 -42L52 -9L25 -26Z','#efaa67',0)+
@@ -37,16 +45,21 @@ function phoneHome(preview=false){
  </svg>`
  phoneScreen('Home',`<div class="phoneWallpaper">
    <div class="phoneClock liveTime">${timeText()}</div><div class="phoneDate">${dayName()} · Day ${state.day}</div>
-  <div class="phoneWallet"><span>Level ${state.level}</span><span>${pesos(state.cash)} cash</span></div>
-  <div class="appGrid">${app('orders','Orders',cart.size)}${app('upgrades','Upgrades',state.newCategory?'!':'')}${app('musicSettings','Settings')}${app('restartGame','Restart')}</div>
-  ${billButton()}<small class="riderHours">Rider hours: 8 AM – 8 PM</small>
+  ${acashEnabled()?`<div class="phoneWallet acashWallet"><span>Cash on hand<b>${pesos(state.cash)}</b></span><span>Cash on Acash<b>${pesos(state.acash)}</b></span></div>`:
+   `<div class="phoneWallet"><span>Level ${state.level}</span><span>${pesos(state.cash)} cash</span></div>`}
+  <div class="appGrid">
+   ${phoneApp('orders','Orders',cart.size)}${phoneApp('upgrades','Upgrades',state.newCategory?'!':'')}
+   ${phoneApp('musicSettings','Settings')}${phoneApp('restartGame','Restart')}
+   ${acashUnlocked()?phoneApp('acash','Acash',acashNotify()?1:0):''}${billButton()}
+  </div>
+  <small class="riderHours">Rider hours: 8 AM – 8 PM</small>
   ${garden}</div>`,'',preview)
 }
 function confirmRestart(){
  phoneScreen('Restart',`<div class="restartPrompt">
   ${appIcon('restartGame')}
   <h3>Restart game?</h3>
-  <small>Day ${state.day} · Level ${state.level} · ${pesos(state.cash)} cash</small>
+  <small>Day ${state.day} · Level ${state.level} · ${pesos(totalCash())} cash</small>
   <p>This permanently erases your saved progress, inventory and upgrades.</p>
    <p>You’ll return to the menu. Choose Play to name a new store and start Day 1 with ₱500 and empty shelves. Your music settings will stay the same.</p>
   ${button('Cancel','phone','primary')}${button('Erase progress and restart','confirm','eraseStore')}
@@ -131,7 +144,7 @@ function showUpgrades(confirming=''){
    ${earned?button('Order','shopLevel'+level):''}</div>`
  }).join('')
  phoneScreen('Upgrades',notice+levelCard()+
-    '<small class="levelHelp">Meet the sales goal in one day to keep the green ring full. The gold ring then tracks your cash on hand until you level up.</small>'+
-   displayUpgrade(confirming==='mesh')+restockUpgrade(confirming==='restock')+registerUpgrade(confirming==='register')+rewards)
+    '<small class="levelHelp">Meet the sales goal in one day to keep the green ring full. The gold ring then tracks your total cash until you level up.</small>'+
+   displayUpgrade(confirming==='mesh')+restockUpgrade(confirming==='restock')+registerUpgrade(confirming==='register')+acashUpgrade()+rewards)
  if(confirming)panel.querySelector({register:'.registerUpgrade',restock:'.restockUpgrade',mesh:'.shelfUpgrade'}[confirming]).scrollIntoView({block:'nearest'})
 }

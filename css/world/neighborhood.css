@@ -14,9 +14,12 @@
 @keyframes streetNod{40%,65%{transform:rotate(0)}48%,57%{transform:rotate(10deg)}}
 .streetGesture{transform-origin:7px -62px;animation:streetTalk 3s ease-in-out infinite}
 @keyframes streetTalk{0%,47%,100%{transform:rotate(58deg)}60%,79%{transform:rotate(-20deg)}70%,90%{transform:rotate(10deg)}}
-.raiseGlass{transform-origin:16px -49px;animation:streetSip 6s ease-in-out infinite}
-@keyframes streetSip{0%,45%,96%,100%{transform:rotate(66deg)}62%,77%{transform:rotate(-56deg)}}
-.streetGathering>g:nth-child(2) :is(.streetGesture,.raiseGlass,.streetHead){animation-delay:-1.55s}
+.raiseGlass{--sip-angle:-37deg}
+.streetForearm{--sip-angle:-51deg}
+.streetGlass{--sip-angle:36deg}
+.raiseGlass,.streetForearm,.streetGlass{transform-origin:0 0;animation:streetSip 6s ease-in-out infinite}
+@keyframes streetSip{0%,45%,96%,100%{transform:rotate(0deg)}62%,77%{transform:rotate(var(--sip-angle))}}
+.streetGathering>g:nth-child(2) :is(.streetGesture,.raiseGlass,.streetForearm,.streetGlass,.streetHead){animation-delay:-1.55s}
 .streetBall{animation:streetToss 3.2s linear infinite}
 @keyframes streetToss{
  0%,100%{transform:translate(-21px,-41px);animation-timing-function:ease-out}

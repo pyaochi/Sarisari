@@ -16,8 +16,20 @@ main[inert]{visibility:hidden}
 @keyframes pressPad{to{transform:translate(-13px,-9px)}}
 @keyframes padGlow{to{fill:#fff;filter:drop-shadow(0 0 6px gold)}}
 @keyframes studioTwinkle{to{opacity:.55;transform:scale(.93)}}
-#intro #continue[hidden]{display:none}
-#intro #play:has(+ #continue[hidden]){grid-column:1/-1;justify-self:center;width:75%}
+#intro button[hidden]{display:none}
+#intro #scores{height:100%;background:linear-gradient(#fff4bd,#ffcb6a)}
+#scoreBoard{font:16px/1.4 round}
+#scoreBoard h3{margin:18px 0 3px;color:#27634e;font:23px pack}
+#scoreBoard small{display:block;font:14px/1.4 round}
+#scoreBoard a{display:block;margin-top:10px;padding:10px;border-radius:14px;text-align:center;background:#286954;color:#fff4cf}
+#rankings{padding:0;list-style:none;counter-reset:rank}
+#rankings li,#bestScore{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:9px;border-bottom:1px solid #d7af79}
+#rankings li{grid-template-columns:auto 1fr auto}
+#rankings li::before{counter-increment:rank;content:counter(rank);grid-row:span 2;text-align:center;color:#85511f;min-width:24px}
+#rankings li:first-child,#bestScore{background:#ffe19a;border-radius:12px}
+#scoreBoard b{overflow-wrap:anywhere}
+#scoreBoard span{grid-row:span 2;color:#235c48}
+#scoreStatus:empty{display:none}
 #shopNaming{width:min(90vw,396px);padding:24px;background:#fff2d1;border:4px solid #744535;border-radius:26px;box-shadow:inset 0 0 0 5px #ffda99,0 6px #b06a44,0 10px #603c30}
 #shopNaming form{display:grid;gap:18px}
 #shopQuestion{font:clamp(22px,6vw,27px)/1.2 pack;color:#31745f;text-align:center}
@@ -73,7 +85,15 @@ main[inert]{visibility:hidden}
 #musicVolume{flex:1;min-width:0;accent-color:#387d67;cursor:pointer;height:32px}
 #attribution strong{display:block;font:35px script;color:#ac4b39;margin-top:7px}
 .phone .appIcon{min-width:0;width:100%;font-size:clamp(18px,4.2vw,20px)}
-.phone .appIcon svg{max-width:86%;width:clamp(54px,11dvh,88px)}
+.phone .appIcon svg{max-width:86%;width:clamp(54px,9cqh,80px)}
+.phone .appIcon[data-act=acash] svg{background:#3687ce}
+.phone .appIcon[data-act=bills] svg{background:#b9a3e4}
+.phone .appIcon sup{right:14%;padding:0 4px}
+.phoneWallpaper .appGrid{row-gap:6px}
+.phoneWallpaper .appIcon{padding:3px 0;gap:5px}
+.phoneWallpaper .phoneWallet{margin:10px auto;padding-block:6px}
+.phoneHome .phoneWallpaper{padding-top:5cqh;padding-bottom:min(34%,14cqh)}
+.phoneHome .phoneGarden{max-height:16cqh}
 .phoneHome section{container-type:size}
 .phone:not(.phoneHome) section{container-type:inline-size}
 @container (width < 320px){
@@ -87,21 +107,24 @@ main[inert]{visibility:hidden}
  .phoneWallpaper{padding-top:30px;padding-bottom:31%}
  .phoneWallpaper .phoneWallet{margin:12px auto;padding-block:6px}
  .phoneWallpaper .appGrid{row-gap:6px}
- .phoneWallpaper .appIcon svg{width:clamp(50px,11cqh,78px)}
+  .phoneWallpaper .appIcon svg{width:clamp(46px,9cqh,66px)}
  .phoneWallpaper .phoneClock{font-size:min(12cqw,48px)}
 }
-@container (height < 540px){
+@container (height < 650px){
+ .phoneHome .phoneWallpaper{padding-top:18px}
+ .phoneHome .phoneWallet{margin:5px auto;padding-block:4px}
+ .phoneWallpaper .appGrid{row-gap:3px}
  .phoneWallpaper .appIcon{padding:2px 0;gap:4px;font-size:16px}
  .phoneWallpaper .riderHours{font-size:14px;margin-top:6px}
 }
 @container (height < 430px) and (width > 370px){
- .phoneWallpaper{display:grid;grid-template-columns:44% 56%;align-content:center;padding:12px 26px 12px 5px}
+ .phoneHome .phoneWallpaper{display:grid;grid-template-columns:44% 56%;align-content:center;padding:12px 26px 12px 5px}
  .phoneWallpaper .phoneClock{font-size:32px}
  .phoneWallpaper .phoneDate{font-size:15px}
  .phoneWallpaper .phoneWallet{display:grid;font-size:16px}
  .phoneWallpaper .appGrid{grid-column:2;grid-row:1/5;align-self:center}
  .phoneWallpaper .phoneGarden{display:none}
- .phoneWallpaper .appIcon svg{width:clamp(40px,22cqh,62px);border-radius:14px}
+  .phoneWallpaper .appIcon svg{width:clamp(36px,15cqh,56px);border-radius:14px}
 }
 .phone .appIcon[data-act=musicSettings] svg{background:#a0c6ed}
 .phone .appIcon[data-act=restartGame] svg,.restartPrompt svg{background:#f9c779}

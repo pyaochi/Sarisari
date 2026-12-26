@@ -10,7 +10,7 @@ function levelBadge(){
   txt(87,46,goal?percent+'%':'MAX',22,'round',goal?'#296957':'#a45a25'))
 }
 function statusBoard(){
- const balance=pesos(state.cash),sales=pesos(state.revenue)
+ const balance=pesos(totalCash()),sales=pesos(state.revenue)
  return `<g id="statusBoard">`+
   hit('backToMenu','Back to main menu',r(0,4,60,61,'#945c39',22)+r(0,0,60,60,paper,22)+
    r(5,5,50,50,'#398369',17,2)+p('M29 16L15 30L29 44M16 30H45','none',7,paper))+
@@ -18,7 +18,7 @@ function statusBoard(){
   r(0,4,600,61,'#bf895f',24)+r(0,0,600,60,'#fff4d6',24)+
   `<rect x="5" y="5" width="590" height="50" rx="19" stroke="#e6bb84" stroke-width="2" fill="none"/>`+
   levelBadge()+
-  hit('cash','Cash on hand: '+balance,r(122,0,156,60,'transparent',0,0)+txt(200,23,'CASH',16)+txt(200,47,balance,Math.min(26,225/balance.length),'round','#8e5335'))+
+  hit('cash','Total cash: '+balance,r(122,0,156,60,'transparent',0,0)+txt(200,23,'CASH',16)+txt(200,47,balance,Math.min(26,225/balance.length),'round','#8e5335'))+
   hit('cash','Sales today: '+sales,r(278,0,156,60,'transparent',0,0)+txt(356,23,'SALES TODAY',16)+txt(356,47,sales,Math.min(26,225/sales.length),'round','#49774d'))+
   p('M122 12V48M278 12V48M434 12V48','none',2,'#dda562')+
   hit('clock','Store clock',r(434,0,166,60,'transparent',0,0)+g(461,29,clock(),'scale(.34)')+
@@ -66,12 +66,18 @@ function calcText(){
  return txt(0,-28,expr||'0',Math.min(30,180/(expr.length||1)),'round','#203c30')
 }
 function phone(){
+ if(state.qrOffer)return r(-49,-76,98,152,'#25374e',15,4)+r(-42,-68,84,134,'#1265ab',10,0)+
+  txt(0,-40,'Acash',22,'pack','white')+
+  p('M-28 -11V-23H-16M16 -23H28V-11M28 17V29H16M-16 29H-28V17','none',5,'white')+
+  p('M-33 3H33','none',5,'#74ffd1')+txt(0,55,'Scan',22,'round','white')
  return r(-48,-73,96,151,'#292834',13)+r(-48,-76,96,149,'#474047',13)+r(-41,-68,82,133,'#76beb7',8,2)+
   r(-18,-68,36,7,'#373135',3,1)+`<g class="clockDigits">${txt(0,-37,'',16,'round','#133e40')}</g>`+
   r(-34,-18,31,32,'#fff2b1',8,2)+p('M-29 -9H-25L-22 3H-11L-8 -6H-23','none',3,'#237469')+e(-21,8,2,2,ink,0)+e(-11,8,2,2,ink,0)+
   r(3,-18,31,32,'#ffac97',8,2)+p('M18 6V-10M10 -2L18 -10L26 -2','none',4,paper)+
    txt(0,42,'Phone',21,'round','#123f40')+p('M-10 57H10','none',3,paper)+
-  (state.newCategory?e(31,-46,16,16,'#bf483d')+txt(31,-39,'!',21,'round',paper):'')
+  (state.newCategory?e(31,-46,16,16,'#bf483d')+txt(31,-39,'!',21,'round',paper):'')+
+  (acashNotify()?g(-37,-61,e(0,0,26,26,'#185c92')+txt(0,10,'₱',30,'round',paper)+
+   e(19,-17,14,14,'#bf3838',2)+txt(19,-10,'1',20,'round','white')):'')
 }
 const bagShape='M-73 -34L-63 -84Q-54 -89 -38 -85L-36 -56Q-35 -39 -12 -41L8 -40Q35 -37 36 -56L40 -85Q54 -89 64 -84L73 -34L78 16L75 51L80 70Q46 77 12 74L-24 76L-80 71L-76 48L-79 12Z'
 function bagIcon(items=[]){
@@ -105,6 +111,8 @@ function bags(x){
 }
 function cash(){
  if(state.hasRegister)return registerBase()
+ if(payingOut())return board(865,719,535,280,'#79412a')+drawerFront(865,719,535,148)+
+  r(1049,792,162,22,'#b97b57',10)+r(1061,795,138,7,'#ffdb98',3,0)+drawerFront(865,867,535,132)
  return board(865,719,535,210,'#79412a')+
  many(4,i=>g(895+i*122,721,many(3,j=>g(0,-4*j,r(0,23,108,90,['#ec9854','#ec7a76','#aa8ec4','#94b976'][i],4,2)))+
  e(57,52,24,30,'#ffffff60',1)+txt(56,49,'₱'+[20,50,100,200][i],19)))+
@@ -140,6 +148,28 @@ function holdapCash(demand,paid=0){
     `<rect x="${x-6}" y="720" width="120" height="59" rx="12" fill="transparent"/>`+
     (i===note?`<rect class="holdapTab" x="${x-4}" y="726" width="116" height="50" rx="12"/>`:''))
   })
+}
+function customerQRPhone(skin){
+ // In-game QR artwork; the drop target is the customer's phone.
+ const finder=(x,y)=>r(x,y,7,7,'#142b48',0,0)+r(x+1,y+1,5,5,'white',0,0)+r(x+2,y+2,3,3,'#142b48',0,0)
+ const marks=many(441,i=>{
+  const x=i%21,y=Math.floor(i/21)
+  if((x<8||x>12)&&y<8||x<8&&y>12)return ''
+  return (i*13+x*y+Number(state.qrOffer))%11<5?`M${x} ${y}h1v1h-1Z`:''
+ })
+ return p('M66 146Q80 190 153 138L131 106L92 130Z',skin)+
+  g(171,75,`<g id="customerQR" role="img" aria-label="Customer’s Acash QR code">`+
+   r(-65,-88,130,176,'#243750',18,4)+r(-58,-81,116,162,'#196cb8',12,0)+
+   txt(0,-56,'Acash',23,'pack','white')+r(-53,-47,106,106,'white',7,0)+
+   g(-42,-36,finder(0,0)+finder(14,0)+finder(0,14)+p(marks,'#142b48',0),'scale(4)')+
+   r(-16,69,32,4,'white',2,0)+'</g>'+
+   g(-63,43,e(0,0,13,21,skin)+p('M-10 0H3M-9 8H2','none',2),'rotate(-16)'))
+}
+function qrPaymentSpeech(){
+ return g(867,191,r(-130,0,260,139,'#fffbe9',24,4)+
+  p('M-128 101Q-136 118 -159 125Q-132 126 -115 119','#fffbe9')+
+  txt(0,34,'Acash po!',29,'pack','#145d9e')+txt(0,69,pesos(total()),31,'round','#306951')+
+  txt(0,99,'Drag your phone',22)+txt(0,125,'to my QR code.',22))
 }
 function paymentSpeech(){
  return g(882,199,p('M-86 0H86Q116 0 116 30V68Q116 98 86 98H-58Q-85 129 -132 126Q-103 112 -99 96Q-116 89 -116 68V30Q-116 0 -86 0Z','#fffae8',4)+
@@ -195,7 +225,7 @@ function customerTray(){
  r(-170,-34,340,73,'transparent',0,0)+
  (stacks.length?stacks.map((v,i)=>g((i-(stacks.length-1)/2)*Math.min(80,315/stacks.length),-12,
   stackedChange(v,pieces.filter(p=>p===v).length)+txt(0,55,'×'+pieces.filter(p=>p===v).length,24),`scale(${Math.min(.62,2.4/stacks.length)})`)).join(''):
-  txt(0,-6,'Customer’s change',23))+
+  txt(0,-6,state.receipt?.refunding?'Customer’s refund':'Customer’s change',23))+
   (stacks.length?'':txt(0,34,drawerOpen?'Drag money here':state.hasRegister?'Open the cash register →':'Open the cash cabinet →',19,'round','#81331f'))+'</g>'
 }
 function trayUnits(items){
@@ -283,11 +313,12 @@ function counter(){
    hit('prices','Price card',g(390,613,priceCard(),'rotate(-6) skewX(9) scale(.94 .91)')))+
  (state.hasRegister?hit('calc','Cash register',g(1120,611,registerArt(registerReadout()))):
    hit('calc','Calculator',g(1108,610,calc(),'rotate(3) skewX(-9) scale(1.48 1.1)')))+
-   hit('phone','Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'
+   hit('phone',state.qrOffer?'Drag phone to customer QR code or press Enter to scan':'Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'
 }
 function tabletop(items){
+ if(payingOut())return g(725,610,r(-241,-75,482,150,'transparent',0,0))
  const space=r(-241,-75,482,150,'transparent',0,0)
- const packed=needsBag(items)&&(state.cashOffer||state.payment||state.handover)
+ const packed=needsBag(items)&&(state.qrOffer||state.cashOffer||state.payment||state.handover)
  const goodsOnTable=packed?hit(state.handover?'give0':'pay',state.handover?'Hand the bag to the customer':'Packed order',g(0,4,bagIcon(items),'scale(.91)')):trayItems(items,!!state.handover)
  return g(725,610,
   (state.handover||state.feedback?space:hit('tray','Table • View customer order',space))+

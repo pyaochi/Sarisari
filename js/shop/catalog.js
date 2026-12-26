@@ -118,10 +118,10 @@ function updateLevel(){
  // A pending notification in an older save may refer to a category that moved up.
  if(state.newCategory)state.newCategory=milestones[state.level-2]?.name
  // A sale can still be refunded before the customer receives their items.
- if(state.feedback||state.pendingSale)return
+ if(state.feedback||state.pendingSale||state.acashVisit?.stage==='payout')return
  const sales=levelSales()
  for(const goal of milestones){
-  if(sales<goal.sales||state.cash<goal.cash)break
+  if(sales<goal.sales||totalCash()<goal.cash)break
   if(state.level<goal.level){
    state.level=goal.level
    state.newCategory=goal.name
@@ -133,7 +133,7 @@ function levelPercent(){
  const goal=nextLevelGoal()
  if(!goal)return 100
  // Both targets are required. Keep 100% for the fully unlocked store.
- return Math.max(0,Math.min(99,Math.floor(100*levelSales()/goal.sales),Math.floor(100*state.cash/goal.cash)))
+ return Math.max(0,Math.min(99,Math.floor(100*levelSales()/goal.sales),Math.floor(100*totalCash()/goal.cash)))
 }
 function levelCard(){
  const goal=nextLevelGoal()
@@ -143,7 +143,7 @@ function levelCard(){
  const salesGoal=goal?metric(`Sales goal · ${pesos(goal.sales)}`,`${salesPercent}%`,credited,goal.sales):''
  return `<div class="levelCard"><b>Level ${state.level} / ${milestones.length+1}</b> ${goal?'Next: '+goal.name:'All categories unlocked!'}
   <div>Total sales today<strong>${pesos(state.revenue)}</strong></div>
-  ${salesGoal}${goal?metric('Cash on hand',`${pesos(state.cash)} / ${pesos(goal.cash)}`,state.cash,goal.cash):''}</div>`
+  ${salesGoal}${goal?metric('Total cash',`${pesos(totalCash())} / ${pesos(goal.cash)}`,totalCash(),goal.cash):''}</div>`
 }
 function categoryMenu(rows,expanded){
  return categories.map(({name,ids,level=1,sales,cash},index)=>{

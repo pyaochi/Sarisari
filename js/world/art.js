@@ -108,12 +108,16 @@ function background(){
  layer(.62*night,r(0,90,1440,445,'#141444',0,0))+
    layer(night,streetHouses.map(([x,y,k])=>g(x,y,many(3,i=>g(23+i*78,33,r(0,0,38,54,'#ffdb81',1,0)+p('M19 0V54M0 27H38','none',4,'#996042'))),`scale(${k})`)).join(''))
 }
+function postNotice(label,body,half=26,paint='#fff0c1',trim=ink){
+ return `<g role="img" aria-label="${label}" pointer-events="none">`+
+  r(-55,2-half,110,half*2+1,'#955435',6,2)+r(-55,-half,110,half*2-1,paint,6,3)+
+  `<g stroke="${trim}">${r(-51,4-half,102,half*2-9,'none',4,1)}</g>`+
+  [-46,46].map(x=>e(x,0,2.4,2.4,trim,0)).join('')+
+  body+'</g>'
+}
 function creditNotice(){
- return g(428,354,`<g role="img" aria-label="Walang uutang">`+
-  r(-55,-24,110,53,'#955435',6,2)+r(-55,-26,110,51,'#fff0c1',6,3)+
-  r(-51,-22,102,43,'none',4,1)+
-  [-46,46].map(x=>e(x,0,2.4,2.4,'#855637',0)).join('')+
-  txt(0,-3,'WALANG',18,'pack','#843b29')+txt(0,17,'UUTANG',21,'pack','#ad3428')+'</g>','rotate(-3)')
+ return g(428,354,postNotice('Walang uutang',
+  txt(0,-3,'WALANG',18,'pack','#843b29')+txt(0,17,'UUTANG',21,'pack','#ad3428')),'rotate(-3)')
 }
 function storefront(){
  return r(0,90,408,445,'url(#bars)')+r(1020,90,425,445,'url(#bars)')+
@@ -306,7 +310,7 @@ function fleeFromCounter(svg){
   if(event.animationName==='dashAway')runner.remove()
  })
 }
-function customer(mood='',who=state){
+function customer(mood='',who=state,calling=false){
  const traits=faceTraits(who.customer,who.look)
  const {skin,shirt,long,elder}=traits
  const scared=mood==='scared'
@@ -359,12 +363,15 @@ function customer(mood='',who=state){
   [-1,1].map(i=>g(i*39,16,e(11*i,22,17,10,mood==='angry'?'#ef6c5c':'#ff8b88',0)+g(11*i,22,p('M-7 2L-5 -2M-1 2L1 -2M5 2L7 -2','none',2,'#ffd0b2'))+`<g class="blink">${openEye}</g>`+lid)).join('')+
  nose+mouth+moodMark+freckles+glasses+earrings+mole+
   (elder?elderDetails(elder):long?flower(-70,-39,1.08):'')
-  return g(scared?911:658,scared?401:356,rainGear(who.look)+(long&&!elder?p('M-88 5L-107 121Q-100 154 0 154Q100 154 107 121L88 5Z','#48201e'):'')+
+  const scanning=who===state&&state.qrOffer
+  const restingHands=[-1,1].filter(side=>side===-1?!wetDay():!calling&&!scanning)
+   return g(scared?911:658,scared?401:356,rainGear(who.look)+(long&&!elder?p('M-88 5L-107 121Q-100 154 0 154Q100 154 107 121L88 5Z','#48201e'):'')+
  p('M-64 169L-67 147L-97 132Q-85 84 -32 79H32Q85 84 97 132L67 147L64 169Z',shirt,4)+
   p('M-37 79Q0 128 37 79L24 73H-24Z',paper)+p('M-24 57V80Q0 105 24 80V57Z',skin)+flower(34,126,.72)+
   p('M-58 122L-54 150M58 122L54 150')+
   rainGear(who.look,true)+head+umbrellaArm(who.look,skin)+
-   (who===state&&(state.cashOffer||state.walkout?.tender)?customerCash(skin):(wetDay()?[1]:[-1,1]).map(i=>g(0,0,p('M85 137Q108 164 76 169L21 169Q6 171 3 160Q2 151 17 150L49 148L62 144L66 133Z',skin)+p('M15 162L16 168M25 162V168','none',2),`scale(${i} 1)`)).join('')),
+  (scanning?customerQRPhone(skin):'')+
+    (who===state&&(state.cashOffer||state.walkout?.tender)?customerCash(skin):restingHands.map(i=>g(0,0,p('M85 137Q108 164 76 169L21 169Q6 171 3 160Q2 151 17 150L49 148L62 144L66 133Z',skin)+p('M15 162L16 168M25 162V168','none',2),`scale(${i} 1)`)).join('')),
    scared?'scale(.75)':'')
 }
 

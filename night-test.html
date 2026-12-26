@@ -26,6 +26,13 @@ iframe{flex:1;min-height:0;width:100%;border:0}
    <option value="register">Cash register</option>
    <option value="mesh">Mesh display</option>
    <option value="bills">Monthly bill</option>
+   <option value="acash">Level 9 · Acash</option>
+   <option value="acashsend">Level 9 · Customer Send Acash</option>
+   <option value="acashload">Level 9 · Customer Load</option>
+   <option value="acashqr">Level 9 · Regular orders · Cash or Acash QR</option>
+   <option value="acashscan">Level 9 · Practice QR scan only</option>
+   <option value="acashin">Level 9 · Customer Cash in</option>
+   <option value="tanod">Kulang · Tanod</option>
   </optgroup>
   <optgroup label="Seasons &amp; weather">
    <option value="sunny">Month 1 · Sunny</option>
@@ -42,6 +49,12 @@ iframe{flex:1;min-height:0;width:100%;border:0}
 const visitor=document.querySelector('select')
 if(location.hash==='#weather')visitor.value='sunny'
 if(location.hash==='#bagyo')visitor.value='bagyo'
+if(location.hash==='#acash')visitor.value='acash'
+if(location.hash==='#acashsend')visitor.value='acashsend'
+if(location.hash==='#acashload')visitor.value='acashload'
+if(location.hash==='#acashqr')visitor.value='acashqr'
+if(location.hash==='#acashscan')visitor.value='acashscan'
+if(location.hash==='#acashin')visitor.value='acashin'
 function startRound(){
  const frame=document.createElement('iframe')
  frame.title='Practice shop'

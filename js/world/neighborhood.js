@@ -5,6 +5,12 @@ const neighborhoodLife=(()=>{
  const stroke=(d,w=6)=>p(d,'none',w,'currentColor')
  const dot=(x,y,w,h=w)=>e(x,y,w,h,'currentColor',0)
  const shadow=w=>e(0,0,w,3.5,'#241e3455',0)
+ function drinkingArm(){
+  // Keep each joint at its group's local origin, including on the mirrored figure.
+  const glass=block('streetGlass',silhouette('M-5 -12H5L4 3H-4Z')+dot(0,0,3.5))
+  const forearm=block('streetForearm',stroke('M0 0L17 -5')+g(17,-5,glass))
+  return g(5,-61,block('raiseGlass',stroke('M0 0L12 14')+dot(12,14,3)+g(12,14,forearm)))
+ }
  function person(pose,hair='short'){
   const walking=pose==='walk'||pose==='carry',sitting=pose==='sip',playing=pose==='play'
   const head=dot(0,-84,10,12)+silhouette('M8 -88L13 -81L8 -80Z')+
@@ -20,7 +26,7 @@ const neighborhoodLife=(()=>{
     stroke('M17 -78L32 -19',3)+silhouette('M29 -25L36 -26L53 -3L26 -1Z')+
     stroke('M32 -17L22 -1M37 -17L56 -3',2)):
    walking?['',' opposite'].map(side=>block('streetArm'+side,stroke('M0 -62L-1 -46L5 -32'))).join(''):
-   sitting?stroke('M-4 -62L5 -44L25 -39')+block('raiseGlass',stroke('M5 -61L16 -49L28 -62')+silhouette('M23 -74H34L32 -60H25Z')):
+   sitting?stroke('M-4 -62L5 -44L25 -39')+drinkingArm():
    playing?block('catchBall',stroke('M0 -62L17 -49L35 -58M4 -58L15 -43L33 -49')):
    stroke('M-6 -64L-21 -48L-9 -39')+block('streetGesture',stroke('M7 -62L17 -49L31 -65')+dot(32,-67,4))
   return legs+block('streetTorso',body+arms+block('streetHead',head))

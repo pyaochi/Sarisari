@@ -159,7 +159,9 @@ function shelves(){
    (i===16&&scale>.8?'':label(0,hook?79:71,i,w))
   return g(x,y,hit(state.delivery&&arranging?'slot'+slot:'buy'+i,goods[i][0]+' • '+pesos(state.price[i])+' • '+state.displayed[i]+' left',body+frame))
  }
- const slots=shelfPlaces.map(([x,y,w],slot)=>place(x,y,w,slot))
+ // Leave room beside the right post for the Acash plaque.
+ const slots=shelfPlaces.map(([x,y,w],slot)=>state.hasAcash&&y===284&&x>720?
+  place(1150+(x-1117)*.88,y,104,slot):place(x,y,w,slot))
  const sides=[false,true].map(right=>{
   const cord=right?'M928 23Q1190 60 1450 13':'M-10 13Q250 60 512 23'
   return `<g id="${right?'right':'left'}Shelf">`+p(cord,'none',8)+p(cord,'none',4,'#f0c384')+

@@ -114,6 +114,8 @@ const villageSize=new ResizeObserver(sizeVillage)
 function showTitle(){
  const saved=localStorage.getItem(saveKey)!==null
  playButton.disabled=saved
+ playButton.hidden=saved
+ if(saved)highScores.remember()
  continueButton.disabled=!saved
  continueButton.hidden=!saved
  document.title=state.storeName?`${state.storeName} Sari-Sari Store`:'Sari-Sari Store'
@@ -129,6 +131,7 @@ function finishStudio(){
  stopStudioChirp?.()
  studio.remove()
  showTitle()
+ if(location.hash==='#scores')document.querySelector('#scores').click()
 }
 setTimeout(finishStudio,reducedMotion.matches?1400:3400)
 const preferences=document.querySelector('#preferences')
@@ -153,9 +156,14 @@ function openPreferences(title){
  document.querySelector('#menuTitle').textContent=title
  document.querySelector('#soundControls').hidden=title!=='Settings'
  document.querySelector('#attribution').hidden=title!=='Credits'
+ document.querySelector('#scoreBoard').hidden=title!=='High Scores'
  preferences.showModal()
 }
 document.querySelector('#settings').onclick=()=>openPreferences('Settings')
+document.querySelector('#scores').onclick=()=>{
+ openPreferences('High Scores')
+ highScores.show()
+}
 document.querySelector('#credits').onclick=()=>openPreferences('Credits')
 document.querySelector('#dismissMenu').onclick=()=>preferences.close()
 preferences.addEventListener('click',event=>{
@@ -186,7 +194,7 @@ function enterShop(){
 }
 
 // Practice uses the same shop, purchase and checkout handlers as a normal save.
-const upgradePractice=['upgrades','register','mesh','bills'].includes(practiceKind)
+const upgradePractice=['upgrades','register','mesh','bills','acash','acashqr','acashscan','acashsend','acashload','acashin','tanod'].includes(practiceKind)
 const weatherPractice=new Map([['sunny',1],['summer',31],['windy',62],['rainy',90],['bagyo',91]])
 if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','holdaper'].includes(practiceKind)){
  studio.remove()
@@ -210,7 +218,36 @@ if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','
   state.level=registerLevel
   state.cash=6000
   state.minute=600
-  if(practiceKind==='bills'){
+  if(practiceKind==='acash'){
+   state.level=acashLevel
+   state.hasAcash=true
+   state.acashVisit=acashRequest('out',200)
+  }else if(practiceKind==='acashqr'||practiceKind==='acashscan'){
+   state.level=acashLevel
+   state.hasAcash=true
+   state.acash=1000
+   if(practiceKind==='acashscan'){
+    state.patience=60
+    state.order=[[0,1]]
+    state.tray=[0]
+    state.qrOffer=newAcashNumber(state.acashNumber)
+   }
+  }else if(practiceKind==='acashsend'){
+   state.level=acashLevel
+   state.hasAcash=true
+   state.acash=1000
+   state.patience=60
+   state.acashVisit={...acashRequest('send',200),number:newAcashNumber(state.acashNumber)}
+   rememberAcashCustomer(state.acashVisit.number)
+  }else if(practiceKind==='acashload'||practiceKind==='acashin'){
+   const kind=practiceKind==='acashload'?'load':'in'
+   state.level=acashLevel
+   state.hasAcash=true
+   state.acash=1000
+   state.patience=60
+   state.acashVisit={...acashRequest(kind,kind==='load'?100:200),number:newAcashNumber(state.acashNumber)}
+   rememberAcashCustomer(state.acashVisit.number)
+  }else if(practiceKind==='bills'){
    state.hasRegister=true
    for(let day=1;day<=30;day++){
     state.day=day
@@ -224,8 +261,8 @@ if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','
    state.day=31
    state.lightsOn=true
    state.minute=540
-  }else if(practiceKind==='register'){
-   state.hasRegister=true
+  }else if(practiceKind==='register'||practiceKind==='tanod'){
+   state.hasRegister=practiceKind==='register'
    state.order=[[0,2]]
    state.tray=[0,0]
    state.payment=50
@@ -252,6 +289,7 @@ if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','
   else state.arrivalWait=1+pick(8)
  }
  enterShop()
+ if(practiceKind==='tanod')action('sell')
  if(practiceKind==='upgrades')openTool('upgrades')
 }
 stopStudioChirp=customerVoice.studioChirp(studio)
