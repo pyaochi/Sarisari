@@ -12,7 +12,7 @@ These are possibilities for Level 22 and beyond. Features and release dates are 
 
 - **Kids at the counter:** Serve children buying snacks or running errands for their families.
 - **Neighborhood map:** Find your house on the map and spend your earnings on home upgrades.
-- **Friendship and utang:** Get to know neighbors who stop by to make friends. When someone asks to buy on credit, will you let them pay later?
+- **Friendship and utang:** Make friends with neighbors and decide who can take items home now and pay later. Keep an **Utang list** on your phone with each customer’s name, the items they took, and how much they owe. Record payments and mark each debt as paid when the balance reaches zero.
 
 ### Growing the store
 

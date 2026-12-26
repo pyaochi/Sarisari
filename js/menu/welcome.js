@@ -167,6 +167,11 @@ document.querySelector('#scores').onclick=()=>{
  highScores.show()
 }
 document.querySelector('#credits').onclick=()=>openPreferences('Credits')
+document.querySelector('#seeUpdates').onclick=()=>{
+ const updates=document.querySelector('#futureUpdates')
+ updates.showModal()
+ updates.querySelector('.updateIdeas').scrollTop=0
+}
 document.querySelector('#dismissMenu').onclick=()=>preferences.close()
 preferences.addEventListener('click',event=>{
  const b=preferences.getBoundingClientRect()

@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="css/style.css?v=103">
 <link rel="stylesheet" href="css/world/neighborhood.css">
 <link rel="stylesheet" href="css/world/weather.css?v=4">
-<link rel="stylesheet" href="css/menu/welcome.css?v=5">
+<link rel="stylesheet" href="css/menu/welcome.css?v=6">
 <link rel="stylesheet" href="css/shop/register.css">
 <div id="studio">
  <div class="studioMark">
@@ -105,7 +105,36 @@
   <time datetime="2026-12-23">December 23, 2026</time>
   <p>Special thanks to our game testers</p>
   <ul><li>Serendipity</li><li>Scarletnighthero</li><li>Philos</li></ul>
-  <a href="https://github.com/pyaochi/Sarisari#ideas-for-future-updates" target="_blank" rel="noopener noreferrer">See future updates</a>
+  <button id="seeUpdates" aria-haspopup="dialog" aria-controls="futureUpdates">See future updates</button>
+ </div>
+</dialog>
+<dialog id="futureUpdates" aria-labelledby="updatesTitle">
+ <form method="dialog">
+  <h2 id="updatesTitle">Future updates</h2>
+  <button autofocus aria-label="Back to Credits">×</button>
+ </form>
+ <div class="updateIdeas" tabindex="0" role="region" aria-label="Ideas for future updates">
+  <p>Here’s what we’re considering for Level 22 and beyond. These ideas may change as the game grows.</p>
+  <h3>Life in the neighborhood</h3>
+  <ul>
+   <li><b>Kids at the counter:</b> Serve children buying snacks or running errands for their families.</li>
+   <li><b>Neighborhood map:</b> Find your house on the map and spend your earnings on home upgrades.</li>
+   <li><b>Friendship and utang:</b> Make friends with neighbors and decide who can take items home now and pay later. Keep an <b>Utang list</b> on your phone with each customer’s name, the items they took, and how much they owe. Record payments and mark each debt as paid when the balance reaches zero.</li>
+  </ul>
+  <h3>Growing the store</h3>
+  <ul>
+   <li><b>Glass storefront:</b> Replace the wire mesh with glass.</li>
+   <li><b>CCTV:</b> Watch for robbers and holdapers and review footage after an incident.</li>
+   <li><b>Mini convenience store:</b> Let customers pick products from the shelves and bring them to your counter to pay.</li>
+   <li><b>Card payments:</b> Accept credit and debit cards alongside cash and Acash.</li>
+   <li><b>Alcoholic drinks and cigarettes:</b> Stock age-restricted products for adults and meet customers dealing with alcohol dependence or nicotine addiction.</li>
+  </ul>
+  <h3>Brab deliveries</h3>
+  <ul>
+   <li><b>Online orders:</b> Receive Brab orders on your phone while serving customers at the counter.</li>
+   <li><b>Packing minigame:</b> Match each item to the right delivery bag before the rider arrives.</li>
+  </ul>
+  <p>More ideas to come as the neighborhood grows!</p>
  </div>
 </dialog>
 <main inert>
@@ -145,5 +174,5 @@
 <script src="js/core/session.js?v=2"></script>
 <script src="js/audio/music.js"></script>
 <script src="js/menu/scores.js"></script>
-<script src="js/menu/welcome.js?v=5"></script>
+<script src="js/menu/welcome.js?v=6"></script>
 </html>
