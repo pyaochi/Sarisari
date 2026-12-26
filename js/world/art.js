@@ -95,6 +95,7 @@ function background(){
  p('M0 360Q180 180 410 300T740 296T1140 294T1500 296V450H0','#99caa1',0)+
   `</g></g>`+
   (weather()==='Summer'&&hour>=7&&hour<18?`<g class="summerSky" pointer-events="none">${summerKite(460,186,179,.42)}${summerKite(927,-145,162,.32)}</g>`:'')+
+  (weather()==='Summer'&&hour>=7&&hour<18?summerFlock():'')+
   `<g stroke="#936f4c">`+
   r(0,445,1440,86,'#f8d599',0,0)+p('M754 453L850 540H383L660 453','#ffebbc',0)+
   [[527,237,.97],[962,228,1.12],[884,267,.6]].map(([x,y,k])=>g(x,y,`<g class="windPalm">${tree(0,0,1)}</g>`,`scale(${k})`)).join('')+

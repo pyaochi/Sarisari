@@ -147,6 +147,7 @@ function showUpgrades(confirming=''){
  }).join('')
  phoneScreen('Upgrades',notice+levelCard()+
     '<small class="levelHelp">Meet the sales goal in one day to keep the green ring full. The gold ring then tracks your total cash until you level up.</small>'+
-   displayUpgrade(confirming==='mesh')+restockUpgrade(confirming==='restock')+registerUpgrade(confirming==='register')+acashUpgrade()+rewards)
+    displayUpgrade(confirming==='mesh')+restockUpgrade(confirming==='restock')+registerUpgrade(confirming==='register')+acashUpgrade()+rewards+
+    `<div class="reward futureReward" aria-disabled="true"><b>22+</b><div>Level 22 and beyond<small>Coming in future updates</small></div></div>`)
  if(confirming)panel.querySelector({register:'.registerUpgrade',restock:'.restockUpgrade',mesh:'.shelfUpgrade'}[confirming]).scrollIntoView({block:'nearest'})
 }

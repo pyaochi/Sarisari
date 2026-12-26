@@ -80,5 +80,36 @@
 @keyframes scarfWhip{from{transform:rotate(-6deg) scaleY(.65)}to{transform:rotate(18deg)}}
 @media(prefers-reduced-motion:reduce){.windFlight,.stormWalker{display:none}}
 .streetPreview #shop{pointer-events:none}
+.summerFlock{animation:summerFlight 22s linear -10s infinite}
+.birdWings{animation:birdFlap .46s ease-in-out infinite alternate}
+@keyframes summerFlight{
+ 0%{transform:translate(-30px,260px)}
+ 48%{transform:translate(790px,192px)}
+ 100%{transform:translate(1610px,238px)}
+}
+@keyframes birdFlap{to{transform:scaleY(-.72)}}
+#streetLife:not(:is([data-period=morning],[data-period=afternoon]))~#streetWeather .sunnyButterflies{display:none}
+.butterfly{animation:flowerVisit 9s ease-in-out infinite}
+.butterflyWings{animation:wingBeat .18s ease-in-out infinite alternate}
+@keyframes flowerVisit{
+ 0%,100%{transform:translate(0,0) rotate(-12deg)}
+ 24%{transform:translate(76px,-76px) rotate(24deg)}
+ 48%{transform:translate(135px,-47px) rotate(9deg)}
+ 68%{transform:translate(88px,-101px) rotate(-22deg)}
+ 90%{transform:translate(-12px,-17px)}
+}
+@keyframes wingBeat{to{transform:scaleX(.22)}}
+.windLeaf{animation:leafGust 8.6s linear infinite}
+.windLeaf .windSpin{animation-duration:1.5s}
+@keyframes leafGust{
+ 0%{transform:translate(-30px,0)}
+ 38%{transform:translate(620px,37px)}
+ 47%{transform:translate(750px,-35px)}
+ 54%{transform:translate(712px,-59px)}
+ 62%{transform:translate(858px,4px)}
+ 100%{transform:translate(1480px,-42px)}
+}
+.rainWalk{--step:.86s;animation:crossStreet 22s linear -10s infinite}
+@media(prefers-reduced-motion:reduce){.summerFlock,.windLeaf,.rainWalk,.sunnyButterflies{display:none}}
 .streetPreview #shop>:not(defs,#street),.streetPreview #street>:not(#neighborhood){display:none}
 @media(prefers-reduced-motion:reduce){.windPalm,.windPlant,#weatherSky .cloudBank,.rainFall,.rainRing,.gust{animation:none}}

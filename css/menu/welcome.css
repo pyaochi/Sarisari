@@ -33,8 +33,8 @@ main[inert]{visibility:hidden}
 #shopNaming,#shopIntro{width:min(90vw,396px);padding:24px;background:#fff2d1;border:4px solid #744535;border-radius:26px;box-shadow:inset 0 0 0 5px #ffda99,0 6px #b06a44,0 10px #603c30}
 #shopIntro{width:min(92vw,460px);overflow-y:auto;font:clamp(16px,4vw,19px)/1.4 round}
 #shopIntro h2{margin:0;text-align:center;color:#31745f;font:32px pack}
-#introStory p{margin:14px 0}
-#introStory p:last-child{text-align:center;color:#31745f}
+#introStory p{margin:14px 0;text-align:left}
+#introStory p:last-child{text-align:right;color:#31745f}
 #shopIntro button{display:block;margin:auto;background:#39856b;color:#fff5cd;border-radius:22px;padding:9px 36px}
 @media(max-height:500px){
  #shopIntro{width:min(92vw,650px);font-size:16px;padding:16px 22px}
@@ -94,6 +94,11 @@ main[inert]{visibility:hidden}
 .volumeRow button{font-size:24px;line-height:1;width:42px;padding:6px}
 #musicVolume{flex:1;min-width:0;accent-color:#387d67;cursor:pointer;height:32px}
 #attribution strong{display:block;font:35px script;color:#ac4b39;margin-top:7px}
+#attribution ul{list-style:none;padding:0;margin:0;color:#256452;font:23px/1.35 pack}
+#shopIntro::backdrop{backdrop-filter:none;background:#32190e66}
+.phone .futureReward{background:#e4e3df;color:#626262;border-radius:14px;padding:12px;margin:12px 0}
+.phone .futureReward b{background:#c9c9c7;color:#505050;width:42px;border-radius:12px}
+.phone .futureReward small{color:#626262}
 .phone .appIcon{min-width:0;width:100%;font-size:clamp(18px,4.2vw,20px)}
 .phone .appIcon svg{max-width:86%;width:clamp(54px,9cqh,80px)}
 .phone .appIcon[data-act=acash] svg{background:#3687ce}

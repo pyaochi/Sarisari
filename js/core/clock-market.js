@@ -154,7 +154,7 @@ function tickClock(){
 }
 function resetClockTimer(){
  clearTimeout(clockTimer)
- if(document.hidden||gameView.inert||gameView.classList.contains('streetPreview')||zoom.open&&tool==='end')return
+ if(document.hidden||gameView.inert||shopIntro.open||gameView.classList.contains('streetPreview')||zoom.open&&tool==='end')return
  nextMinute=performance.now()+minuteMs
  clockTimer=setTimeout(tickClock,minuteMs)
 }

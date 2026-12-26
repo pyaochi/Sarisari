@@ -82,7 +82,7 @@ const neighborhoodLife=(()=>{
    return
   }
   if(!street.firstChild){
-   street.innerHTML='<g class="summerPlayers"></g><g class="neighbors"></g><g class="pedestrians"></g>'
+   street.innerHTML='<g class="rainWalk"></g><g class="summerPlayers"></g><g class="neighbors"></g><g class="pedestrians"></g>'
    street.addEventListener('animationend',event=>{
     if(event.animationName==='crossStreet')event.target.parentNode.remove()
     if(event.animationName==='visitRoute')event.target.closest('.streetGathering')?.parentNode?.remove()
@@ -93,6 +93,14 @@ const neighborhoodLife=(()=>{
    street.dataset.change=street.dataset.walk=0
   }
   const neighbors=street.querySelector('.neighbors')
+  const rainy=weather()==='Rainy'&&!late&&!night
+  const rainWalk=street.querySelector('.rainWalk')
+  if(rainy!==!!rainWalk.firstChild){
+   // The umbrella shaft passes through the adult's raised hand.
+   rainWalk.innerHTML=rainy?g(0,482,shadow(49)+block('streetBob',
+    person('carry','bun')+g(27,-92,windUmbrella(),'scale(1.28 1.18)')+
+    g(46,0,person('walk','cap'),'scale(.64)')),'scale(.87)'):''
+  }
   const summer=weather()==='Summer'&&(period==='morning'||period==='afternoon')
   const players=street.querySelector('.summerPlayers')
   if(summer!==!!players.firstChild){

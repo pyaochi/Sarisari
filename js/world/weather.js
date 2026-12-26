@@ -105,19 +105,41 @@ function windFlights(storm){
   (storm?fly('looseRoof',229,stormRoof(),.8)+fly('secondUmbrella',349,windUmbrella(),.55)+
    fly('flyingNeighbor',290,flyingNeighbor(),.82):'')
 }
+function summerFlock(){
+ const wings=weatherShape('M0 3Q-6 -4 -16 -6Q-6 -8 0 -1Q6 -8 16 -6Q6 -4 0 3')
+ return `<g class="summerFlock" color="#384851">${[[0,0],[-39,19],[-69,-8],[-110,11]].map(([x,y],i)=>
+  g(x,y,`<g class="birdWings" style="animation-delay:-${i*.16}s">${wings}</g>`,`scale(${1-i*.1})`)).join('')}</g>`
+}
+function sunnyButterflies(){
+ const wing=weatherShape('M0 2C-20 -24 -22 1 -11 2C-15 13 -4 14 0 2C4 14 15 13 11 2C22 1 20 -24 0 2')
+ return `<g class="sunnyButterflies">${['#ad4d26','#286f91'].map((color,i)=>
+  g(i?921:528,411,`<g class="butterfly" color="${color}" style="animation-delay:-${i*4}s">`+
+   `<g class="butterflyWings">${wing}</g>${weatherLine('M0 6V-4M-4 -9L0 -4L4 -9',2)}</g>`,`scale(${i?-.66:.8} .75)`)).join('')}</g>`
+}
+function swirlingLeaves(){
+ return many(7,i=>g(0,248+(i*73)%184,`<g class="windLeaf" style="animation-delay:-${i*1.23}s">`+
+  `<g class="windSpin">${p('M-16 0Q-5 -14 15 -3Q3 10 -16 0', ['#bd6a35','#936039','#c79b36'][i%3],0)+
+  p('M-17 1L7 -3','none',1.6,'#ffe8a1')}</g></g>`))
+}
+function flyingSlippers(){
+ const slipper=weatherShape('M-9 -8C-12 -28 12 -28 10 -7L7 15C6 25 -9 23 -8 13Z')+
+  p('M-8 2L0 -12L8 2','none',2,'#a2baca')
+ return many(2,i=>g(0,333+i*33,`<g class="windFlight slipper" style="animation-delay:-${3+i*.38}s"><g class="windSpin">${slipper}</g></g>`))
+}
 function streetWeather(){
  const kind=weather(),storm=kind==='Bagyo'
- if(kind==='Sunny'||kind==='Summer')return ''
+ if(kind==='Sunny')return sunnyButterflies()
+ if(kind==='Summer')return ''
  const compact=matchMedia('(pointer:coarse), (max-width:1024px)').matches
  const gusts=many(compact?3:storm?8:4,i=>`<g class="gust" style="animation-delay:-${i*1.37}s">`+
   g(i%3*240,286+i*31%180,p('M0 0H108Q138 0 132 -16Q124 -30 112 -17M36 9H166','none',2,'#eefaff88')+
   p('M184 -7Q195 -19 210 -5Q197 4 184 -7','#bed57d',0))+'</g>')
- if(!wetDay())return gusts+windFlights(false)
+ if(!wetDay())return gusts+windFlights(false)+swirlingLeaves()
  const drops=compact?(storm?146:80):(storm?205:110)
  const rain='<g id="skyRain">'+many(compact?2:3,j=>`<g class="rainFall" style="animation-delay:-${j*.27}s;opacity:${.43+j*.14}">`+
   p(many(drops,i=>`M${(i*347+j*113)%2070-600} ${(i*97+j*251)%960-390}l${storm?31:7} ${storm?26:20}`),'none',compact?3:2.3,'#def6ff')+'</g>')+'</g>'
  const ripples=many(compact?6:14,i=>`<g class="rainRing" stroke="#e9faff" style="animation-delay:-${i*.31}s">${e(compact?492+i*92:37+i*103,470+i*17%36,12,2,'none',1.6)}</g>`)
- return r(0,90,1440,425,storm?'#192d5366':'#31527a33',0,0)+(storm?windFlights(true)+stormWalker()+gusts:'')+rain+ripples
+ return r(0,90,1440,425,storm?'#192d5366':'#31527a33',0,0)+(storm?windFlights(true)+flyingSlippers()+stormWalker()+gusts:'')+rain+ripples
 }
 const coatColor=seed=>['#ffc543','#62cfc3','#ff8264'][seed%3]||'#ffc543'
 function umbrellaArm(seed,skin,profile=false){
