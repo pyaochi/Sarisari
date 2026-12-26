@@ -62,6 +62,19 @@ function acashSign(){
 function acashRequest(kind,amount){
  return {kind,amount,fee:rounded(amount*acashServices[kind].rate/100),stage:'request'}
 }
+function eligibleAcashServices(){
+ const kinds=[]
+ if(state.cash>=102)kinds.push('out')
+ if(state.acash>=100)kinds.push('in','load','send')
+ return kinds
+}
+// With n services plus QR, give cash n+1 slots and each Acash option 4.
+// Cash takes exactly one fifth of the total. Reveal payment only at checkout.
+function qrPaymentDue(){
+ if(!acashEnabled())return false
+ if(practiceKind==='acashqr')return pick(4)===0
+ return pick(eligibleAcashServices().length+5)<4
+}
 function inviteAcash(){
  if(!acashEnabled()||!state.open||state.tray.length)return false
  if(state.deferredAcashVisit){
@@ -71,14 +84,12 @@ function inviteAcash(){
   return true
  }
  const stocked=state.displayed.some(Boolean)
- if(!state.queueCashOut&&stocked&&pick(6)!==0)return false
  let kind=state.queueCashOut?'out':null
  if(!kind){
-  const kinds=[]
-  if([100,200,500].some(n=>state.cash>=n*1.02))kinds.push('out')
-  if(state.acash>=100)kinds.push('in','load','send')
-  if(kinds.length)kind=kinds[pick(kinds.length)]
-  else kind='out'
+  const kinds=eligibleAcashServices()
+  if(!kinds.length)return false
+  if(stocked&&pick(5*(kinds.length+1))>=4*kinds.length)return false
+  kind=kinds[pick(kinds.length)]
  }
  delete state.queueCashOut
  const amounts=acashServices[kind].amounts

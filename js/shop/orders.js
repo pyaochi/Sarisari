@@ -115,7 +115,7 @@ function beginPayment(bagged=false){
  if(state.threat)return
  if(state.qrOffer||state.cashOffer||state.payment||state.feedback||state.handover||!matches())return
  if(needsBag(state.tray)&&!bagged)return
- if(acashEnabled()&&pick(4)===0){
+ if(qrPaymentDue()){
   state.qrOffer=newAcashNumber(state.acashNumber)
   state.patience=Math.max(state.patience,20)
  }else state.cashOffer=[5,10,20,50,100,200,500,1000].find(v=>v>=total())
