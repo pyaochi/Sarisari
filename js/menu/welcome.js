@@ -288,6 +288,7 @@ if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','
   else if(human)state.order=[[0,1]]
   else state.arrivalWait=1+pick(8)
  }
+ state.stockedIds=stockedProducts()
  enterShop()
  if(practiceKind==='tanod')action('sell')
  if(practiceKind==='upgrades')openTool('upgrades')

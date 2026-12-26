@@ -42,7 +42,7 @@ function updateWeeklyMarket(){
   return Math.max(low,Math.min(high,previous+direction*step))
  })
  state.markup=marketMarkup()
- message(`Week ${week()} · Base markup: ${state.markup}%. Check Presyo.`)
+ if(state.stock.some(Boolean))message(`Week ${week()} · Base markup: ${state.markup}%. Check Presyo.`)
 }
 function startNextDay(minute){
  closePowerDay()
@@ -188,6 +188,7 @@ function priceRow(i){
 }
 function editPrice(input,finish=false){
  const i=Number(input.dataset.price),line=input.closest('.row')
+ if(!state.stock[i])return
  const text=input.value.trim().replace(',','.')
  const price=Number(text)
  const valid=/^(?:\d{1,2}(?:\.\d{0,2})?|\.\d{1,2})$/.test(text)&&price>=cost(i)&&price<=99.99

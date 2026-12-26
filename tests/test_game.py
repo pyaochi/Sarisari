@@ -82,6 +82,52 @@ class GameTests(unittest.TestCase):
         self.assertEqual((save["cash"], save["acash"], save["sales"]), (6000, 1016, 1))
         self.assertIsNone(page.evaluate("localStorage.getItem('sari-best-1')"))
 
+    def test_night_distribution(self):
+        self.page.goto(self.url + "index.html?practice=sunny")
+        counts = self.page.evaluate("""() => {
+          const random=Math.random, counts={}
+          try {
+            for(let slot=0;slot<30;slot++){
+              Math.random=()=>(slot+.5)/30
+              const {kind}=planNight(1,nightStart)
+              const result=hauntKinds.includes(kind)?'apparition':kind||'quiet'
+              counts[result]=(counts[result]||0)+1
+            }
+          }finally{Math.random=random}
+          return counts
+        }""")
+        self.assertEqual(counts, dict(quiet=9, apparition=7, robber=7, holdaper=7))
+
+    def test_presyo_first_delivery_and_restock(self):
+        page = self.page
+        page.goto(self.url)
+        page.locator("#play").click()
+        page.locator("#shopName").fill("Presyo Test")
+        page.locator("#shopNaming [type=submit]").click()
+        self.assertEqual(page.locator('[data-id="prices"]').count(), 0)
+        page.evaluate("placeOrder(new Map([[1,1]]))")
+        self.assertEqual(page.evaluate("state.delivery[0].amount"), 45)
+        page.evaluate("state.marketPrices[1]=15; unpack('slot0')")
+        page.locator('[data-id="prices"]').click()
+        self.assertEqual(page.locator("[data-price]").count(), 1)
+        chichi = page.locator('[data-price="1"]')
+        self.assertEqual(chichi.input_value(), "9.00")
+        chichi.fill("12.50")
+        chichi.press("Enter")
+        page.evaluate("zoom.close();placeOrder(new Map([[0,1]]));unpack('storeParcel')")
+        page.locator('[data-id="prices"]').click()
+        self.assertEqual(page.locator("[data-price]").count(), 2)
+        self.assertEqual(chichi.input_value(), "12.50")
+        self.assertEqual(page.locator('[data-price="0"]').input_value(), "10.00")
+        page.evaluate("zoom.close();state.stock[1]=state.displayed[1]=0;render();openTool('prices')")
+        self.assertEqual(chichi.count(), 0)
+        page.locator('[data-act="setAllPrices"]').click()
+        self.assertEqual(page.evaluate("state.price[1]"), 12.5)
+        page.reload()
+        page.locator("#continue").click()
+        page.evaluate("placeOrder(new Map([[1,1]]));unpack('slot0')")
+        self.assertEqual(page.evaluate("state.price[1]"), 12.5)
+
     def test_calculator(self):
         page = self.page
         page.goto(self.url + "index.html?practice=summer")

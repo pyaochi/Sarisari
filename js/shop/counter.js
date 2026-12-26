@@ -47,7 +47,7 @@ function notebook(){
  g(72,-4,r(-7,-46,14,89,'#2e584f',4,2)+r(-7,-38,14,10,'#f2b759',2,2)+p('M-7 43L0 60L7 43Z','#f2c691',2)+p('M-3 -22V31','none',2,'#81b2a3'),'rotate(31)')
 }
 function priceCard(){
- const items=state.displayed.flatMap((qty,i)=>qty>0?[i]:[]).slice(0,4)
+ const items=stockedProducts().slice(0,4)
  return r(-82,-59,164,127,'#96522e',8)+r(-82,-65,164,126,'#ffdc9f',7)+
   r(-75,-59,150,113,'none',4,1.4)+txt(0,-32,'PRESYO',23,'pack','#9e3523')+p('M-62 -26H62','none',2)+
   many(4,j=>{
@@ -310,7 +310,7 @@ function counter(){
    drawerFront(536,720,281,147)+stockDrawer()+refrigerator()+
   `<g id="deskTools">`+hit('book','Inventory logbook',g(161,613,notebook(),'rotate(-6) skewX(10) scale(1 .88)'))+
   (state.feedback<0&&state.receipt?hit('receipt','Review customer receipt',receiptPaper()):
-   hit('prices','Price card',g(390,613,priceCard(),'rotate(-6) skewX(9) scale(.94 .91)')))+
+   state.stock.some(Boolean)?hit('prices','Price card',g(390,613,priceCard(),'rotate(-6) skewX(9) scale(.94 .91)')):'')+
  (state.hasRegister?hit('calc','Cash register',g(1120,611,registerArt(registerReadout()))):
    hit('calc','Calculator',g(1108,610,calc(),'rotate(3) skewX(-9) scale(1.48 1.1)')))+
    hit('phone',state.qrOffer?'Drag phone to customer QR code or press Enter to scan':'Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'

@@ -1,7 +1,7 @@
 function button(text,action,cls='',disabled=false){
  return `<button data-act="${action}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`
 }
-const allPricesAtBase=()=>goods.every((_,i)=>state.price[i]===basePrice(i))
+const allPricesAtBase=()=>stockedProducts().every(i=>state.price[i]===basePrice(i))
 const row=(a,b)=>`<div class="row"><span>${a}</span>${b}</div>`
 const primary=(v,k)=>button(v,k,'primary')
 function show(id,heading,body,preview=false){

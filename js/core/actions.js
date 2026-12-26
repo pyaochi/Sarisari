@@ -227,7 +227,9 @@ function action(a){
   editOrder(input)
   return
   }else if(a==='setAllPrices'||a.startsWith('base')||a.startsWith('less')||a.startsWith('more')){
-   if(a==='setAllPrices')state.price=goods.map((_,i)=>basePrice(i))
+   if(a==='setAllPrices'){
+    for(const id of stockedProducts())state.price[id]=basePrice(id)
+   }else if(!state.stock[i])return
    else if(a.startsWith('base'))state.price[i]=basePrice(i)
   else state.price[i]=Math.min(99.99,Math.max(cost(i),rounded(state.price[i]+(a.startsWith('less')?-.5:.5))))
   render();openTool('prices');return

@@ -36,8 +36,8 @@ function resetHauntScene(){
 // Treat the hours after midnight as part of the preceding evening.
 const nightStart=18*60,nightEnd=minutesPerDay+hauntWindow[1]
 function planNight(night,now){
- // Six quiet outcomes and one of each encounter. Save quiet nights too.
- const roll=pick(9)
+ // Out of 30 equally likely slots: 9 quiet and 7 for each encounter type.
+ const roll=Math.floor(pick(30)/7)
  if(roll>=3)return {night}
  if(roll===0){
   const first=Math.max(now,minutesPerDay+hauntWindow[0])

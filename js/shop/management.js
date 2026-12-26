@@ -38,22 +38,23 @@ function closingSummary(){
  zoom.addEventListener('close',()=>{syncShopFront();resetClockTimer()},{once:true})
 }
 function openTool(id,preview=false){
- const list=goods.map((_,i)=>i).filter(i=>starterProduct(i)||state.extra.includes(i))
+ const list=stockedProducts()
  const summary=summaryRows([state],false).map(([label,value])=>row(label,value)).join('')
  switch(id){
   case 'storage':drawerPage=0;storageOpen=true;render();break
  case 'book':{
    const supplies=row('Cellophane bags',`${state.bags} left`)+row('Tingi plastic',`${state.plastic} left · Shared pouch for candy, gum & ${goods[6][0]}`)
    const inventory=state.restockIds?restockChecklist():row('Product','Stock · Retail price')+
-    list.filter(i=>state.stock[i]>0).map(i=>row(inventoryName(i),`${state.stock[i]} left · ${retailPrice(i)}`)).join('')
+    list.map(i=>row(inventoryName(i),`${state.stock[i]} left · ${retailPrice(i)}`)).join('')
    show(id,'Inventory logbook',supplies+inventory,preview);break
  }
  case 'prices':{
+  if(!list.length)return
   const change=marketChange()
   const trend=state.lastMarket?`Market change: ${change>0?'+':''}${change}% since last week.`:'Starting markup: 20%.'
    show(id,'Presyo',`<div class="markup">${row('Base markup',`<strong>${state.markup}%</strong>`+button('Set all','setAllPrices','basePrice',allPricesAtBase()))}
    <small>Week ${week()} · ${trend} Each Monday, the markup adjusts from 20% by the weekly market change.</small>
-   <small>Set all replaces every price, including custom prices. You can still edit each item. Higher prices turn <strong class="overpriced">red</strong>.</small></div>`+list.map(priceRow).join(''),preview);break
+   <small>New items sell at cost until you change their price. Set all replaces prices for in-stock items only, including custom prices. Prices above the suggested amount turn <strong class="overpriced">red</strong>.</small></div>`+list.map(priceRow).join(''),preview);break
  }
    case 'phone':phoneHome(preview);break
    case 'orders':showWholesale();break
@@ -101,7 +102,7 @@ function restockChecklist(){
  const entry=i=>`<label class="refillItem">
   <input type="checkbox" data-refill="${i}" ${state.restockIds.includes(i)?'checked':''}>
   <span>${inventoryName(i)}<small>${state.stock[i]} left · ${offers[i].batch} for ${pesos(offers[i].price)}</small></span>
-  <span class="refillPrice"><b>${!needsRefill(i)?'Stocked':state.stock[i]?'Low':starterProduct(i)||state.extra.includes(i)?'Sold out':'New'}</b><small>Retail ${retailPrice(i)}</small></span></label>`
+  <span class="refillPrice"><b>${!needsRefill(i)?'Stocked':state.stock[i]?'Low':state.stockedIds.includes(i)?'Sold out':'New'}</b><small>Retail ${state.stockedIds.includes(i)?retailPrice(i):pesos(cost(i))}</small></span></label>`
  const low=ids.filter(needsRefill),stocked=ids.filter(i=>!needsRefill(i))
  low.sort((a,b)=>Number(state.restockIds.includes(b))-Number(state.restockIds.includes(a)))
  return `<h3>Restock checklist</h3>
@@ -149,7 +150,7 @@ function showWholesale(firstItem){
  const {offers}=wholesale()
  const rows=offers.map(({name,left,batch,price,i},key)=>{
   const qty=(cart.get(key)||0)*batch
-  const info=i===iceId?left+' in fridge':i>=17&&!state.extra.includes(i)?'New product':left+' left'
+  const info=!state.stockedIds.includes(i)?'New product':i===iceId?left+' in fridge':left+' left'
   const step=add=>`<button data-act="${add?'plus':'minus'}${key}" aria-label="${add?'Add':'Remove'} ${batch} ${name}">${add?'+':'−'}</button>`
   const needsPouch=sweetItems.includes(i)&&!state.plastic
   return row(`${name}<small>${info} · ${batch} for ${pesos(price)}</small>${needsPouch?'<small>Needs tingi plastic</small>':''}`,
@@ -244,7 +245,7 @@ function placeOrder(basket=cart){
  }
 }
 function unpack(a){
- const {kind,qty,i}=state.delivery[0]
+ const {kind,qty,i,amount}=state.delivery[0]
  if(a==='nextParcel'){
   state.delivery.push(state.delivery.shift())
   render();return
@@ -262,6 +263,11 @@ function unpack(a){
    if(old>=0)state.layout[old]=null
    state.layout[slot]=i
    state.displayed[i]=Math.min(displayLimit,state.displayed[i]+qty)
+  }
+  if(!state.stockedIds.includes(i)){
+   // Use the paid invoice even if the weekly market changed during delivery.
+   state.price[i]=amount==null?cost(i):rounded(amount/qty)
+   state.stockedIds.push(i)
   }
   state.stock[i]+=qty
   if(!starterProduct(i)&&!state.extra.includes(i))state.extra.push(i)

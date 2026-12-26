@@ -11,7 +11,7 @@ const fresh=()=>({
  cash:500,acash:0,acashFees:0,acashNumber:String(100+pick(900)),bags:0,plastic:0,payment:0,handover:0,markup:20,
  look:Math.floor(Math.random()*10000),
  stock:goods.map(()=>0),displayed:goods.map(()=>0),layout:shelfPlaces.map(()=>null),
- price:goods.map(a=>a[1]),marketPrices:goods.map(a=>a[1]),
+  price:goods.map(a=>a[1]),stockedIds:[],marketPrices:goods.map(a=>a[1]),
  order:[],customer:0,tray:[],extra:[],served:0
 })
 let state=JSON.parse(localStorage.getItem(saveKey))||fresh()
@@ -54,6 +54,11 @@ goods.forEach(([,base],i)=>{
  if(state.marketPrices)state.marketPrices[i]??=base
  if(state.lastMarket)state.lastMarket[i]??=base
 })
+// Old saves did not track sold-out starter products. Preserve stocked items,
+// previously purchased extras and any non-default selling prices.
+state.stockedIds??=goods.flatMap(([,base],i)=>
+ state.stock[i]>0||state.extra.includes(i)||(starterProduct(i)&&state.price[i]!==base)?[i]:[])
+const stockedProducts=()=>state.stock.flatMap((qty,i)=>qty>0?[i]:[])
 // Preserve transactions already in progress when upgrading an older shop.
 state.open??=!!(state.tray.length||state.cashOffer||state.payment||state.handover||state.feedback)
 if(state.delivery&&!Array.isArray(state.delivery))state.delivery=[state.delivery]
