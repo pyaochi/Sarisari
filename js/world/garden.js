@@ -1,6 +1,20 @@
+// Reusable garden sprites (<defs> groups) and decorative greenery around the
+// shop: cottage roof/hedge, shop sign and Open/Close switch, drawer faces and
+// portrait/edge plants.
+// Globals: sprig, plantInk, gardenDefs, cottageRoof, shopSwitch, storeNameText,
+// cottageSign, drawerFront, gardenTrim, gardenEdge, portraitGarden.
+// Load order: after art.js and before layout.js; buildShop() injects
+// defs + gardenDefs once, and sprig() emits only <use href="#..."> references,
+// so every referenced id must stay in gardenDefs (welcome.js also injects it).
+// Art is authored in the 1440x1075 shop coordinate system (some pieces are
+// repositioned in portraitLayout). Functions return SVG strings; the switch and
+// sign helpers read state.
 // Reuse the painted plants throughout the shop without duplicating their paths.
 const sprig=(id,x,y,k=1,angle=0)=>`<use href="#${id}" transform="translate(${x} ${y}) rotate(${angle}) scale(${k})"/>`
+// Shared outline ink for all garden sprite shapes.
 const plantInk='#815c4a'
+// Reusable plant <defs> (petal, bud, rose, leaf, ivy, moss, blooms, vine, paw,
+// glint) referenced by sprig(); ids must stay unique within one SVG root.
 const gardenDefs=`<defs>
  <g id="petal">
  ${p('M-5 -11C-2 -22 10 -19 10 -10C22 -11 21 2 13 5C18 16 4 20 0 13C-8 21 -19 14 -14 5C-24 0 -20 -12 -10 -10Q-7 -13 -5 -11Z','#fffdf5',2.6,plantInk)}
@@ -27,6 +41,8 @@ const gardenDefs=`<defs>
  <g id="glint">${p('M0 -13Q1 -1 10 0Q1 1 0 13Q-1 1 -10 0Q-1 -1 0 -13Z','#fffbd4',0)}</g>
 </defs>`
 
+// Strip of roof ridges, hedge and flowers above the shop window; buildShop() places
+// it after the doors and room-art/counter reuse it.
 function cottageRoof(){
  const ridge=many(16,j=>g(j*96-46,0,
   p('M0 -210H96L92 79Q46 102 0 79Z',j%3===0?'#f8d79e':'#ffdfad',3,'#a07556')+
@@ -38,6 +54,7 @@ function cottageRoof(){
   sprig('vine',496,82,.88,4)+sprig('vine',1017,84,.88,-5)+
   sprig('blooms',466,141,.78,-9)+sprig('blooms',1000,142,.74,18)
 }
+// Open/Close store toggle (data-id=toggleShop) drawn on the cottage sign; color and label follow state.open.
 function shopSwitch(){
  const label=state.open?'Close':'Open'
  return g(0,-66,hit('toggleShop',label+' store',
@@ -45,9 +62,11 @@ function shopSwitch(){
   r(-80,-26,160,47,state.open?'#b5524c':'#457856',16,1.8)+
   sprig('paw',-52,-1,.65)+txt(17,9,label,31,'pack','#fff9e0')))
 }
+// Escape the custom store name (or 'Sari-Sari') for SVG <text>; shared with the register receipt.
 function storeNameText(){
  return (state.storeName||'Sari-Sari').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 }
+// Decorative shop sign with the store name and Open/Close switch; render() writes it into #sign whenever state.open or storeName changes.
 function cottageSign(){
  return g(720,72,
   p('M-200 78V-14L0 -117L200 -14V78Q1 109 -200 78Z','#ad7654',5)+
@@ -68,6 +87,7 @@ function cottageSign(){
    p('M-114 60H-88M88 60H114','none',3,'#b17b52')+
   sprig('petal',-141,47,.89)+sprig('petal',144,44,.87))
 }
+// Drawer/bag front panel at (x,y) in desktop counter coordinates; y===867 adds the paw emblem on the bottom weapon drawer.
 function drawerFront(x,y,w,h){
  return g(x,y,board(0,0,w,h,'url(#cabinet)')+
   r(12,11,w-24,h-23,'#edbf90',11,2)+
@@ -75,6 +95,7 @@ function drawerFront(x,y,w,h){
   p(`M20 18H${w-19}M18 20V${h-22}`,'none',3,'#ce9668')+
   (y===867?g(w/2,64,e(0,5,29,27,'#b47d57')+e(0,0,28,27,'#d89d68')+sprig('paw',0,1,.81)):''))
 }
+// Mirrored plant clusters and sparkles along the counter's left/right edges; included in counter().
 function gardenTrim(){
  return `<g pointer-events="none" aria-hidden="true">`+
   [0,1].map(j=>g(j?1440:0,0,
@@ -88,12 +109,14 @@ function gardenTrim(){
    sprig('glint',j?252:393,931,.86)+sprig('glint',j?266:408,916,.43),
    j?'scale(-1 1)':'')).join('')+'</g>'
 }
+// Side-fill garden strip SVG for aspect ratios wider than the shop; resize() mounts it in #shopFrame.
 function gardenEdge(width,height){
  return `<svg width="${width}" height="${height}" overflow="hidden">`+r(0,0,width,height,'#d6daaa',0,0)+
   many(Math.ceil(height/137),j=>sprig(j%2?'blooms':'moss',width-55+(j%3)*16,j*137,1.8,j*57))+
   many(Math.ceil(height/195),j=>sprig(j%3?'petal':'rose',width-91,j*195+46,1.3,j*37))+
   board(width-32,0,32,height,'url(#beam)')+sprig('vine',width-33,0,1.35)+'</svg>'
 }
+// Potted vines/flowers flanking the portrait side windows; shelfWall() places them in #portraitPlants.
 function portraitGarden(){
  return [67,922].map((x,j)=>g(x,0,
   sprig('vine',0,84,1.2)+sprig('blooms',0,105,1.1,8)+sprig('rose',31,128,.88)+

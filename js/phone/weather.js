@@ -1,3 +1,10 @@
+// Weather phone app: SVG weather icons, the home-screen weather button and
+// the five-day outlook screen. Depends on weather(), state.weatherPlan.days,
+// state.day, dayName and phoneScreen helpers; loaded before phone.js and
+// clock-market.js but only called at runtime. Entry points: weatherIcon,
+// phoneWeather (phoneHome and clock-market refresh), showWeather (actions.js
+// and clock-market refresh).
+// Returns the SVG weather icon for a kind (Sunny, Summer, Cold Winds, Rainy, Bagyo).
 function weatherIcon(kind){
  const sunny=kind==='Sunny'||kind==='Summer',storm=kind==='Bagyo'
  const sun=kind==='Summer'?'#ff944f':'#ffce52'
@@ -9,10 +16,12 @@ function weatherIcon(kind){
   (storm?p('M1 0L-10 16H-2L-6 32L11 11H4L10 0Z','#ffde63',2):'')
  return `<svg viewBox="-36 -36 72 72" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${art}</svg>`
 }
+// Home-screen weather button showing current weather; opens the weather report.
 function phoneWeather(){
  const kind=weather()
  return `<button class="phoneWeather" data-act="weather" aria-label="Weather: ${kind}. View five-day outlook">${weatherIcon(kind)}${kind} ›</button>`
 }
+// Phone screen with today's weather tip and a five-day outlook from state.weatherPlan.
 function showWeather(){
  const kind=weather()
  const tip={

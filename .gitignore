@@ -10,8 +10,11 @@ node_modules/
 .env.*
 *.log
 
-# Local practice pages and automated checks
+# Local-only material: pricing workbooks, tests and developer notes never ship
+/workbooks/
+*.[xX][lL][sS][xX]
 /tests/
 *-test.html
 test_*.py
 /DEVELOPMENT.local.md
+/future-updates/

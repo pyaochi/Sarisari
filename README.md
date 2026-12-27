@@ -31,7 +31,7 @@ More ideas to come as the neighborhood grows!
 
 ## Community high scores
 
-Open **High Scores** from the menu to see your personal best and the community top 10. Players rank by level, then by total cash (cash on hand plus Acash). Practice sessions do not count.
+Open **High Scores** from the menu to see your personal best and the community top 10. Players rank by level, then by total cash (Cash Box plus Acash). Practice sessions do not count.
 
 To enter, select **High Scores → Share best score on GitHub**. Sign in, review the public issue, and submit it with the generated title and body. Your GitHub account, store name, level, and cash will be public. The game never uploads your full save. Use a store name you are comfortable sharing.
 

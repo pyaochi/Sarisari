@@ -1,3 +1,11 @@
+// Night encounter scheduling and resolution: apparition omens/haunts and the
+// robber/holdaper threats. Loaded after clock-market.js and before visitors.js,
+// layout.js and render.js; depends on defense.js (weaponControls), night.js art,
+// customerVoice, shop/zoom UI and hauntWindow/night helpers. Entry points:
+// syncHaunts (render/clock), tickThreat and payHoldaper (clock/render/drag),
+// finishHaunt and finishThreat. Save fields: state.nightPlan, state.haunt,
+// state.hauntDoneDay, state.lastWeakness, state.threat, state.cashStolen,
+// state.itemsStolen, state.weaponStock.
 const hauntKinds=Object.keys(omenBuilders)
 // The visitor persists until defeated or 4 AM. The customer's escape plays once.
 let hauntOmen=false,fleeingCustomer=false
@@ -15,6 +23,7 @@ const defense=weaponControls(shop,{
   localStorage.setItem(saveKey,JSON.stringify(state))
  }
 })
+// Shows/hides the omen sky and plays or stops the omen drone as the apparition approaches.
 function setOmen(on){
  if(hauntOmen===on)return
  hauntOmen=on
@@ -24,6 +33,7 @@ function setOmen(on){
  if(on)customerVoice.omen()
  else customerVoice.omenStop()
 }
+// Clears defense effects, voices, panic runs and omen visuals when an encounter ends.
 function resetHauntScene(){
  if(state.haunt||state.threat){
   defense.clear()
@@ -35,6 +45,7 @@ function resetHauntScene(){
 }
 // Treat the hours after midnight as part of the preceding evening.
 const nightStart=18*60,nightEnd=minutesPerDay+hauntWindow[1]
+// Randomly plans a quiet night, an apparition or a robber/holdaper for the given night.
 function planNight(night,now){
  // Out of 30 equally likely slots: 9 quiet and 7 for each encounter type.
  const roll=Math.floor(pick(30)/7)
@@ -48,8 +59,9 @@ function planNight(night,now){
  const last=nightEnd-(kind==='holdaper'?demandSeconds+escapeSeconds:escapeSeconds+1)
  return now>last?{night}:{night,kind,at:now+pick(last-now+1)}
 }
+// Main per-frame night scheduler: spawns omens/threats from state.nightPlan and ends stale haunts.
 function syncHaunts(){
- if(state.acashVisit)return
+ if(state.acashVisit||state.riderPayment)return
  const m=minutes(),[start,end]=hauntWindow
  if(state.threat)return
  if(state.haunt){
@@ -88,6 +100,8 @@ function syncHaunts(){
  delete plan.kind
  resetHauntScene()
  state.hauntDoneDay=state.day
+ fleeTables()
+ clearVisitors()
  // A frightened customer leaves before any items or money change hands.
  state.lastWeakness??={}
  fleeingCustomer=!!state.order.length
@@ -97,12 +111,15 @@ function syncHaunts(){
  expr=''
  customerVoice.scare()
 }
+// Ends the apparition encounter and schedules the next customer if the store is open.
 function finishHaunt(){
  resetHauntScene()
  delete state.haunt
   if(state.open)state.arrivalWait=customerDelay()
 }
+// Starts a robber or holdaper threat from the plan after clearing visitors and the dock.
 function startThreat(plan,now){
+ clearVisitors()
  const {kind}=plan
  let threat
  if(kind==='robber'){
@@ -118,7 +135,7 @@ function startThreat(plan,now){
   const demand=amounts.length?amounts[pick(amounts.length)]:Math.floor(state.cash/2)
   const remaining=demandSeconds+(state.order.length?escapeSeconds:0)
   if(!demand||now+remaining>nightEnd)return
-  threat={kind,demand,remaining,paid:0}
+  threat={kind,demand,remaining,paid:0,guardId:onDuty('tanod')?.id}
  }
  delete plan.kind
  hideDock()
@@ -132,11 +149,15 @@ function startThreat(plan,now){
  delete state.arrivalWait
  expr=''
 }
+// Counts down the active threat timer, saves state and resolves timeout theft.
 function tickThreat(elapsed){
  const t=state.threat
+ if(t.patrol)return tickPatrol(elapsed)
  if(t.kind==='robber'&&(zoom.open||drag||shop.querySelector('#customerScene.walking'))&&
     (minutes()<hauntWindow[1]||minutes()>=nightStart))return
  t.remaining-=elapsed
+ if(t.kind==='holdaper'&&t.guardId!=null&&t.remaining<=demandSeconds-applicants[t.guardId].speed)
+  return dispatchTanod(t,'holdaper',t.guardId)
  if(t.remaining<=0||minutes()>=hauntWindow[1]&&minutes()<nightStart){
   // Running out the clock only costs what he still lacks, never double.
   return finishThreat(t.kind==='holdaper'?Math.max(t.demand-(t.paid||0),0):0)
@@ -146,9 +167,10 @@ function tickThreat(elapsed){
 }
 // Every bill dragged from the cabinet pays down the demand right away. Overpay is
 // kept; once the full demand is covered he leaves. Tapping a bill works too.
+// Applies cash dragged to the holdaper toward his demand; finishes when fully paid.
 function payHoldaper(value){
  const threat=state.threat
- if(threat?.kind!=='holdaper'||threat.remaining>demandSeconds)return
+ if(threat?.kind!=='holdaper'||threat.guardId!=null||threat.patrol||threat.remaining>demandSeconds)return
  if(!(value>0))return
  if(value>state.cash)return message('Not enough cash in the cabinet.')
  state.cash=rounded(state.cash-value)
@@ -160,8 +182,12 @@ function payHoldaper(value){
 }
 // loss is what still has to be snatched (timeout or robber item); takenTotal is the
 // full amount already handed over bill by bill.
+// Resolves a threat: computes cash/items taken, clears UI and shows the theft result.
 function finishThreat(loss,takenTotal){
  const threat=state.threat,{kind}=threat
+ if(threat.patrol)return
+ const guard=onDuty('tanod')
+ if(kind==='robber'&&loss&&guard)return dispatchTanod(threat,kind,guard.id)
  let taken=takenTotal??loss
  if(kind==='holdaper'){
   if(takenTotal==null){
@@ -178,7 +204,7 @@ function finishThreat(loss,takenTotal){
    state.stock[item]--
    state.displayed[item]--
   }
-  if(threat.loot.some(i=>sweetItems.includes(i)))state.plastic--
+  state.plastic=Math.max(0,state.plastic-pouches(threat.loot))
   state.itemsStolen=(state.itemsStolen||0)+threat.loot.length
  }
  const stolen=!!(loss||taken>0)

@@ -1,0 +1,36 @@
+/* The incident clock changes scenes. Motion is decorative, so reduced
+   motion and restoring a save show the same participants and result. */
+.patrol .maskedVisitor{animation:none}
+#street:has(.patrol[data-incident="fight"]) #queue{display:none}
+.patrol .rumbleCloud{opacity:1;animation:rumble 2.25s linear infinite}
+.returnedLoot{transform:translate(57px,134px)}
+@media(prefers-reduced-motion:no-preference){
+ .patrolArrival{animation:respond 1.2s ease-out both;--stride:.4s;--steps:3}
+ .patrolEscort{--stride:.64s;--steps:infinite}
+ .patrol .footsteps{animation:step calc(var(--stride) / 2) ease-in-out infinite}
+ .patrolArrival .footsteps{animation-iteration-count:6}
+ .patrol .swing{animation-duration:var(--stride);animation-iteration-count:var(--steps)}
+ .escortedSuspect :is(.footsteps,.swing){animation-delay:-.14s}
+ .patrolEscort :is(.escortedShopper,.policeOfficer) :is(.footsteps,.swing){animation-delay:-.23s}
+ .patrolEscort{animation:escortOut 2.9s linear both}
+ .patrol .guardFace{animation:guardNod .48s ease-out}
+ .policeCall{animation:radioCall .55s ease-in-out infinite alternate}
+ .policeArrival{animation:backupArrives 1.35s ease-out both}
+ .caughtLoot{animation:snatchGoods .65s ease-out both}
+ .returnedLoot{animation:recoverGoods 2.4s ease-in-out both}
+}
+@media(prefers-reduced-motion:reduce){
+ .patrol .rumbleCloud,.patrol .footsteps,.patrol .swing,.patrol .watchful{animation:none}
+}
+@keyframes respond{from{transform:translateX(1050px)}to{transform:none}}
+@keyframes escortOut{to{transform:translateX(var(--exit))}}
+@keyframes guardNod{40%{transform:translateY(-10px) rotate(-5deg)}}
+@keyframes radioCall{to{translate:0 -6px}}
+@keyframes backupArrives{from{transform:translateX(-850px)}to{transform:none}}
+@keyframes snatchGoods{from{transform:translate(63px,130px)}to{transform:none}}
+@keyframes recoverGoods{
+ 0%{transform:none}
+ 35%{transform:translate(143px,-40px) rotate(0deg)}
+ 55%{transform:translate(143px,-40px)}
+ 90%,100%{transform:translate(57px,134px)}
+}

@@ -1,7 +1,18 @@
+// Title/menu screen: animated village backdrop and storefront logo, play and
+// continue buttons, store naming dialog, settings/credits/high score dialogs,
+// UI size preference, practice-mode scenario setup and the handoff into the shop.
+// Loaded last; uses globals from earlier scripts (state, fresh, startShop,
+// defs/gardenDefs, art helpers, highScores, customerVoice, reducedMotion,
+// practiceKind, action/openTool) only at runtime. Entry points: showTitle
+// (session.js, finishStudio), sizeVillage, openPreferences, finishStudio,
+// enterShop, villageScene, littleShop, storeLogo. localStorage keys: sari-ui-size
+// and the game save key.
 // A separate title scene keeps the morning arrival and any saved sale waiting for Play.
+// Builds the animated village backdrop SVG, limited to scenery that can reach the viewport.
 function villageScene(halfWidth){
  // The village extends far beyond the logo on wide screens. Only build the
  // houses, garden and moving flags that can reach the viewport.
+ // Returns how many repeated scenery items fit before halfWidth for a spacing.
  const visible=(count,left,spacing)=>Math.max(0,Math.min(count,Math.ceil((halfWidth-left)/spacing)))
  const cloud=p('M-104 10Q-111 -18 -71 -16C-68 -45 -39 -50 -23 -35C-1 -90 65 -64 61 -21Q99 -34 111 5Q116 18 91 18H-88Q-104 18 -104 10Z','#fffde9',0)
  const sky=grad('morning','#81d5e3','#bcefe5','#fff2bf',true)+
@@ -46,6 +57,7 @@ function villageScene(halfWidth){
   e(-184,j*31%60,36,9,'#ffe5ae',0))),s?'scale(-1 1)':''))
  return sky+lane+street+flags+gardenPath+foreground
 }
+// Draws the title-screen storefront illustration with awning, mascot cat and garden.
 function littleShop(){
  const wood=board(-296,301,592,329,'url(#cabinet)')+
   r(-271,327,542,215,'#a26848',5,5)+board(-274,419,548,12,'#784535')+
@@ -83,7 +95,9 @@ function littleShop(){
   s?'scale(-1 1)':''))
  return e(0,635,364,29,'#93582742',0)+wood+mascot+awning+garden
 }
+// Draws the layered Sari-Sari STORE title logo with ribbons and sparkles.
 function storeLogo(){
+ // Draws one styled script word of the Sari-Sari logo text.
  const word=(y,fill,stroke,weight)=>txt(0,y,'Sari-Sari',128,'script',fill,stroke,weight)
  const ribbon=many(2,s=>g(0,0,p('M117 187L202 196L178 221L194 247L121 234Z','#438774',4)+p('M116 231L148 223L130 244Z','#295e55',3),s?'scale(-1 1)':''))
  return `<g class="titleLogo">`+word(150,'#915234','#6c4236',29)+word(142,'#fff1bc','#6c4236',27)+
@@ -102,7 +116,27 @@ const shopName=document.querySelector('#shopName')
 const namingDialog=document.querySelector('#shopNaming')
 const shopIntro=document.querySelector('#shopIntro')
 shopIntro.onclose=resetClockTimer
+// Borrow Lola's opening stationery and restore it for a future new game.
+// Wait for handover so refunded sales never earn the final letter.
+function showFinalLetter(){
+ if(nextLevelGoal()!==finalGoal||levelSales()<finalGoal.sales||totalCash()<finalGoal.cash||
+    state.pendingSale||state.feedback||state.acashVisit?.stage==='payout'||state.handover||
+    state.payment||state.riderPayment||state.threat||state.haunt||state.walkout||gameView.inert||shopIntro.open)return
+ const story=shopIntro.querySelector('#introStory'),button=shopIntro.querySelector('button')
+ const original=story.innerHTML
+ story.replaceChildren(document.querySelector('#finalLetter').content.cloneNode(true))
+ button.textContent='Keep playing'
+ shopIntro.addEventListener('close',()=>{
+  story.innerHTML=original
+  button.textContent='Close'
+ },{once:true})
+ shopIntro.showModal()
+ shopIntro.scrollTop=0
+ state.readFinalLetter=true
+ pauseClock()
+}
 shopName.oninput=()=>shopName.setCustomValidity('')
+// Rebuilds the village SVG when the intro aspect ratio changes its visible half-width.
 function sizeVillage(){
  const scenery=document.querySelector('#scenery')
  if(!scenery)return
@@ -113,6 +147,7 @@ function sizeVillage(){
  scenery.innerHTML=villageScene(halfWidth)
 }
 const villageSize=new ResizeObserver(sizeVillage)
+// Shows the title screen: restores play/continue visibility, remembers best score and redraws village.
 function showTitle(){
  const saved=localStorage.getItem(saveKey)!==null
  playButton.disabled=saved
@@ -128,6 +163,7 @@ function showTitle(){
 }
 const studio=document.querySelector('#studio')
 let stopStudioChirp
+// Removes the intro studio splash, reveals the title and opens High Scores if requested by hash.
 function finishStudio(){
  if(!studio.isConnected)return
  stopStudioChirp?.()
@@ -138,6 +174,7 @@ function finishStudio(){
 setTimeout(finishStudio,reducedMotion.matches?1400:3400)
 const preferences=document.querySelector('#preferences')
 const uiSize=preferences.querySelector('#uiSize')
+// Applies the chosen UI scale percent to CSS and updates its output label.
 function applySize(){
  const percent=uiSize.valueAsNumber
  document.documentElement.style.setProperty('--uiSize',percent/100)
@@ -154,6 +191,7 @@ document.querySelector('#resetSizes').onclick=()=>{
  uiSize.value=100
  uiSize.oninput()
 }
+// Opens the menu dialog showing the section for the given title (Settings, Credits or High Scores).
 function openPreferences(title){
  document.querySelector('#menuTitle').textContent=title
  document.querySelector('#soundControls').hidden=title!=='Settings'
@@ -195,6 +233,7 @@ namingDialog.querySelector('form').onsubmit=event=>{
  shopIntro.scrollTop=0
 }
 continueButton.onclick=enterShop
+// Leaves the title screen, stops the resize observer and starts the shop with the current state.
 function enterShop(){
  document.title=state.storeName?`${state.storeName} Sari-Sari Store`:'Sari-Sari Store'
  villageSize.disconnect()
@@ -281,8 +320,9 @@ if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','
    state.payment=50
    }else if(practiceKind==='mesh'){
     state.level=milestones.length+1
+    state.hasFridge=true
     state.meshUpgrades=shelfCosts.length
-   const extras=goods.flatMap((_,i)=>i>=17&&i!==iceId&&canOrder(i)?[i]:[])
+    const extras=goods.flatMap((_,i)=>i>=17&&!isCold(i)&&canOrder(i)?[i]:[])
    state.extra=extras
    for(const i of state.extra){
     const hook=isSnack(i)?state.layout.slice(0,hookCount).indexOf(null):-1
@@ -305,5 +345,10 @@ if(weatherPractice.has(practiceKind)||upgradePractice||[...hauntKinds,'robber','
  enterShop()
  if(practiceKind==='tanod')action('sell')
  if(practiceKind==='upgrades')openTool('upgrades')
+ if(practiceKind==='upgrades'&&new URLSearchParams(location.search).has('fridge')){
+  const scenario=document.createElement('script')
+  scenario.src='tests/refrigerator/scenario.js'
+  document.body.append(scenario)
+ }
 }
 stopStudioChirp=customerVoice.studioChirp(studio)

@@ -8,14 +8,18 @@ const categories=[
  {name:'Ice & Ice Candy',ids:[iceId,16]}
 ]
 const milestones=[]
+// The final letter uses the same targets without adding a playable level.
+const levelTargets=level=>({sales:100*(level+1),cash:1000*(level-1)-250*Math.max(0,level-9)})
+// Register the next unlock and its daily sales and total cash goals.
 function addMilestone(name,ids){
  const level=milestones.length+2
- const goal={name,ids,level,sales:100*(level+1),cash:1000*(level-1)}
+ const goal={name,ids,level,...levelTargets(level)}
  milestones.push(goal)
  return goal
 }
 // The first four snacks are available at Level 1. Level 2 expands the same category.
 const moreSnacks=addMilestone('More Junk Foods',[])
+// Append each product batch before assigning its IDs to a milestone.
 function addLevels(levels){
  for(const [name,products] of levels){
   const ids=products.map(([label,price,color,shape])=>goods.push([label,price,color,'catalog',shape])-1)
@@ -100,19 +104,38 @@ addLevels([
   ['Ube Hopia',65,'#9562b0','gift'],['Peanut Brittle',70,'#b95744','gift']]]
 ])
 moreSnacks.ids=categories[0].ids.slice(4)
-categories.push({name:'Packaging Supplies',ids:[goods.length,goods.length+1]},
- {name:'Defense Supplies',ids:weaponIds.map((_,i)=>goods.length+2+i)},...milestones.slice(1))
+categories.push(...milestones.slice(1))
+// Append to the catalog, without renumbering existing products or milestones.
+function addAdultCategory(name,products){
+ const ids=products.map(([label,price,color,shape])=>goods.push([label,price,color,'catalog',shape])-1)
+ categories.push({...milestones[13],name,ids})
+ return ids
+}
+const liquorIds=addAdultCategory('Alcoholic Drinks',[
+ ['Isla Lager',85,'#926128','drink'],['Bituin Beer',98,'#496136','drink'],['Gabi Rum',165,'#843819','drink']])
+const tobaccoIds=addAdultCategory('Cigarettes',[
+ ['Sierra Red',145,'#9e453a','smokes'],['Harbor Blue',160,'#365071','smokes'],['Luntian',175,'#416455','smokes']])
+const drinkIds=[...categories.find(c=>c.name==='Beverages').ids,...liquorIds]
+categories.splice(6,0,{name:'Packaging Supplies',ids:[goods.length,goods.length+1]},
+ {name:'Defense Supplies',ids:weaponIds.map((_,i)=>goods.length+2+i)})
 const requiredLevel=new Map(categories.flatMap(c=>c.ids.map(i=>[i,c.level||1])))
 for(const id of moreSnacks.ids)requiredLevel.set(id,moreSnacks.level)
-const canOrder=i=>requiredLevel.get(i)<=state.level
-// Ice has a separate freezer. Only snack products can use the starting hooks.
-const shelfProducts=goods.length-1
-const usableHooks=Math.min(hookCount,goods.filter((_,i)=>isSnack(i)).length)
-const extraSpaces=shelfProducts-(shelfPlaces.length-hookCount+usableHooks)
-const shelfCosts=Array.from({length:Math.ceil(extraSpaces/slotsPerExpansion)},(_,i)=>i===0?300:i*750)
+const fridgeLevel=6,fridgeCost=3500
+const frozenCategory=categories.find(c=>c.name==='Frozen Products')
+const coldIds=[...categories.find(c=>c.name==='Ice & Ice Candy').ids,...frozenCategory.ids]
+// Identify products that require cold storage.
+const isCold=i=>coldIds.includes(i)
+// Check unlocks and refrigerator ownership before accepting wholesale orders.
+const canOrder=i=>requiredLevel.get(i)<=state.level&&(!frozenCategory.ids.includes(i)||state.hasFridge)
+const shelfProducts=goods.length-coldIds.length
+// The fully upgraded room fits the whole catalog even with the front racks empty.
+const extraSpaces=shelfProducts-drinkIds.length
+const shelfCosts=Array.from({length:Math.ceil(extraSpaces/slotsPerExpansion)},(_,i)=>300+i*150)
 // The level remembers the best day, but separate days never add up to a daily goal.
 const levelSales=()=>Math.max(state.salesCredit,state.revenue)
+// Format both requirements for a locked category.
 const goalText=goal=>`${pesos(goal.sales)} in one day + ${pesos(goal.cash)} cash`
+// Apply earned levels only after refundable transactions have settled.
 function updateLevel(){
  state.level??=1
  // A pending notification in an older save may refer to a category that moved up.
@@ -124,35 +147,45 @@ function updateLevel(){
   if(sales<goal.sales||totalCash()<goal.cash)break
   if(state.level<goal.level){
    state.level=goal.level
-   if(goal.level===acashLevel)state.hasAcash=true
+   if(goal.level===acashLevel){
+    state.hasAcash=true
+    state.acashAvailable=false
+   }
    state.newCategory=goal.name
   }
  }
 }
-const nextLevelGoal=()=>milestones[state.level-1]
+// Keep the completion goal separate from unlocks and leaderboard levels.
+const finalGoal={name:'A letter from Lola',...levelTargets(22)}
+const nextLevelGoal=()=>state.level===21&&!state.readFinalLetter?finalGoal:milestones[state.level-1]
+// The lower of the two goal percentages determines progress.
 function levelPercent(){
  const goal=nextLevelGoal()
  if(!goal)return 100
  // Both targets are required. Keep 100% for the fully unlocked store.
  return Math.max(0,Math.min(99,Math.floor(100*levelSales()/goal.sales),Math.floor(100*totalCash()/goal.cash)))
 }
+// Show today's sales alongside the credited progress toward the next unlock.
 function levelCard(){
  const goal=nextLevelGoal()
  const metric=(label,value,current,target)=>`<div>${label}<strong>${value}</strong><progress aria-label="${label}" value="${Math.min(current,target)}" max="${target}"></progress></div>`
  const credited=goal&&levelSales()>=goal.sales?goal.sales:state.revenue
  const salesPercent=goal?Math.floor(cents(credited)*10000/cents(goal.sales))/100:0
  const salesGoal=goal?metric(`Sales goal · ${pesos(goal.sales)}`,`${salesPercent}%`,credited,goal.sales):''
-  return `<div class="levelCard"><b>Level ${state.level} / ${milestones.length+1}</b> ${goal?'Next: '+goal.name:'All categories unlocked!'}
-  ${goal?.level===acashLevel?'<div>Level 9: Acash installs automatically for free.</div>':''}
+   return `<div class="levelCard"><b>Level ${state.level} / ${milestones.length+1}</b> ${goal===finalGoal?'Final goal: '+goal.name:goal?'Next: '+goal.name:'All categories unlocked!'}
+  ${goal?.level===acashLevel?'<div>Level 9: Acash installs automatically for free. Close the mesh fully and flip the sign to accept payments.</div>':''}
   <div>Total sales today<strong>${pesos(state.revenue)}</strong></div>
   ${salesGoal}${goal?metric('Total cash',`${pesos(totalCash())} / ${pesos(goal.cash)}`,totalCash(),goal.cash):''}</div>`
 }
+// Build the expandable category list with the caller's product rows.
 function categoryMenu(rows,expanded){
  return categories.map(({name,ids,level=1,sales,cash},index)=>{
-  const locked=level>state.level
+  const needsFridge=ids===frozenCategory.ids&&!state.hasFridge
+  const locked=level>state.level||needsFridge
   const first=ids[0]
   const art=first===goods.length?bagIcon():first===goods.length+2?weapons.cross():displayArt(first)
-  const info=locked?`Level ${level} · ${goalText({sales,cash})}`:''
+  const info=(level>state.level?`Level ${level} · ${goalText({sales,cash})}`:'')+
+   (needsFridge?`${level>state.level?' · ':''}Requires the Level ${fridgeLevel} refrigerator upgrade`:'')
   const heading=`<svg aria-hidden="true" viewBox="-90 -95 180 180" stroke="${ink}" stroke-width="3" stroke-linejoin="round">${art}</svg>
    <span>${name}<small>${info}</small></span>`
   if(locked)return `<div class="category locked" data-category="${index}">${heading}</div>`
@@ -164,11 +197,14 @@ function categoryMenu(rows,expanded){
    <summary>${heading}</summary>${ids.filter(canOrder).map(i=>rows[i]).join('')}${preview}</details>`
  }).join('')
 }
+// Select the SVG package shape and color from the extended product catalog.
 function catalogArt(i){
  const [name,,color,,shape]=goods[i]
  const tag=(y,w=92)=>r(-w/2,y-15,w,30,paper,7,2)+txt(0,y+6,name,Math.min(21,(w-6)*1.85/name.length),'pack')
  const shine=p('M-37 -42V-23','none',5,'#ffffff99')
- switch(shape){
+  switch(shape){
+  case 'smokes':return r(-40,-56,80,112,'#ebe1c6',5)+r(-40,-56,80,35,color,4)+
+   p('M-40 -23H40','none',3)+tag(-2,78)+r(-35,18,70,31,ink,2)+txt(0,39,'18+',18,'pack',paper)
   case 'spread':return r(-42,-39,84,94,'url(#glass)',16)+r(-38,-31,76,81,color,13,1)+
    r(-41,-54,82,21,'#f8c15d',6)+many(9,j=>p(`M${j*8-32} -49v10`,'none',2,'#a66c37'))+
    tag(10,80)+p('M-30 -19V-9M-30 32V39','none',5,'#fff9')

@@ -1,7 +1,79 @@
+// Pointer drag-and-drop for products, bags, parcels, payments and cash notes.
+// Defines drag/bundle/cashDrag guards read by calculator.js, staff.js and visitors.js;
+// registers global pointer/click/keyboard listeners at load. Calls action(), moveRiderCash(),
+// placePayout(), restoreStock(), payHoldaper() and other shop handlers.
 let drag=null,blockClick=false
+// A selection belongs to one order. Stock and packaging change only on a valid sale.
+let bundle=null
+// SVG markup for the "n×" badge shown while picking or dragging multiple units.
+function quantityBadge(n,x,y){
+ return `<g class="quantityBadge" pointer-events="none">${g(x,y,
+  r(-33,-22,66,44,'#a33124',18,3)+txt(0,10,n+'×',29,'pack','white'))}</g>`
+}
+// Removes the multi-unit selection ghost, tray highlights and quantity badges.
+function clearBundle(){
+ bundle?.ghost?.remove()
+ if(bundle?.ghost)shop.querySelector('#tray')?.classList.remove('ready','over')
+ bundle=null
+ shop.querySelectorAll('[data-id] .quantityBadge').forEach(b=>b.remove())
+}
+// Moves the selection ghost with the pointer and toggles tray ready/over highlights.
+function moveBundle(event){
+ if(!bundle?.ghost||drag?.ghost)return
+ const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(shop.getScreenCTM().inverse())
+ const offset=event.clientX>innerWidth-90?-65:65
+ bundle.ghost.setAttribute('transform',`translate(${point.x+offset} ${point.y-35}) rotate(-6) scale(.8)`)
+ const tray=shop.querySelector('#tray')
+ tray.classList.toggle('ready',!roomOpen)
+ tray.classList.toggle('over',!roomOpen&&overTray(event))
+}
+// Starts/increments a multi-unit selection for product i on click (mouse) or tap (touch, qty>1).
+// Returns true when the click was consumed by selection rather than a normal add.
+function selectUnits(el,event){
+ const i=Number(el.dataset.id.slice(3))
+ const mouse=event.pointerType==='mouse'
+ if(!state.open||storageOpen||state.delivery||state.riderPayment||state.threat||state.haunt||state.walkout||state.acashVisit||
+    state.payment||state.cashOffer||state.qrOffer||state.feedback||state.handover||state.billVisit||!state.order.length||remainingUnits(i)<1)return false
+ if(!mouse&&!state.order.some(([id,qty])=>id===i&&qty>1))return false
+ const n=bundle?.order===state.order&&bundle.i===i?bundle.n+1:1
+ if(n>remainingUnits(i))return true
+ const items=state.tray.concat(Array(n).fill(i))
+ if(packingCount(items)>6||pouches(items)>state.plastic){
+  message(packingCount(items)>6?'Table full. Tap an item to remove it.':'Out of tingi plastic. Restock with the phone.')
+  return true
+ }
+ clearBundle()
+ bundle={i,n,order:state.order,source:el}
+ if(mouse){
+  const ghost=bundle.ghost=document.createElementNS(shop.namespaceURI,'g')
+  ghost.id='cursorProduct'
+  ghost.setAttribute('aria-hidden','true')
+  ghost.innerHTML=icon(i)+quantityBadge(n,35,-55)
+  shop.append(ghost)
+  moveBundle(event)
+  playProductSound(i)
+  return true
+ }
+ const box=el.getBBox()
+ el.insertAdjacentHTML('beforeend',quantityBadge(n,box.x+box.width-24,box.y+25))
+ return true
+}
+document.addEventListener('pointermove',moveBundle)
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&bundle){event.stopImmediatePropagation();clearBundle()}
+},true)
+shop.addEventListener('contextmenu',event=>{
+ if(bundle){event.preventDefault();clearBundle()}
+})
+// Drops a multi-unit selection onto the tray, running action(id,n) only if still valid.
+function placeBundle(id,selection){
+ clearBundle()
+ if(selection.order===state.order&&selection.n<=remainingUnits(selection.i))action(id,selection.n)
+}
 document.addEventListener('pointerdown',event=>{
  if(!event.isPrimary||event.button!==0)return
  blockClick=false
+ if(state.riderPayment||activePatrol())return
  const acashCash=acceptedAcashOrder()&&state.acashVisit.stage==='cash'
  if(state.acashVisit&&!acashCash||state.walkout||state.haunt||hauntOmen)return
  if(state.threat){
@@ -40,29 +112,42 @@ document.addEventListener('pointerdown',event=>{
  const source=event.target.closest(state.delivery?'[data-id="parcel"]':storageOpen?'[data-id^="stored"],[data-id^="buy"]':'[data-id^="buy"],[data-id="bags"]')
  if(!source)return
  const id=source.dataset.id
- drag={id,pointer:event.pointerId,x:event.clientX,y:event.clientY,parcel:id==='parcel'?source:null,stored:id.startsWith('stored')?Number(id.slice(6)):null}
+ if(bundle&&id!=='buy'+bundle.i)clearBundle()
+ drag={id,pointer:event.pointerId,x:event.clientX,y:event.clientY,parcel:id==='parcel'?source:null,stored:id.startsWith('stored')?Number(id.slice(6)):null,
+  packDrawer:id==='bags'?source.closest('.packDrawer'):null}
+ if(id.startsWith('buy')){
+  drag.order=state.order
+  if(bundle?.source===source)drag.selection=bundle
+  else if(bundle)clearBundle()
+ }
 })
+// Hit-tests delivery/storage drop targets (slots, supplies, fridge, buy buttons) under the pointer.
 function deliveryTarget(event){
  return document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-id^="slot"],[data-id="supplies"],[data-id="storeParcel"],[data-id="fridge"],[data-id^="buy"]')
 }
+// True when the pointer is over the tray (or the portrait table during positive feedback).
 function overTray(event){
  const fullTable=shop.classList.contains('portrait')&&!(state.feedback<0)
  const box=shop.querySelector(fullTable?'#portraitTable > rect':'#tray').getBoundingClientRect()
  return event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom
 }
+// True when the pointer is over the money cabinet (or register calc when owned).
 function overCabinet(event){
  const id=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-id]')?.dataset.id
  return id==='cabinet'||(state.hasRegister&&id==='calc')
 }
+// True when the pointer is inside the given customer-facing drop box (default #customerDrop).
 function overCustomer(event,selector='#customerDrop'){
  const target=document.querySelector(selector)
  if(!target)return false
  const box=target.getBoundingClientRect()
  return event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom
 }
+// True when the pointer is over the robber's drop zone during a hold-up.
 function overHoldaper(event){
  return !!document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-id="dropHoldap"]')
 }
+// Picks the pickup/money sound effect matching what started being dragged.
 function playDragSound({id,stored,parcel,give,note}){
  if(id==='phone')return
  if(note!=null)return playMoneySound(note)
@@ -86,6 +171,12 @@ document.addEventListener('pointermove',event=>{
  if(!drag.ghost){
   if(Math.hypot(x-drag.x,y-drag.y)<6)return
   blockClick=true
+  if(drag.selection)clearBundle()
+  if(roomOpen&&drag.id.startsWith('buy')){
+   const id=Number(drag.id.slice(3))
+   setRoom(false)
+   if(!inCooler(id)&&!state.threat)frontTargets(id)
+  }
   shop.setPointerCapture(event.pointerId)
   document.body.classList.add('dragging')
   if(drag.stored!=null&&!isSnack(drag.stored))shop.classList.add('lowerOnly')
@@ -93,16 +184,19 @@ document.addEventListener('pointermove',event=>{
   drag.ghost.id='carry'
   drag.ghost.innerHTML=drag.id==='phone'?phone():drag.id==='customerCash'?tenderArt(state.cashOffer):drag.note!=null?tenderArt(drag.note):drag.stored!=null?displayArt(drag.stored):drag.parcel?g(0,93,drag.parcel.innerHTML):drag.give?[...drag.give.children].filter(node=>node.localName!=='title').map(node=>node.outerHTML).join('')
    :drag.id.startsWith('repay')?changePiece(Number(drag.id.slice(5))):drag.id==='bags'?bagIcon():icon(Number(drag.id.slice(3)))
+  if(drag.selection)drag.ghost.innerHTML+=quantityBadge(drag.selection.n,35,-55)
   shop.append(drag.ghost)
+  drag.packDrawer?.classList.add('open')
   playDragSound(drag)
   if(!drag.parcel&&!storageOpen&&drag.id!=='customerCash'&&drag.id!=='phone'&&drag.note==null)shop.querySelector('#tray').classList.add('ready')
-  if(drag.id.startsWith('buy')&&drag.id!=='buy'+iceId)shop.querySelector('#stockDrawer').classList.add('ready')
+  if(drag.id.startsWith('buy')&&!inCooler(Number(drag.id.slice(3))))shop.querySelector('#stockDrawer').classList.add('ready')
  }
  // A touch device can report several moves between frames. Keep the latest
  // position for drawing; finishDrag still checks the actual release point.
  drag.move=event
  if(drag.frame==null)drag.frame=requestAnimationFrame(drawDrag)
 })
+// Per-frame drag drawing: positions the ghost and updates drop-target highlight classes.
 function drawDrag(){
  drag.frame=null
  const event=drag.move
@@ -117,7 +211,10 @@ function drawDrag(){
   shop.querySelector('[data-id="cabinet"]').classList.toggle('over',overCabinet(event))
  }else if(drag.parcel||drag.stored!=null){
   // Pointer capture sends moves to the shop even when the parcel crosses a tab.
-  const edge=document.elementFromPoint(x,y)?.closest('.meshSide')
+  const under=document.elementFromPoint(x,y)
+  if(under?.closest('[data-id="roomOpen"]'))setRoom(true)
+  else if(under?.closest('[data-id="roomBack"]'))setRoom(false)
+  const edge=under?.closest('.meshSide')
   const side=edge?.dataset.side||pinnedMesh
   if(shop.querySelector('.meshSide.expanded')?.dataset.side!==(side||undefined))showMesh(side)
   const target=deliveryTarget(event)?.querySelector('.stockTarget')
@@ -131,18 +228,21 @@ function drawDrag(){
   document.querySelector('#customerDrop')?.classList.toggle('over',overCustomer(event))
  }else{
   tray.classList.toggle('over',!storageOpen&&overTray(event))
-  if(drag.id.startsWith('buy')&&drag.id!=='buy'+iceId)shop.querySelector(storageOpen?'#openStock':'#stockDrawer').classList.toggle('over',!!document.elementFromPoint(x,y)?.closest('#stockDrawer,#openStock'))
+  if(drag.id.startsWith('buy')&&!inCooler(Number(drag.id.slice(3))))shop.querySelector(storageOpen?'#openStock':'#stockDrawer').classList.toggle('over',!!document.elementFromPoint(x,y)?.closest('#stockDrawer,#openStock'))
  }
  drag.ghost.setAttribute('transform',`translate(${point.x} ${point.y-15}) rotate(-7) scale(.8)`)
 }
+// Ends an item drag (pointerup/cancel/lost capture), cleans highlights and dispatches the drop.
 function finishDrag(event){
  if(event.type==='lostpointercapture'&&event.target!==shop)return
  if(!drag||event.pointerId!==drag.pointer)return
  const current=drag
  drag=null
  if(!current.ghost)return
+ if(!roomOpen&&roomPush)roomPush.finish()
  if(current.frame!=null)cancelAnimationFrame(current.frame)
  current.ghost.remove()
+ current.packDrawer?.classList.remove('open')
  document.body.classList.remove('dragging')
  shop.classList.remove('lowerOnly')
  document.querySelector('#tray').classList.remove('ready','over')
@@ -150,6 +250,12 @@ function finishDrag(event){
  shop.querySelector('#stockDrawer').classList.remove('ready','over')
  shop.querySelector('#openStock')?.classList.remove('over')
  document.querySelector('[data-id="dropHoldap"]')?.classList.remove('over')
+ if(movingStock!=null){
+  const target=deliveryTarget(event)?.dataset.id||''
+  const id=movingStock
+  frontTargets(null)
+  if(event.type==='pointerup'&&/^slot\d+$/.test(target))return moveToFront(id,Number(target.slice(4)))
+ }
  if(current.note!=null){
   if(event.type==='pointerup'&&overHoldaper(event))payHoldaper(current.note)
   return
@@ -183,6 +289,8 @@ function finishDrag(event){
  }
  if(event.type==='pointerup'&&overTray(event)){
   origin=`${event.clientX-innerWidth/2}px ${event.clientY-innerHeight/2}px`
+  if(current.order&&current.order!==state.order)return
+  if(current.selection)return placeBundle(current.id,current.selection)
   action(current.id==='bags'?'dropBag':current.id)
  }
 }
@@ -202,9 +310,12 @@ shop.addEventListener('touchend',event=>{
  action(control.dataset.id)
 },{passive:false})
 shop.addEventListener('click',event=>{
+ if(bundle&&!roomOpen&&overTray(event))return placeBundle('buy'+bundle.i,bundle)
  const el=event.target.closest('[data-id]')
  if(!el)return
  if(el.dataset.id.startsWith('repay'))return
+ if(el.dataset.id.startsWith('buy')&&selectUnits(el,event))return
+ if(bundle)clearBundle()
  origin=`${event.clientX-innerWidth/2}px ${event.clientY-innerHeight/2}px`
  action(el.dataset.id)
 })
@@ -223,10 +334,13 @@ shop.addEventListener('keydown',event=>{
   action(id.startsWith('give')?'handover':id)
  }
 })
+// Active cash-note drag state ({source,target,id,x,y,ghost}); shared with calculator.js hover logic.
 let cashDrag=null
+// Clones a money button into a floating body-level ghost that follows the pointer.
 function floatingMoney(source){
  const piece=source.cloneNode(true)
  piece.querySelector('sup')?.remove()
+ if(piece.classList.contains('bill'))piece.innerHTML=paperMoney(Number(source.dataset.value))
  piece.removeAttribute('style')
  piece.removeAttribute('title')
  piece.classList.add('movingCash')
@@ -235,16 +349,18 @@ function floatingMoney(source){
  document.body.append(piece)
  return piece
 }
+// Centers a floating cash ghost on (x,y), flipping above/below and clamping to the viewport.
 function positionMoney(piece,x,y,offset){
  const margin=piece.classList.contains('bill')?65:34
  const left=Math.max(margin,Math.min(innerWidth-margin,x))
  const top=y-offset<34?y+offset:y-offset
  piece.style.transform=`translate3d(${left}px,${top}px,0) translate(-50%,-50%) rotate(-6deg)`
 }
+// Applies a cash drop: adds/removes notes in coins[] (update dock) or routes to rider/payout.
 function moveMoney(source){
  const value=Number(source.dataset.value)
  const returning=source.closest('.changeTray')
- if(payoutPanel.contains(source))return placePayout(value,returning)
+ if(payoutPanel.contains(source))return state.riderPayment?moveRiderCash(value,returning):placePayout(value,returning)
  const hint=dock.querySelector('.cashHint')
  if(returning){
   const index=coins.indexOf(value)
@@ -261,6 +377,7 @@ function moveMoney(source){
  hint.textContent='Drag money back to return it.'
  dock.querySelector('.changeTray').innerHTML=changeTray()
 }
+// Begins a cash-note drag from a .money button in the dock or payout panel.
 function startCashDrag(event){
  const source=event.target.closest('.money')
  if(!source||source.disabled||cashDrag||!event.isPrimary||event.button!==0)return
@@ -268,10 +385,12 @@ function startCashDrag(event){
  source.setPointerCapture(event.pointerId)
  cashDrag={source,target,id:event.pointerId,x:event.clientX,y:event.clientY}
 }
+// True when the pointer is within the current cash drag's drop box.
 function inCashTarget(event){
  const box=cashDrag.target.getBoundingClientRect()
  return event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom
 }
+// Handles cash pointer movement: spawns the ghost after a 5px threshold and highlights the target.
 function moveCashDrag(event){
  if(!cashDrag||cashDrag.id!==event.pointerId)return
  const {clientX:x,clientY:y}=event
@@ -286,6 +405,7 @@ function moveCashDrag(event){
  cashDrag.target.classList.toggle('cashOver',inCashTarget(event))
  positionMoney(cashDrag.ghost,x,y,event.pointerType==='mouse'?24:58)
 }
+// Ends a cash drag, calls moveMoney() if dropped on the target, and collapses payout/hover UI.
 function finishCash(event){
  if(!cashDrag||cashDrag.id!==event.pointerId)return
  const {source,ghost,target}=cashDrag

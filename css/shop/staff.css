@@ -1,0 +1,39 @@
+.phone .appIcon[data-act=staff] svg{background:#ffda80}
+.phoneWallpaper .appGrid:has([data-act=staff]){grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3px}
+.phoneWallpaper .appGrid:has([data-act=staff]) .appIcon{font-size:clamp(14px,4cqw,18px)}
+.staffApp{color:#4c3125;line-height:1.3;font-size:16px;padding-bottom:12px}
+.staffApp small{display:block;font-size:14px;line-height:1.35;margin-top:4px}
+.staffApp h3{font-size:21px;color:#225f4e;margin:0}
+.staffApp>div,.staffApp>p{border-radius:16px;margin:0 0 12px;padding:13px}
+.staffApp .staffHeader{background:#235c4d;color:#fff6df}
+.staffApp .staffHeader small{color:#fff6df}
+.staffApp .staffRole{background:#fff7df;border:2px solid #d5ac77}
+.staffApp .staffBill,.staffApp>p{background:#ffe3a0;border:2px solid #ad6635}
+.staffChoice{display:grid;grid-template-columns:46px 1fr auto;gap:4px 6px;align-items:center;margin-top:10px;padding:9px 4px;border-top:1px solid #d8bc93}
+.staffChoice.hired{background:#d9efd9;border:1px solid #568268;border-radius:11px}
+.staffChoice svg{width:100%;background:#ffe1ac;border-radius:50%}
+.staffChoice>small{grid-column:1/-1;text-align:center;color:#245646;font-weight:bold}
+.staffApp .staffChoice button,.staffApp .row button{width:auto;min-height:39px;margin:0;padding:6px 10px;font-size:15px}
+.staffApp .staffBill .row{align-items:center;padding-block:8px}
+#street:has(#riderShoppers:not(:empty)) :is(#queue,#catScene),
+#street:has(#riderShoppers.returning:not(:empty)) #customerScene,
+#riderShoppers.stepping .asidePose,#riderShoppers:not(.stepping) .asideWalk{visibility:hidden}
+#riderShoppers.returning .asideWalk{transform:scaleX(-1)}
+#riderScene{--rider-stop:translate(623px,342px)}
+#riderScene.staffDelivery,#riderShoppers:not(:empty) + #riderScene{--rider-stop:translate(731px,373px) scale(.8)}
+#riderScene .riderArrival>g{transform:var(--rider-stop)}
+#street:has(#riderShoppers:not(:empty)) .delivery:not(#staffRider)>g:first-child{transform:translate(865px,449px) scale(.62)}
+@media(prefers-reduced-motion:no-preference){
+ .riderWalk{display:inline;animation:riderApproach var(--entry-time) linear both}
+ .riderArrival,.delivery.arriving{animation:riderReady .18s var(--entry-time) ease-out backwards}
+ @keyframes riderApproach{
+  from{transform:translate(352px,356px)}
+  99.99%{visibility:visible}
+  to{transform:var(--rider-stop);visibility:hidden}
+ }
+ @keyframes riderReady{
+  from{visibility:hidden;opacity:0;transform:translateY(5px)}
+  to{visibility:visible;opacity:1;transform:translateY(0)}
+ }
+}
+#staffBar .unavailable{filter:grayscale(1);opacity:.65}

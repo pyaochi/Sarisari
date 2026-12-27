@@ -1,21 +1,41 @@
+// Acash e-wallet phone app: cash in, cash out, Send Acash, Load, customer
+// requests, the payout table and the state.acashVisit order state machine.
+// Depends on phoneScreen/panel/zoom, registerValues, rounded, pesos, message,
+// render, playMoneySound and shared art/register helpers; loaded after bills.js
+// and before phone.js. Entry points: acashAction (all acash* UI actions),
+// acashSign (storefront sign), acashScene (customer scene), syncPayout and
+// tickAcashOrder (clock-market/render/staff). Save fields: state.acash,
+// state.hasAcash, state.acashNumber, state.acashNumbers, state.acashVisit,
+// state.acashHistory, state.acashFees, state.acashAvailable, state.queueCashOut,
+// state.cashOffer, state.deferredAcashVisit. Prepaid customer orders collect
+// cash first; payouts reserve cash and only refunds move it back.
 // Physical purchases always use state.cash. Only the header and level goals
 // combine it with the Acash balance.
 const acashLevel=9
+// True once the store level has reached acashLevel so Acash is installed.
 const acashUnlocked=()=>state.level>=acashLevel
+// True when Acash is unlocked and the current save has Acash installed.
 const acashEnabled=()=>acashUnlocked()&&!!state.hasAcash
+// True when Acash is installed and not switched offline on the sign.
+const acceptingAcash=()=>acashEnabled()&&state.acashAvailable!==false
+// Total cash for goals: Cash Box plus Acash balance (optionally for a saved day).
 const totalCash=(day=state)=>rounded(day.cash+(day.acash||0))
-// Model GCash Pera Outlet's published 1%/2% rates and 3% load commission.
+// In-game rates. Save the fee with each request so pending transfers keep their quote.
 const acashServices={
- out:{name:'Cash out',rate:2,amounts:[100,200,200,500,1000]},
- send:{name:'Send Acash',rate:2,amounts:[100,200,500]},
- in:{name:'Cash in',rate:1,amounts:[100,200,500]},
- load:{name:'Load',rate:3,amounts:[20,50,100]}
+ out:{name:'Cash out',rate:6,amounts:[100,200,200,500,1000]},
+ send:{name:'Send Acash',rate:6,amounts:[100,200,500]},
+ in:{name:'Cash in',rate:5,amounts:[100,200,500]},
+ load:{name:'Load',rate:10,amounts:[20,50,100]}
 }
+// Formats a service rate as a percentage label such as '6%'.
+const acashRate=kind=>acashServices[kind].rate+'%'
+// Returns the Upgrades-tab card for the installed Acash service and its rates.
 function acashUpgrade(){
  if(!acashUnlocked())return ''
  return `<div class="shelfUpgrade"><b>Acash · Level 9</b>
-  <small>Earn 1% on cash-ins, 2% on cash-outs and 3% on load.</small><strong>Installed · Free</strong></div>`
+  <small>Earn ${acashRate('in')} on cash in, ${acashRate('out')} on cash out, ${acashRate('send')} on transfers and ${acashRate('load')} on load.</small><strong>Installed · Free</strong></div>`
 }
+// Generates a random 3-digit customer Acash number different from exclude.
 function newAcashNumber(exclude){
  const n=100+pick(899)
  return String(n>=Number(exclude)?n+1:n)
@@ -29,53 +49,74 @@ function rememberAcashCustomer(number){
  state.acashNumbers=list
  return number
 }
+// True only for known customer numbers (never arbitrary or the player's own number).
 const knownAcashCustomer=number=>/^\d{3}$/.test(number||'')&&number!==state.acashNumber&&
  ((state.acashNumbers||[]).includes(number)||state.acashVisit?.number===number)
+// All distinct remembered customer Acash numbers for help text.
 const knownAcashAccounts=()=>[...new Set([...(state.acashNumbers||[]),...(state.acashVisit?.number?[state.acashVisit.number]:[])])]
  .filter(knownAcashCustomer)
+// Help note listing known customer Acash numbers, or saying none are known yet.
 const knownAccountsNote=()=>{
  const list=knownAcashAccounts()
  return list.length?` Known accounts: ${list.join(', ')}.`:' No known customer accounts yet.'
 }
+// True while a customer Load order is still at request/cash/ready.
 const activeLoadOrder=()=>{
  const visit=state.acashVisit
  return visit?.kind==='load'&&['request','cash','ready'].includes(visit.stage)
 }
+// True when a customer sent Acash and is waiting for review at the counter.
 const incomingAcash=()=>state.acashVisit?.kind==='out'&&state.acashVisit.stage==='review'
+// True when a prepaid Send Acash order is paid and ready to send from the app.
 const pendingSendAcash=()=>state.acashVisit?.kind==='send'&&state.acashVisit.stage==='ready'
+// True when a Load order is paid and ready to send from Acash.
 const pendingLoadAcash=()=>state.acashVisit?.kind==='load'&&state.acashVisit.stage==='ready'
+// True when a customer cash-in order is paid and ready to credit.
 const pendingCashInAcash=()=>state.acashVisit?.kind==='in'&&state.acashVisit.stage==='ready'
+// True when the phone home should show an Acash badge for a waiting customer action.
 const acashNotify=()=>acashEnabled()&&(incomingAcash()||pendingSendAcash()||pendingLoadAcash()||pendingCashInAcash())
 // Customer Send Acash, Load and Cash in are paid in cash at the counter first.
 const prepaidKinds=['send','load','in']
+// Cash the customer owes at the counter: amount plus fee, except Load which is just amount.
 const orderCashDue=visit=>rounded(visit.kind==='load'?visit.amount:visit.amount+visit.fee)
+// Acash debited to fulfil a prepaid order: amount minus the Load fee discount, else amount.
 const orderAcashCost=visit=>rounded(visit.kind==='load'?visit.amount-visit.fee:visit.amount)
 const sendRequest='Send it to my Acash number'
+// A fully shut mesh lets the owner change service without ending the day.
+const canFlipAcash=()=>!state.open||meshClosed()
+// Renders the storefront Acash sign, flipping to an offline face when not accepting.
 function acashSign(){
- return g(1048,280,postNotice(`Acash · Cell no. ${state.acashNumber} · Load available · Cash in 1% · Cash out 2%`,
+ const flip=canFlipAcash()
+ const face=!acceptingAcash()?postNotice('Acash unavailable',txt(0,-21,'ACASH',25,'pack',paper)+txt(0,9,'OFFLINE',20,'pack',gold)+(flip?txt(0,38,'Tap to flip',16,'round',paper):''),62,'#724437',paper):postNotice(`Acash · Cell no. ${state.acashNumber} · Load available · Cash in ${acashRate('in')} · Cash out ${acashRate('out')}`,
   txt(0,-33,'ACASH',26,'pack','#fff9df')+txt(0,-9,state.acashNumber,27,'round','white')+
   txt(0,8,'LOAD AVAILABLE',12,'pack','#ffe28b')+
-  txt(0,29,'Cash in 1%',18,'pack','white')+txt(0,49,'Cash out 2%',18,'pack','white'),
-  62,'#145d9e','#fff1c5'),'rotate(2) scale(.8 1)')
+   txt(0,29,'Cash in '+acashRate('in'),18,'pack','white')+txt(0,49,'Cash out '+acashRate('out'),18,'pack','white'),
+  62,'#145d9e','#fff1c5')
+ return g(1048,280,!flip?face:hit('flipAcash',acceptingAcash()?'Stop accepting Acash':'Accept Acash',`<g class="flipSign">${face}</g>`+r(-55,-62,110,124,'transparent',4,0)),'rotate(2) scale(.8 1)')
 }
+// Builds a new Acash visit request with the quoted fee for its kind and amount.
 function acashRequest(kind,amount){
  return {kind,amount,fee:rounded(amount*acashServices[kind].rate/100),stage:'request'}
 }
+// Lists Acash services currently offerable from cash and Acash balances.
 function eligibleAcashServices(){
+ if(!acceptingAcash())return []
  const kinds=[]
- if(state.cash>=102)kinds.push('out')
+ if(state.cash>=100)kinds.push('out')
  if(state.acash>=100)kinds.push('in','load','send')
  return kinds
 }
 // With n services plus QR, give cash n+1 slots and each Acash option 4.
 // Cash takes exactly one fifth of the total. Reveal payment only at checkout.
+// Decides randomly whether a customer pays by Acash QR, revealing it at checkout.
 function qrPaymentDue(){
- if(!acashEnabled())return false
+ if(!acceptingAcash())return false
  if(practiceKind==='acashqr')return pick(4)===0
  return pick(eligibleAcashServices().length+5)<4
 }
+// Starts a customer Acash service visit if the shop is ready; returns true when a visit was made.
 function inviteAcash(){
- if(!acashEnabled()||!state.open||state.tray.length)return false
+ if(!acceptingAcash()||!state.open||state.tray.length||meshClosed())return false
  if(state.deferredAcashVisit){
   state.acashVisit=state.deferredAcashVisit
   delete state.deferredAcashVisit
@@ -93,9 +134,9 @@ function inviteAcash(){
  delete state.queueCashOut
  const amounts=acashServices[kind].amounts
  const available=amounts.filter(n=>{
-  if(kind==='out')return state.cash>=rounded(n*1.02)
+  if(kind==='out')return state.cash>=n
   if(kind==='send'||kind==='in')return state.acash>=n
-  if(kind==='load')return state.acash>=rounded(n*0.97)
+  if(kind==='load')return state.acash>=orderAcashCost(acashRequest(kind,n))
   return state.acash>=n
  })
  if(!available.length)return false
@@ -106,8 +147,9 @@ function inviteAcash(){
 }
 const payoutPanel=document.querySelector('#acashPayout')
 const payoutHandle='[data-id="cabinet"],#acashPayout .drawer'
+// Toggles the payout drawer open state; forced open while a rider payment is active.
 function revealPayout(open){
- payoutPanel.classList.toggle('drawerOpen',open)
+ payoutPanel.classList.toggle('drawerOpen',open||!!state.riderPayment)
 }
 document.addEventListener('pointermove',event=>{
  if(payoutPanel.hidden||event.pointerType!=='mouse'||event.buttons||cashDrag)return
@@ -117,12 +159,16 @@ document.addEventListener('pointermove',event=>{
 document.addEventListener('pointerdown',event=>{
  if(!payoutPanel.hidden&&!event.target.closest(payoutHandle+',#acashPayout .money'))revealPayout(false)
 })
+// True while the current Acash visit is at the payout handover stage.
 const payingOut=()=>state.acashVisit?.stage==='payout'
 // Customer Send Acash and Load requests are prepaid in cash at the store and
 // then fulfilled from the Acash balance through the phone.
 const acceptedAcashOrder=(visit=state.acashVisit)=>!!visit&&prepaidKinds.includes(visit.kind)&&(visit.stage==='cash'||visit.stage==='ready')
+// Remaining amount the store must refund for a cancelled cash-out visit.
 const refundDue=visit=>rounded(visit.amount+visit.fee-(visit.refunded||0))
+// Verb phrase for a prepaid service kind used in notices and prompts.
 const serviceVerb=kind=>kind==='send'?'send':kind==='load'?'load':'cash in'
+// Cash still owed at the payout table after placed notes or refunds.
 function payoutDue(){
  const visit=state.acashVisit
  return visit.refunded?refundDue(visit):rounded(visit.amount-(visit.notes||[]).reduce((sum,n)=>sum+cents(n),0)/100)
@@ -132,7 +178,9 @@ function payoutDue(){
 const acashTanodPresent=()=>!!state.acashVisit&&
  (payingOut()||acceptedAcashOrder()||state.acashVisit.stage==='done')&&
  (state.acashVisit.changeWait??changeWait)<=-callLength
+// True when a Tanod was called and the payout or prepaid order is still unresolved.
 const acashDispute=()=>acashTanodPresent()&&(payingOut()?payoutDue()>0:acceptedAcashOrder())
+// Banks the customer's offered cash into the drawer, marks the visit ready and saves the game.
 function bankOrderCash(visit){
  // The customer's offered cash only enters the drawer once it reaches the register.
  state.cash=rounded(state.cash+state.cashOffer)
@@ -140,6 +188,7 @@ function bankOrderCash(visit){
  visit.stage='ready'
  localStorage.setItem(saveKey,JSON.stringify(state))
 }
+// Advances prepaid order timers and banks offered cash when the wait expires.
 function tickAcashOrder(elapsed){
  const visit=state.acashVisit
  if(!acceptedAcashOrder(visit))return
@@ -149,25 +198,30 @@ function tickAcashOrder(elapsed){
  if(visit.stage==='cash'&&state.cashOffer&&before-elapsed<=0)bankOrderCash(visit)
  tickChangeCase(elapsed,visit)
 }
+// True when the payout is still owed and can be refunded by sending Acash back.
 const canSendAcash=()=>payingOut()&&payoutDue()>0
+// Rebuilds the payout drawer contents and cash tray from the active visit or rider payment.
 function syncPayout(){
- payoutPanel.hidden=!payingOut()||!!state.acashVisit.refunded
+ const rider=state.riderPayment
+ payoutPanel.hidden=!rider&&(!payingOut()||!!state.acashVisit.refunded)
  if(payoutPanel.hidden){
   payoutPanel.classList.remove('drawerOpen')
   return
  }
- const notes=state.acashVisit.notes||[],due=rounded(payoutDue())
+ if(rider)revealPayout(true)
+ const notes=(rider||state.acashVisit).notes||[],due=rider?riderDue():rounded(payoutDue())
  const stacks=registerValues.map(v=>{
   const count=notes.filter(n=>n===v).length
   return count?money(v,count):''
  }).join('')
  updateLayer(payoutPanel,`<div class="drawer">${cashSlots(registerValues,due)}</div>
-  <div class="changeTray" role="group" aria-label="Cash-out table">
+  <div class="changeTray" role="group" aria-label="${rider?'Delivery payment':'Cash-out table'}">
    <div class="pieces">${stacks}</div>
-   <strong aria-live="polite">${due?`Cash out · ${pesos(due)} left`:pesos(state.acashVisit.amount)}</strong>
+   <strong aria-live="polite">${rider?`Drag cash here · ${pesos(due)} left`:due?`Cash out · ${pesos(due)} left`:pesos(state.acashVisit.amount)}</strong>
   </div>`)
  positionPayout()
 }
+// Positions the payout drawer and table overlay against the current counter layout.
 function positionPayout(){
  if(payoutPanel.hidden)return
  const portrait=shop.classList.contains('portrait')
@@ -182,6 +236,7 @@ function positionPayout(){
  Object.assign(drawer.style,{width:width+'px',right:right+'px',bottom:Math.max(4,innerHeight-cabinet.bottom)+'px',
   height:Math.min(240,cabinet.bottom-top-6)+'px'})
 }
+// Adds or returns a bill in the payout notes when dragged to the table; renders.
 function placePayout(value,returning){
  if(!payingOut()||state.acashVisit.refunded||!registerValues.includes(value)||!payoutDue())return
  // Cash is reserved at confirmation. The table tracks denominations only.
@@ -198,8 +253,10 @@ function placePayout(value,returning){
  if(!payoutDue())visit.collectIn=2
  render()
 }
+// Returns the customer scene markup for the current Acash visit stage and offer.
 function acashScene(){
- const {stage,kind,amount}=state.acashVisit
+ const {stage,kind,amount,fee}=state.acashVisit
+ const offer=`for ${pesos(amount)} · Earn ${pesos(fee)}`
  if(acashDispute())return acashTanodScene()
  if(acashTanodPresent())return tanodPair('')+customerBubble('thanks',g(-151,0,handoverSpeech()))
  if((payingOut()&&payoutDue()||acceptedAcashOrder())&&state.acashVisit.changeWait<=0)return callTanodScene()
@@ -219,7 +276,7 @@ function acashScene(){
    p('M-122 76Q-122 104 -149 118Q-118 121 -100 101','#fffbe9')+
    txt(0,36,kind==='send'?'Send Acash po to':kind==='load'?'Load po sa':'Cash in po sa',26,'pack','#185c92')+
    txt(0,69,`no. ${state.acashVisit.number}`,27)+
-   txt(0,100,`for ${pesos(amount)}`,27)+
+   txt(0,100,offer,20,'round','#226852')+
    hit('acashAccept','Accept',r(-113,116,226,51,'#26745e',14)+txt(0,148,'Accept',24,'round',paper))+
    hit('acashNo','No',r(-60,169,120,37,'#a44a38',12)+txt(0,194,'No',20,'round',paper)))
   return customer()+customerBubble('order',bubble)
@@ -228,7 +285,7 @@ function acashScene(){
  if(kind==='out'){
   const bubble=g(874,191,r(-125,0,250,request?214:115,'#fffbe9',24,4)+
    p('M-122 76Q-122 104 -149 118Q-118 121 -100 101','#fffbe9')+
-   (request?txt(0,36,'Acash cash out',27,'pack','#185c92')+txt(0,70,`for ${pesos(amount)}`,26)+
+    (request?txt(0,36,'Acash cash out',27,'pack','#185c92')+txt(0,70,offer,20,'round','#226852')+
     hit('acashAccept',sendRequest,r(-113,83,226,67,'#26745e',14)+
      txt(0,110,'Send it to my',21,'round',paper)+txt(0,136,'Acash number',21,'round',paper))+
     hit('acashNo','No',r(-60,158,120,44,'#a44a38',13)+txt(0,188,'No',22,'round',paper)):
@@ -236,6 +293,7 @@ function acashScene(){
     txt(0,68,pesos(amount+state.acashVisit.fee),25)+txt(0,96,`sa Acash ${state.acashNumber}`,21)))
   return customer()+(request?customerBubble('order',bubble):bubble)
  }
+ // Builds a labelled choice button for the Acash request bubble.
  const choice=(id,label,x,w,color)=>hit(id,label,g(x,99,r(-w/2,0,w,58,color,16,3)+txt(0,38,label,25,'round',paper)))
  const heading=request?'Acash '+acashServices[kind].name.toLowerCase():'Check Acash'
  const detail=request?`for ${pesos(amount)}`:`${pesos(amount)} pending`
@@ -246,6 +304,7 @@ function acashScene(){
   txt(0,40,heading,27,'pack','#185c92')+txt(0,77,detail,27)+buttons)
  return customer()+ (request?customerBubble('order',bubble):bubble)
 }
+// Returns the customer Acash number speech bubble, generating and remembering it if needed.
 function acashNumberBubble(x){
  const number=state.acashVisit.number??=newAcashNumber(state.acashNumber)
  rememberAcashCustomer(number)
@@ -253,6 +312,7 @@ function acashNumberBubble(x){
   p('M-27 92L-9 112L1 92','#fffbe9')+
   txt(0,32,'Acash cell no. ko po:',19)+txt(0,77,number,43,'pack','#185c92'))
 }
+// Renders the Tanod complaint scene for a delayed payout or prepaid order.
 function acashTanodScene(){
  const visit=state.acashVisit
  const customerNumber=acashNumberBubble(611)
@@ -270,12 +330,14 @@ function acashTanodScene(){
  return tanodPair()+customerNumber+`<g class="tanodSpeech">${request}</g>`
 }
 let sendMode='manual',sendNumber=''
+// Chooses the Send Acash mode (refund, order or manual) from the current visit.
 function sendContext(){
  const visit=state.acashVisit
  if(visit?.kind==='out'&&payingOut()&&payoutDue()>0)return 'refund'
  if(visit?.kind==='send'&&['request','cash','ready'].includes(visit.stage))return 'order'
  return 'manual'
 }
+// Shows the Send Acash phone screen for number entry or the amount step.
 function showAcashSend(amountStep=false){
  const mode=sendMode
  const prompt=amountStep?'Amount to send (₱)':'Customer’s Acash number'
@@ -297,6 +359,7 @@ function showAcashSend(amountStep=false){
  </div>`)
  panel.querySelector('#sendValue').focus()
 }
+// Handles Send Acash keypad, number and transfer actions, including refunds and prepaid sends.
 function sendAcashAction(a,visit){
  if(a==='acashSend'){
   sendMode=sendContext()
@@ -364,13 +427,7 @@ function sendAcashAction(a,visit){
   if(!pendingSendAcash())return zoom.close()
   if(amount!==visit.amount)
    return error.textContent=`This customer asked to send exactly ${pesos(visit.amount)}.`
-  state.acash=rounded(state.acash-amount)
-  recordAcash('Send Acash',-amount,sendNumber)
-  state.acashFees=rounded((state.acashFees||0)+visit.fee)
-  state.revenue=rounded(state.revenue+visit.fee)
-  state.sales++;state.served++
-  visit.stage='done';visit.collectIn=2
-  zoom.close();playMoneySound(amount);return render()
+  return fulfillPrepaid(visit)
  }
  state.acash=rounded(state.acash-amount)
  recordAcash('Send Acash',-amount,sendNumber)
@@ -379,14 +436,16 @@ function sendAcashAction(a,visit){
  return showAcash('home',`${pesos(amount)} sent to Acash no. ${sendNumber}.`)
 }
 let serviceKind='load',serviceNumber='',serviceSelf=false,serviceManual=false
+// True when the given service kind has a paid customer order ready to fulfil.
 const pendingServiceOrder=kind=>kind==='load'?pendingLoadAcash():kind==='in'?pendingCashInAcash():false
+// Shows the Load or Cash in phone screen for number entry or the amount step.
 function showAcashService(kind=serviceKind,amountStep=false){
- const visit=state.acashVisit,load=kind==='load',title=load?'Load':'Cash in',own=state.acashNumber
+ const visit=state.acashVisit,load=kind==='load',out=kind==='out',title=acashServices[kind].name,own=state.acashNumber
  const prompt=amountStep?(load?'Load amount (₱)':'Cash in amount (₱)'):load?'Customer’s Acash number':'Acash cell number'
  const keys=['1','2','3','4','5','6','7','8','9','Clear','0','⌫']
  const pendingIn=pendingCashInAcash(),loadOrder=load&&activeLoadOrder()
- const note=load?(amountStep?
-   serviceManual?`Load ${serviceNumber} from your Acash balance. The 3% load discount is applied when you confirm.`:
+ const note=out?`Enter your own Acash no. ${own} to withdraw for free.`:load?(amountStep?
+   serviceManual?`Load ${serviceNumber} from your Acash balance. The ${acashRate('load')} load discount is applied when you confirm.`:
    `Customer paid ${pesos(orderCashDue(visit))} cash. Load ${pesos(visit.amount)} to no. ${visit.number} (${pesos(orderAcashCost(visit))} from Acash).`:
   loadOrder?
    visit.stage==='request'?`Accept the customer’s load request in the store first. The customer pays ${pesos(orderCashDue(visit))} cash at the counter.`:
@@ -394,30 +453,32 @@ function showAcashService(kind=serviceKind,amountStep=false){
    `Enter the customer’s three-digit Acash number.${knownAccountsNote()}`:
   `Enter a customer’s three-digit Acash number to send load from your Acash balance.${knownAccountsNote()}`):
   amountStep?(serviceSelf?
-   `Moves cash on hand to your Acash no. ${own} for free. Your total stays the same.`:
+   `Moves money from the Cash Box to your Acash no. ${own} for free. Your total stays the same.`:
    `Customer paid ${pesos(orderCashDue(visit))} cash. Cash in ${pesos(visit.amount)} to no. ${visit.number} (${pesos(orderAcashCost(visit))} from Acash, ${pesos(visit.fee)} fee).`):
   pendingIn?
    `Customer paid ${pesos(orderCashDue(visit))} cash. Cash in ${pesos(visit.amount)} to no. ${visit.number} (${pesos(orderAcashCost(visit))} from Acash, ${pesos(visit.fee)} fee). Enter their number, or your own Acash no. ${own} to cash in your own money for free.`:
   visit?.kind==='in'&&(visit.stage==='request'||visit.stage==='cash')?
    `${visit.stage==='request'?'Accept the customer’s cash in request, then collect':'Collect'} their ${pesos(orderCashDue(visit))} cash at the counter first. You can still cash in to your own Acash no. ${own} for free.`:
-  `Enter your own Acash no. ${own} to move cash on hand to Acash for free, or a customer’s three-digit number for a paid cash-in request.`
+  `Enter your own Acash no. ${own} to transfer money from the Cash Box to Acash for free, or a customer’s three-digit number for a paid cash-in request.`
  phoneScreen(title,`<div class="acashApp acashSend acashLoad">
   ${row('Acash balance',pesos(state.acash))}
   ${amountStep?row(load?'Load to':'Cash in to',serviceSelf?`${serviceNumber} (you)`:`no. ${serviceNumber}`):''}
-  ${amountStep?row(load?'Commission':serviceSelf?'Fee':'Service fee',load?'3%':serviceSelf?'Free':'1%'):''}
-  ${amountStep&&!serviceSelf?row('Deduct from Acash',load&&serviceManual?'amount − 3%':pesos(orderAcashCost(visit))):''}
+   ${amountStep?row(load?'Commission':serviceSelf?'Fee':'Service fee',serviceSelf?'Free':serviceManual?acashRate(kind):`${pesos(visit.fee)} (${rounded(100*visit.fee/visit.amount)}%)`):''}
+   ${amountStep&&!serviceSelf?row('Deduct from Acash',load&&serviceManual?'amount − '+acashRate('load'):pesos(orderAcashCost(visit))):''}
   <label>${prompt}<input id="loadValue" inputmode="none" autocomplete="off" maxlength="${amountStep?(serviceSelf?7:4):3}" placeholder="${amountStep?'₱0':'XXX'}"></label>
   <small role="alert" id="acashError"></small>
   <div class="sendKeys">${keys.map(k=>button(k,'acashLoadKey'+k)).join('')}</div>
   ${amountStep?primary(load?'Load now':'Cash in now','acashLoadConfirm'):primary('Next','acashLoadNext')}
   <small>${note}</small>
+  ${out&&acceptingAcash()?button(state.queueCashOut?'Customer queued':'Invite a cash-out customer','acashInvite','',!!state.queueCashOut):''}
   ${button('‹ Back to Acash','acash')}
  </div>`)
  panel.querySelector('#loadValue').focus()
 }
+// Handles Load, Cash in and Cash out actions: keypad, number checks and confirmation.
 function loadAcashAction(a,visit){
- if(a==='acashLoad'||a==='acashIn'){
-  serviceKind=a==='acashLoad'?'load':'in'
+ if(a==='acashLoad'||a==='acashIn'||a==='acashOut'){
+  serviceKind=a==='acashLoad'?'load':a==='acashOut'?'out':'in'
   serviceNumber='';serviceSelf=false;serviceManual=false
   return showAcashService(serviceKind)
  }
@@ -433,6 +494,14 @@ function loadAcashAction(a,visit){
   return
  }
  if(a==='acashLoadNext'){
+  if(kind==='out'){
+   if(raw!==state.acashNumber)return error.textContent=`Use your own Acash no. ${state.acashNumber} to withdraw.`
+   serviceNumber=raw
+   return phoneScreen('Cash out',`<div class="acashApp"><h3>Acash no. ${serviceNumber} (you)</h3>
+    ${row('Available',pesos(state.acash))}${row('Fee','Free')}
+    <label>Move to Cash Box (₱) <input id="selfAmount" type="number" inputmode="decimal" min="0.01" max="${state.acash}" step="0.01" required></label>
+    ${button('Confirm cash out','acashWithdraw','primary')}${button('Cancel','acash')}</div>`)
+  }
   if(!/^\d{3}$/.test(raw))
    return error.textContent=load?'Check the customer’s three-digit Acash number.':`Enter a three-digit Acash number. Use your own Acash no. ${state.acashNumber} to cash in to yourself.`
   if(load){
@@ -468,7 +537,7 @@ function loadAcashAction(a,visit){
  if(!/^\d+(?:\.\d{1,2})?$/.test(raw)||amount<=0)
   return error.textContent=load?'Enter a positive load amount.':serviceSelf?'Enter a positive cash in amount.':'Enter the customer’s cash in amount.'
  if(kind==='in'&&serviceSelf){
-  if(amount>state.cash)return error.textContent='Not enough cash on hand.'
+  if(amount>state.cash)return error.textContent='Not enough cash in the Cash Box.'
   // Cash in to the shop's own Acash number moves physical cash into Acash for free.
   state.cash=rounded(state.cash-amount)
   state.acash=rounded(state.acash+amount)
@@ -481,7 +550,7 @@ function loadAcashAction(a,visit){
   if(state.acash<debit)
    return error.textContent=`Not enough Acash balance. This load needs ${pesos(debit)}.`
   // Manual load is for a real customer account without a pending load order.
-  // The 3% load discount reduces the Acash deduction but earns no service fee.
+   // The load discount reduces the Acash deduction but earns no service fee.
   state.acash=rounded(state.acash-debit)
   recordAcash('Load',-debit,serviceNumber,0)
   zoom.close();playMoneySound(amount);render()
@@ -490,25 +559,32 @@ function loadAcashAction(a,visit){
  if(!pendingServiceOrder(kind)||serviceNumber!==visit.number)return showAcashService(kind)
  if(amount!==visit.amount)
   return error.textContent=`This customer asked to ${load?'load':'cash in'} exactly ${pesos(visit.amount)}.`
- const fee=rounded(amount*acashServices[kind].rate/100),debit=rounded(load?amount-fee:amount)
+  const fee=visit.fee,debit=orderAcashCost(visit)
  if(state.acash<debit)
   return error.textContent=`Not enough Acash balance. This ${load?'load':'cash in'} needs ${pesos(debit)}.`
- // The customer's cash was already placed in the register at the counter; only
- // the Acash balance moves here.
- state.acash=rounded(state.acash-debit)
- recordAcash(load?'Load':'Customer cash in',-debit,serviceNumber,fee)
- state.acashFees=rounded((state.acashFees||0)+fee)
- state.revenue=rounded(state.revenue+fee)
- state.sales++;state.served++
- visit.stage='done';visit.collectIn=2
- zoom.close();playMoneySound(amount);render()
+  fulfillPrepaid(visit)
  message(load?`${pesos(amount)} load sent to no. ${serviceNumber}. ${pesos(fee)} commission earned.`:
   `${pesos(amount)} cash in sent to Acash no. ${serviceNumber}. ${pesos(fee)} fee earned.`)
 }
+// Both the phone and a hired cashier must collect the customer's cash first.
+function fulfillPrepaid(visit){
+ if(visit!==state.acashVisit||visit.stage!=='ready'||!prepaidKinds.includes(visit.kind))return
+ const debit=orderAcashCost(visit)
+ if(state.acash<debit)return
+ state.acash=rounded(state.acash-debit)
+ recordAcash(({send:'Send Acash',in:'Customer cash in',load:'Load'})[visit.kind],-debit,visit.number,visit.fee)
+ state.acashFees=rounded((state.acashFees||0)+visit.fee)
+ state.revenue=rounded(state.revenue+visit.fee)
+ state.sales++;state.served++
+ visit.stage='done';visit.collectIn=2
+ zoom.close();playMoneySound(visit.amount);render()
+}
+// Appends a time-stamped transaction record to state.acashHistory.
 function recordAcash(label,delta,number,fee=0){
  const history=state.acashHistory??=[]
  history.push({label,delta:rounded(delta),number,fee,day:state.day,time:timeText(),balance:state.acash})
 }
+// Shows the paginated Acash transaction history phone screen.
 function showAcashHistory(page=0){
  const history=state.acashHistory||[],end=history.length-page*10,start=Math.max(0,end-10)
  const entries=history.slice(start,end).reverse().map(entry=>
@@ -519,6 +595,7 @@ function showAcashHistory(page=0){
   ${entries||'<p>No transactions yet.</p>'}
   <div class="shelfActions">${page?button('Newer','acashHistory'+(page-1)):''}${start?button('Older','acashHistory'+(page+1)):''}</div></div>`)
 }
+// Returns next-step instructions for a pending prepaid order, or empty when none.
 function prepaidAcashNotice(visit){
  if(!visit||!prepaidKinds.includes(visit.kind)||visit.stage==='done')return ''
  const due=pesos(orderCashDue(visit)),amount=pesos(visit.amount),num=visit.number
@@ -535,11 +612,12 @@ function prepaidAcashNotice(visit){
  }
  return ''
 }
+// Shows the main Acash phone screen with balances, order details and service buttons.
 function showAcash(mode='home',notice=''){
  const visit=state.acashVisit,locked=payingOut()
  const send=button('Send Acash','acashSend','primary')
  const balances=`<div class="acashBalances">
-  <span>Cash on hand<b>${pesos(state.cash)}</b></span><span>Cash on Acash<b>${pesos(state.acash)}</b></span>
+  <span>Cash Box<b>${pesos(state.cash)}</b></span><span>Cash on Acash<b>${pesos(state.acash)}</b></span>
   </div>`
  // The phone only notifies about pending customer orders. The player still
  // navigates Phone -> Acash and chooses the service themselves.
@@ -550,35 +628,48 @@ function showAcash(mode='home',notice=''){
  if(visit&&visit.kind==='out'&&visit.stage!=='payout'){
   const {stage,amount,fee}=visit
   const short=state.cash<amount
-  body=`<h3>${stage==='request'?'Customer request':'Incoming Acash payment'}</h3>`+
+  body=(notice?`<p role="status">${notice}</p>`:'')+
+    `<h3>${stage==='request'?'Customer request':'Incoming Acash payment'}</h3>`+
     row(acashServices.out.name,pesos(amount))+row('Service fee',pesos(fee))+
     row('Receive on Acash',pesos(amount+fee))+row('Give cash',pesos(amount))+
-    (short?'<p role="alert">Not enough cash on hand.</p>':'')+
+    (short?'<p role="alert">Not enough cash in the Cash Box.</p>':'')+
     (incomingAcash()?notification+row(`From ${visit.number}`,`To ${state.acashNumber}`):'')+
     (stage==='request'?button(sendRequest,'acashAccept','primary',short)+button('No','acashNo'):
      `<div class="shelfActions">${button('No','acashNo')}${button('Accept','acashConfirm','primary',short)}</div>`)+
     send
  }else{
-  body=`${notification}<p>${notice||`Cash in using your own Acash no. ${state.acashNumber} for free, or a customer’s number for a 1% fee. Cash out invites a customer after the current order.`}</p>
-   <div class="shelfActions">${button('Cash in','acashIn','primary',locked)}${button(state.queueCashOut?'Queued':'Cash out','acashOut','',locked||!!state.queueCashOut)}</div>
+  body=`${notification}<p>${notice||`Use your own Acash no. ${state.acashNumber} to cash in or cash out for free.`}</p>
+   <div class="shelfActions">${button('Cash in','acashIn','primary',locked)}${button('Cash out','acashOut','',locked)}</div>
    <div class="shelfActions">${send}${button('Load','acashLoad','',locked)}</div>
-   <h3>Customer services</h3>${row('Cash in','1% fee')}${row('Cash out','2% fee')}${row('Send Acash','2% fee')}${row('Load','3% commission')}`
+   <h3>Customer services</h3>${['in','out','send','load'].map(k=>row(acashServices[k].name,acashRate(k)+(k==='load'?' commission':' fee'))).join('')}`
  }
  const account=`<div class="acashAccount">Cell no. ${state.acashNumber}${button('Transactions','acashHistory0')}</div>`
  phoneScreen('Acash',`<div class="acashApp">${balances}${account}${body}</div>`)
  panel.querySelector('#acashAmount')?.focus()
 }
+// Dispatches all acash* actions from the UI and staff helper to the right handler.
 function acashAction(a){
  if(!acashUnlocked())return
  if(!state.hasAcash)return a==='acash'?showUpgrades():undefined
  const visit=state.acashVisit,locked=payingOut()
  if(a==='acash')return showAcash()
+ if(a==='acashWithdraw'&&!locked&&serviceKind==='out'&&serviceNumber===state.acashNumber){
+  const field=panel.querySelector('#selfAmount')
+  if(!field||!zoom.open||!field.reportValidity())return
+  const amount=field.valueAsNumber
+  if(amount<=0||amount>state.acash)return
+  state.acash=rounded(state.acash-amount)
+  state.cash=rounded(state.cash+amount)
+  recordAcash('My cash out',-amount,state.acashNumber)
+  render()
+  return showAcash('home',`${pesos(amount)} moved to cash. No fee.`)
+ }
  if(a.startsWith('acashHistory'))return showAcashHistory(Number(a.slice(12)))
  if(a==='acashSend'||a.startsWith('acashKey')||a==='acashNumber'||a==='acashTransfer')return sendAcashAction(a,visit)
  // One Cash in service: the shop's own Acash number reloads the player's
  // account for free; a customer's number serves their paid cash-in request.
- if(a==='acashLoad'||(a==='acashIn'&&!locked)||a.startsWith('acashLoadKey')||a==='acashLoadNext'||a==='acashLoadConfirm')return loadAcashAction(a,visit)
- if(a==='acashOut'&&!locked){
+ if(a==='acashLoad'||(['acashIn','acashOut'].includes(a)&&!locked)||a.startsWith('acashLoadKey')||a==='acashLoadNext'||a==='acashLoadConfirm')return loadAcashAction(a,visit)
+ if(a==='acashInvite'&&!locked&&acceptingAcash()&&!state.queueCashOut){
   state.queueCashOut=true
   if(!visit&&state.open&&!state.order.length&&!state.arrivalWait)next()
   render()
@@ -593,6 +684,8 @@ function acashAction(a){
   return completeOrder()
  }
  if(a==='acashAccept'&&stage==='request'){
+  delete state.waitReply
+  state.patience=randomPatience()
   if(prepaidKinds.includes(kind)){
    if(state.acash<orderAcashCost(visit))
     return message(`Not enough Acash balance. This ${serviceVerb(kind)} needs ${pesos(orderAcashCost(visit))}.`)

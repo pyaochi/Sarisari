@@ -62,28 +62,49 @@
 .closedTill{height:61px;display:grid;place-items:center;margin-top:1px;border-radius:9px 9px 15px 15px;background:#589d84;box-shadow:inset 0 6px #386653,inset 0 -6px #3b7662,0 3px #5c3c30}
 .closedTill:before{content:'';width:43%;height:13px;background:linear-gradient(#fff6c9,#e9ac54);border:3px solid #5b3825;border-radius:8px;box-shadow:0 4px #71462d}
 
-/* Six upright bill stacks behind the eight scooped coin compartments. */
+/* Six upright notes at the back and eight coin wells across the front. */
 .till .drawer{border-radius:8px 8px 17px 17px;margin-top:2px;padding:6px 8px 12px;background:linear-gradient(#386854,#66a88a 56%,#92ccaa);box-shadow:inset 0 6px #264939,inset 0 -6px #477860}
-#counterTools.till .drawer .keys{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:0 0 6px;padding:4px;background:#423631;border:3px solid #3e2f28;border-radius:9px;box-shadow:inset 0 2px #8f8270,0 2px #d4edc3}
-.till .drawer .cashSlot{position:relative;grid-column:span 3;background:linear-gradient(#2b2827,#534c48 60%,#71675c);border:1px solid #271f1c;border-radius:4px 4px 13px 13px;box-shadow:inset 1px 1px #948275,inset 0 -4px #39312c;min-height:56px}
-.till .drawer .noteSlot{grid-column:span 4;border-radius:4px;min-height:87px;background:linear-gradient(#262222,#635953);padding:0 3px}
-.till .noteSlot::before,.till .noteSlot::after{content:'';position:absolute;pointer-events:none;z-index:1;border:1.5px solid #41322a;box-shadow:0 2px 1px #39190955}
-.till .noteSlot::before{top:1px;width:68%;height:6px;background:linear-gradient(#fff3d9,#927c65);border-radius:4px}
-.till .noteSlot::after{top:3px;height:29%;width:15%;border-radius:3px 3px 7px 7px;background:linear-gradient(90deg,#ae9684,#fff9d9 37%,#d8cab4 52%,#927c65)}
+#counterTools.till .drawer .keys{
+ display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:2.1fr 1fr;
+ height:clamp(208px,25dvh,240px);gap:2px;margin:0 0 6px;padding:4px;
+ background:#625952;border:3px solid #342b28;border-radius:9px;box-shadow:inset 0 2px #978c81,0 2px #d4edc3
+}
+.till .drawer .cashSlot{
+ position:relative;grid-column:span 3;min-width:0;min-height:0;padding:0;overflow:hidden;
+ background:linear-gradient(105deg,#1d1b1c,#403d3c 75%,#282526);border:1px solid #211e1c;
+ border-radius:4px;box-shadow:inset 2px 3px 5px #171311,0 1px #998e81
+}
+.till .drawer .noteSlot{grid-column:span 4;padding:3px 2px 6px}
+/* Spring clips pivot from the rear rail, above the printed denominations. */
+.till .noteSlot::before,.till .noteSlot::after{content:'';position:absolute;pointer-events:none;z-index:1;top:0}
+.till .noteSlot::before{
+ width:67%;height:7%;background:linear-gradient(#77716d,#fff9ed,#686460);
+ border:1px solid #181616;border-radius:3px;z-index:2
+}
+.till .noteSlot::after{
+ width:34%;height:53%;border-radius:3px 3px 6px 6px;
+ clip-path:polygon(0 0,100% 0,94% 42%,68% 77%,100% 92%,100% 100%,0 100%,0 92%,32% 77%,6% 42%);
+ background:linear-gradient(#343333 0 10%,#585655 12%,#282726 20% 75%,#161616 82%,#454341 97%,#1e1d1b)
+}
 .money[data-value="1000"]{--face:#8ec6ec;--edge:#538ebd}
 .money[data-value="500"]{--face:#ffdf77;--edge:#cb9336}
 .money[data-value="200"]{--face:#a9da8b;--edge:#66a475}
-#counterTools.till .noteSlot .money{
- width:98%;height:78%;margin:0 0 4px;border:1.5px solid #502f27;border-radius:4px;
- padding:23px 0 0;font-size:15px;letter-spacing:-.5px;
- background:radial-gradient(ellipse 45% 28% at 50% 68%,#fff9daaa 72%,#654d3a44 79%,transparent 82%),
- repeating-linear-gradient(45deg,#ffffff12 0 3px,transparent 3px 5px),linear-gradient(#6b452644 11%,transparent 11% 85%,#6b452622 85%),var(--face);
- box-shadow:0 2px var(--edge),0 3px #392a21,0 5px var(--face),0 7px #32261f
+.paperMoney{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 1px #2d1b1877)}
+#counterTools .drawer .noteSlot .money,.movingCash.bill{
+ border:0;background:none;box-shadow:none;padding:0;margin:0;border-radius:0;text-shadow:none
 }
+.money.bill:has(.paperMoney)::before{display:none}
+#counterTools.till .noteSlot .money{width:100%;height:100%;filter:drop-shadow(1px 3px var(--edge))}
+.till .noteSlot:nth-child(even) .money{rotate:1.5deg}
 .till .keys .money:after{inset:-3px}
-.till .noteSlot .bill:before{inset:3px;border:1px solid #79583d70;box-shadow:inset 0 0 0 2px #fff5ca55}
-#counterTools.till .keys .coin{width:min(94%,40px);height:auto;aspect-ratio:1;margin:0 0 6px;font-size:14px;letter-spacing:-.45px;box-shadow:0 2px var(--edge),0 3px #36241d,0 5px var(--face),0 7px #251d1a}
-#counterTools.till .keys .centavo{width:min(88%,34px);font-size:13px}
+#counterTools.till .keys .coin{
+ width:min(91%,42px);height:auto;aspect-ratio:1;margin:0 0 4px;font-size:14px;letter-spacing:-.45px;
+ box-shadow:0 2px var(--edge),0 3px #36241d,0 5px var(--face),0 6px #251d1a,
+ -13px 1px var(--edge),-14px 0 0 1px #281e18,-15px 4px var(--face),-15px 5px 0 1px #281e18,
+ 14px -1px var(--face),15px 0 0 1px #281e18,17px 3px var(--edge),17px 5px 0 1px #281e18
+}
+#counterTools.till .keys .centavo{width:min(88%,37px);font-size:13px}
+.till .keys .coin::after{inset:-6px -17px}
 .till .drawer .changeTray{border-radius:9px;background:#fff3d6}
 .till .trayAmount{font-size:15px}
 .till .drawer .pieces{min-height:39px;padding:1px 0;gap:5px}
@@ -104,17 +125,15 @@
  .tillLabel{font-size:16px;gap:6px}
  .till .drawer{padding-inline:4px}
  #counterTools.till .keys .coin{font-size:12px}
- #counterTools.till .noteSlot .money{font-size:13px}
+ #counterTools.till .noteSlot .money{font-size:16px}
  .paperRoll{font-size:11px;padding-inline:4px}
 }
 @media(max-width:365px){#counterTools.till{--fit:.78}}
 @media(max-height:655px){
  #counterTools.till{--fit:.86}
  .tillHead{height:123px}
- .till .drawer .noteSlot{min-height:75px}
- .till .drawer .cashSlot:not(.noteSlot){min-height:51px}
 }
-@media(max-height:540px){
+@media(max-height:635px){
  #counterTools.till{--fit:.8}
  .till:has(.drawer) .tillKeys{display:none}
  .till:has(.drawer) .tillHousing{padding-block:5px}
@@ -122,4 +141,70 @@
 @media(max-height:390px){
  #counterTools.till{--fit:.75}
  .till:has(.drawer) .tillHousing{display:none}
+ #counterTools.till .drawer .keys{height:215px}
+}
+
+/* Dark calculator housing and inset LCD above the wooden cash drawer. */
+#counterTools .register .calculator{
+ background:linear-gradient(135deg,#4e5051,#272829 64%);border:3px solid #191a1c;
+ border-radius:12px;box-shadow:inset 0 3px #66696a,0 5px #171718
+}
+#counterTools .register .calculator .display{
+ background:#bac3a8;border:4px solid #aaa8a1;box-shadow:inset 0 3px 5px #21282288;
+ color:#26332a;border-radius:4px
+}
+#counterTools .register .calculator button{
+ background:linear-gradient(#5e6061,#393b3d);border:1px solid #151619;border-radius:6px;
+ color:#fffdf4;box-shadow:inset 0 2px #797b7c,0 3px #111;text-shadow:0 1px #151516
+}
+#counterTools .register .calculator button:is(:nth-child(4n),:last-child){background:linear-gradient(#383b3b,#202124)}
+#counterTools .register .calculator button:active{box-shadow:inset 0 2px 3px #111}
+#counterTools .register .woodenDrawer{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:84px 111px;
+ gap:8px;padding:8px;border:3px solid #603c26;border-radius:6px;
+ background:repeating-linear-gradient(177deg,#73381924 0 1px,transparent 1px 4px,#ffedbe42 5px 6px,transparent 7px 12px),
+  linear-gradient(90deg,#cd9257,#edc38c 38%,#d49d61 65%,#f0c995);
+ box-shadow:inset 0 3px #ffe2ab,inset 0 -3px #a56636,0 3px #824821
+}
+.woodenDrawer :is(.rearPocket,.frontPocket){
+ display:grid;position:relative;isolation:isolate;overflow:hidden;
+ background:repeating-linear-gradient(4deg,#8e552630 0 1px,transparent 1px 10px),#c48a55;
+ border:2px solid #6d422b;border-radius:2px;
+ box-shadow:inset 0 7px 0 #86552e,inset 4px 9px 7px #371c12ac,0 2px #fff0c0
+}
+.woodenDrawer .frontPocket{
+ grid-column:1/-1;grid-template-columns:34% repeat(4,minmax(0,1fr));
+ grid-template-rows:repeat(2,1fr);padding:6px 4px 3px 0
+}
+#counterTools .register .woodenDrawer .cashSlot{
+ position:relative;grid-column:auto;min-height:0;overflow:visible;
+ background:none;box-shadow:none;border:0;padding:0
+}
+.woodenDrawer .frontPocket .noteSlot{grid-row:span 2}
+.woodenDrawer .noteSlot{--tilt:-10deg;--paper:#cfb1ec}
+.woodenDrawer .rearPocket:nth-child(2) .noteSlot{--tilt:8deg;--paper:#ff9e99}
+.woodenDrawer .frontPocket .noteSlot{--tilt:-14deg;--paper:#ffbb69}
+/* Offset the underlying folded notes without adding extra interactive money. */
+.woodenDrawer .noteSlot::before,.woodenDrawer .noteSlot::after{
+ content:'';position:absolute;pointer-events:none;z-index:-1;
+ width:84%;height:47px;border-radius:1px;border:1px solid #65432f;
+ background:var(--paper);
+ box-shadow:inset 0 0 0 3px #fff6cc88,inset 0 0 0 4px #66493477,1px 2px 2px #21140e99;
+ transform:translate(-13%,-15%) rotate(calc(var(--tilt) * -2))
+}
+.woodenDrawer .noteSlot::after{transform:translate(15%,4%) rotate(calc(var(--tilt) * -5));filter:brightness(.87)}
+#counterTools .register .woodenDrawer .noteSlot .money{
+ width:93%;height:auto;aspect-ratio:2.18;max-height:57px;margin:0;rotate:var(--tilt);padding:0;
+}
+#counterTools .register .woodenDrawer .coin{
+ width:min(96%,40px);height:auto;aspect-ratio:1;font-size:14px;margin:0 0 4px;padding:0;
+ box-shadow:0 2px var(--edge),0 3px #442918,2px 5px var(--face),2px 6px #4f3121,2px 8px 3px #33201977
+}
+#counterTools .register .woodenDrawer .centavo{width:min(92%,35px);font-size:13px}
+.woodenDrawer .frontPocket .cashSlot:nth-child(3n){rotate:8deg;top:3px}
+.woodenDrawer .frontPocket .cashSlot:nth-child(3n+2){rotate:-7deg;top:-2px}
+.woodenDrawer .money::after{inset:-3px}
+@media(max-height:800px){
+ #counterTools .register .woodenDrawer{grid-template-rows:70px 100px;gap:7px;padding:7px}
+ #counterTools .register .rearPocket .noteSlot .money{max-height:49px;rotate:calc(var(--tilt) * .6)}
 }

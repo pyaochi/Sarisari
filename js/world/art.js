@@ -1,16 +1,54 @@
+// Core SVG art kit and character/backdrop builders for the shop scene.
+// Globals: palette constants (ink, paper, gold), primitive helpers (many, g, r,
+// e, p, txt, hit, grad), shared <defs> gradients/patterns (defs), backdrop art
+// (board, post, flower, tree, house, nightHour, streetHouses, catIsHere,
+// background), storefront pieces (postNotice, creditNotice, storefront,
+// frontDoors, lightSwitch), cat art (catFace, walkingCat, runningCat, shopCat,
+// catArrivalStart) and people/visitors (faceTraits, elderHair, elderDetails,
+// hicBubbles, walkingCustomer, fleeFromCounter, customer, whiteLady,
+// ghostApparition, apparition, hauntWindow, hauntLead, hauntLines, hauntQuotes,
+// customerShout, spiritPosition, outsideVisitor, hauntScene,
+// omenGhostSilhouette, omenBuilders, omenScene).
+// Coordinates: the desktop shop is 1440x1075; the street opening/window is
+// x 0..1440, y 90..510, the sill/counter sits around y 510..716, and the counter
+// customer is drawn around (658, 356) / scared at (911, 401) scale(.75). Most
+// builders return SVG markup strings anchored at local (0,0) and placed by g().
+// Drunk-party visuals: customer(..., 'drunk') and walkingCustomer(..., drunk=true)
+// add .drunkSway, hicBubbles (.hicBubble circles) and flushed features; their
+// CSS keyframes (drunkSway, hicFloat, stagger, tipsy) live in css/style.css.
+// Layer/owner notes: buildShop() injects defs once per SVG root; ids here are
+// referenced via url(#...) across files and must stay stable. background()
+// calls weather helpers (weather, weatherSky, summerKite, summerFlock) and
+// shelfSky references #skyScene/#skyDetails/#weatherSky; apparitions delegate
+// to folklore[kind]() from encounters/folklore.js.
+// Load order: after weather.js and folklore.js, before garden.js/neighborhood/
+// layout/render; all cross-script globals resolve at call time.
+// Shared palette: outline ink, cream paper and gold accent.
 const ink='#70483e', paper='#fff4d9', gold='#ffd478'
+// Build n SVG fragments with a callback and concatenate them (no separator).
 const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
-const g=(x,y,body,t='')=>`<g transform="translate(${x} ${y}) ${t}">${body}</g>`
+// Wrap body in a <g> translated to (x,y), with optional extra transform and class.
+const g=(x,y,body,t='',cls='')=>`<g${cls?` class="${cls}"`:''} transform="translate(${x} ${y}) ${t}">${body}</g>`
+// Rounded <rect> with fill, corner radius a and stroke width s.
 const r=(x,y,w,h,f,a=0,s=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${a}" fill="${f}" stroke-width="${s}"/>`
+// <ellipse> centered at (x,y) with radii w/h, fill f and stroke width s.
 const e=(x,y,w,h,f,s=3)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${f}" stroke-width="${s}"/>`
+// <path> with fill (default none), stroke color (default ink) and stroke width s.
 const p=(d,f='none',s=3,c=ink)=>`<path d="${d}" fill="${f}" stroke="${c}" stroke-width="${s}"/>`
+// Centered <text> with size, font, fill color and optional outline color/width.
 const txt=(x,y,v,size,font='round',color=ink,out='none',sw=0)=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle" font-size="${size}" font-family="${font}" stroke="${out}" stroke-width="${sw}" paint-order="stroke">${v}</text>`
+// Wrap art in a focusable button group (role, tabindex, aria-label, data-id, title).
 const hit=(id,name,body)=>`<g role="button" tabindex="0" aria-label="${name}" data-id="${id}"><title>${name}</title>${body}</g>`
+// Three-stop linearGradient; vertical=true makes it top-to-bottom instead of left-to-right.
 const grad=(id,a,b,c,vertical=false)=>`<linearGradient id="${id}" ${vertical?'x2="0" y2="1"':''}><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`
+// Shared gradients and patterns (sky, wood, glass, hair, creature fills, glows, grain, bars).
+// buildShop() injects this once before gardenDefs; gradient/pattern ids are global references.
 const defs=`<defs>
 ${grad('wood','#ffe6b5','#f8d29c','#e8b47e',true)}
 ${grad('beam','#bf895f','#edbd8a','#bb805b')}
 ${grad('cabinet','#f6cd97','#ebbb88','#d69e74',true)}
+${grad('drawerWell','#3c1e14','#6b3b26','#935b3a',true)}
+${grad('drawerLip','#2c140c00','#2c140c38','#2c140c78',true)}
 ${grad('sky','#b7dfd8','#fff6d5','#ffdfa9',true)}
 ${grad('upperSky','#7ac9ea','#b7e5f2','#faefd3',true)}
 ${grad('noon','#379eda','#ace4fa','#fff0bc',true)}
@@ -47,34 +85,45 @@ ${many(9,i=>p(`M${i*73%260-50} ${i*19%63} q34 -5 73 -1 t85 -1`,'none',1.6,i%3?'#
 ${e(132,32,18,3,'#913c2330',0)+e(131,32,8,1.6,'#82341555',0)}</pattern>
 <pattern id="bars" width="46" height="46" patternUnits="userSpaceOnUse">${p('M0 46V0H46','none',9,'#534b3c')+p('M0 46V0H46','none',5,'#94a193')}</pattern>
 </defs>`
+// Wooden board: rounded rect filled with f, grain overlay and top highlight; used for shelves, signs and furniture.
 function board(x,y,w,h,f='url(#wood)'){
  return r(x,y,w,h,f,3)+r(x,y,w,h,'url(#grain)',3,0)+p(`M${x+4} ${y+4}h${w-8}`,'none',3,'#ffdc93aa')
 }
+// Vertical beam post with rotated grain overlay; frames the storefront opening.
 function post(x,w){
  return r(x,75,w,470,'url(#beam)')+g(x+w,75,r(0,0,470,w,'url(#grain)',0,0),'rotate(90)')+p(`M${x+6} 80v455`,'none',3,'#ffcb88')
 }
+// Five-petal flower accent; used for hair, shirt pockets, the sign and staff art.
 function flower(x,y,size=1){
  return g(x,y,many(5,i=>g(0,0,e(0,-8,5,8,'#fff3cb',0),`rotate(${i*72})`))+e(0,0,5,5,'#ffae28',0),`scale(${size})`)
 }
+// Painted palm tree; background() wraps it in .windPalm so it bends with the weather CSS vars.
 function tree(x,y,k){
  return g(x,y,p('M-12 200Q40 60 0 0Q55 60 10 200Z','#b78753',2,'#977249')+many(8,i=>g(0,0,p('M0 0Q40 -68 129 -4Q100 -16 85 -12L70 -28L76 -12L51 -14L39 -28L42 -12Z',i%2?'#80b560':'#579561',1,'#527e4a')+p('M0 0Q36 -40 105 -13','none',2,'#b4cf71'),`rotate(${i*45})`)),`scale(${k})`)
 }
+// Background neighbor house with roof, three window frames and wall strips; scaled by k around its base.
 function house(x,y,k,roof,wall){
  return g(x,y,r(0,0,245,144,wall)+r(0,0,245,16,'#995c4033',0,0)+many(3,i=>g(18+i*78,27,r(0,0,48,68,'#ffeed2')+r(5,6,38,54,'#80b6b6')+p('M24 6V60M5 33H43','none',4,'#f9dcaa')))+p('M-24 0L20 -60H217L266 0Z',roof)+many(13,i=>p(`M${i*15+26} -58L${i*21-7} -1`,'none',4,'#fff4b54d'))+r(-24,-2,290,10,'#ffce8b'),`scale(${k})`)
 }
+// Hour (19:00) when the night sky and lit house windows are fully in, and the window cat's day ends.
 const nightHour=19
 // Anchor the houses and their lit windows to the same ground line behind the curb.
 const streetHouses=[
  [322,.82,'#e17952','#ffdfa4'],[826,.83,'#e6734d','#ffe5b1'],
  [45,.74,'#67ada3','#ffffc5'],[1140,.88,'#d96e44','#ffdda1']
 ].map(([x,k,roof,wall])=>[x,439-144*k,k,roof,wall])
+// True during the window cat's hours (08:00 up to 19:00); used by shopCat(), syncCat() and street-life placement.
 const catIsHere=()=>minutes()>=480&&minutes()<nightHour*60
+// Street backdrop for #backdrop: layered sky gradients, sun/moon/stars, clouds, hills, wind palms, houses, hedges, summer kites/flock and #weatherSky. Also embeds #skyScene/#skyDetails reused by shelfSky; called by refreshStreetTime().
 function background(){
  const hour=minutes()/60
+ // Linear 0..1 ramp of the current hour between start and end, clamped at both ends.
  const fade=(start,end)=>Math.min(1,Math.max(0,(hour-start)/(end-start)))
  const noon=fade(8,12),dusk=hour<8?1-fade(5,7.5):fade(14,17.5)
  const night=hour<8?1-fade(5,6.5):fade(17.5,nightHour)
+ // Wrap body in a group with opacity, or return an empty string when opacity is 0.
  const layer=(opacity,body)=>opacity?`<g opacity="${opacity}">${body}</g>`:''
+ // Full-width sky gradient rectangle for a palette id in defs.
  const sky=id=>r(-5,65,1450,480,`url(#${id})`)
  const sunX=604+(hour-8)*17,sunY=181+3*(hour-12)**2
  const cloud=p('M0 0Q0 -23 40 -20C38 -69 105 -76 117 -37Q153 -58 165 -18Q209 -19 212 0Z',dusk>.5?'#ffcf92':'#fffce6',0)
@@ -111,6 +160,7 @@ function background(){
  layer(.62*night,r(0,90,1440,445,'#141444',0,0))+
    layer(night,streetHouses.map(([x,y,k])=>g(x,y,many(3,i=>g(23+i*78,33,r(0,0,38,54,'#ffdb81',1,0)+p('M19 0V54M0 27H38','none',4,'#996042'))),`scale(${k})`)).join(''))
 }
+// Paper notice board on a wooden post with role="img" and aria-label; body is drawn over the paper. Also reused by the Acash sign.
 function postNotice(label,body,half=26,paint='#fff0c1',trim=ink){
  return `<g role="img" aria-label="${label}" pointer-events="none">`+
   r(-55,2-half,110,half*2+1,'#955435',6,2)+r(-55,-half,110,half*2-1,paint,6,3)+
@@ -118,10 +168,12 @@ function postNotice(label,body,half=26,paint='#fff0c1',trim=ink){
   [-46,46].map(x=>e(x,0,2.4,2.4,trim,0)).join('')+
   body+'</g>'
 }
+// Tilted "WALANG UUTANG" (no credit) signed notice hung near the left storefront post.
 function creditNotice(){
  return g(428,354,postNotice('Walang uutang',
   txt(0,-3,'WALANG',18,'pack','#843b29')+txt(0,17,'UUTANG',21,'pack','#ad3428')),'rotate(-3)')
 }
+// Storefront shell: mesh side walls, beam posts, credit notice, board strips and #tableBoards; called once by buildShop().
 function storefront(){
  return r(0,90,408,445,'url(#bars)')+r(1020,90,425,445,'url(#bars)')+
   post(367,122)+post(1007,44)+creditNotice()+board(475,510,538,32)+
@@ -129,6 +181,7 @@ function storefront(){
   `<g id="tableBoards">`+board(-200,535,1840,151)+board(-200,686,1840,25,'#bf6f3a')+
   p('M0 601H1440M0 662H1440','none',2,'#ac5c33aa')+'</g>'
 }
+// Sliding mesh door panel, top board and grab handle (#frontDoors, .slidingDoor) clipped to #doorOpening; CSS moves it via --door-position, layout.js drags it.
 function frontDoors(){
  const panel='<g class="slidingDoor meshDoor">'+
   r(0,0,518,380,'url(#bars)',0,0)+
@@ -141,6 +194,7 @@ function frontDoors(){
    r(490,282,24,90,'#714833',8,3)+r(497,298,10,56,'#edc384',5,2)+
    '</g></g>'
 }
+// Wall light switch (data-id=toggleLights) with rocker/indicator and an oversized invisible #lightTarget hit rect resized in resize().
 function lightSwitch(){
  return hit('toggleLights','Toggle shop lights',
   '<g id="lightSwitch">'+r(1012,359,35,65,'#fff0d1',7,3)+
@@ -149,10 +203,13 @@ function lightSwitch(){
   '<circle class="lightIndicator" cx="1029.5" cy="415" r="5" fill="#ffcc23"/></g>'+
   '<rect id="lightTarget" x="1007" y="350" width="44" height="83" fill="transparent" pointer-events="all"/>')
 }
+// Small heart accent path scaled by size; used on the shop cat and in staff art.
 function heart(x,y,size=1,color='#ff8091'){
  return g(x,y,p('M0 15C-43 -8 -12 -26 0 -10C12 -26 43 -8 0 15Z',color,2.6),`scale(${size})`)
 }
+// Timeline timestamp (ms) when the window cat began arriving; null means no arrival animation.
 let catArrivalStart=null
+// Front-facing cat head with blinking eyes; used by shopCat() and runningCat().
 function catFace(){
  const cream='#fff4d9',ginger='#f6a459'
  return p('M-57 -6L-56 -48Q-55 -58 -46 -53L-22 -35Q0 -42 22 -35L46 -53Q55 -58 56 -48L57 -6C77 55 -77 55 -57 -6Z',cream,4)+
@@ -164,6 +221,7 @@ function catFace(){
    p('M45 9L67 6M45 15L65 20','none',2.6),`scale(${s} 1)`)).join('')+
   p('M-10 11Q-8 19 0 11Q8 19 10 11','none',3)+p('M-4 6H4L0 10Z','#e57774',2)
 }
+// Side-walking cat with front and rear views for the window cat's approach/exit; CSS .catWalkBody/.catRunner animates it.
 function walkingCat(back=false){
  const cream='#fff4d9',ginger='#f6a459'
  const leg=(x,near,front)=>g(x,18,`<g class="catWalkLeg ${near?'near':'far'} ${front?'frontLeg':'backLeg'}">`+
@@ -181,6 +239,7 @@ function walkingCat(back=false){
    '<g class="blink">'+e(10,-5,4,6,ink,0)+e(11,-7,1.5,2,cream,0)+'</g>'+
    e(34,6,4,3,'#b76865',1)+p('M28 15L42 17M25 19L39 24','none',2))+'</g>'
 }
+// Running cat with front/rear views and alternating legs for cat run art; not currently called by shopCat() (kept for reuse).
 function runningCat(back=false){
  const cream='#fff4d9',ginger='#f6a459'
  const legs=(rear)=>[-1,1].map((side,i)=>g(side*(rear?25:20),rear?6:21,
@@ -198,6 +257,7 @@ function runningCat(back=false){
   (back?'<g class="catRunTail">'+p('M0 20Q32 6 18 -25Q8 -43 25 -52','none',15,ink)+
    p('M0 20Q32 6 18 -25Q8 -43 25 -52','none',10,ginger)+'</g>':'')+'</g>'
 }
+// Window-cat SVG for #catScene: seated cat with tail, paws and heart plus hidden walking poses (.catArrival/.catDeparture via CSS vars); returns '' outside catIsHere() and updates state.catArrivalDay once per day.
 function shopCat(){
  if(!catIsHere())return ''
  const cream='#fff4d9',ginger='#f6a459',head=catFace()
@@ -224,8 +284,11 @@ function shopCat(){
   [-1,1].map(s=>g(30*s,40,`<g class="catPaw ${s<0?'left':'right'}">`+e(0,0,15,11,cream)+p('M-4 5V10M4 5V10','none',2)+'</g>')).join('')+
    heart(0,40,.55)+'</g>'+walkingCat()+walkingCat(true)+'</g>')+'</g>'
 }
+// Reserved customer ids 5 (lola) and 6 (lolo) for the two elder neighbors; regular ids are 0-4.
 const lolaId=5,loloId=6
+// Return 'lola' or 'lolo' for the elder customer ids, otherwise null.
 const elderKind=id=>id===lolaId?'lola':id===loloId?'lolo':null
+// Deterministically derive skin, shirt, hair length, eyes, brows, nose, mouth and extra traits from customer id and look seed; elder ids return lola/lolo traits instead.
 function faceTraits(c,seed=0){
  const n=(Math.imul((seed|0)+17,2654435761)+Math.imul((c|0)+3,40503))>>>0
  const t=(shift,count)=>Math.floor(n/2**shift)%count
@@ -239,6 +302,7 @@ function faceTraits(c,seed=0){
  const shirt=['#fe8569','#5abfc1','#f3b642','#87ad65','#ba91dc'][c]
  return {skin,shirt,long:t(0,2)===0,eyes:t(3,4),brows:t(6,3),nose:t(9,3),mouth:t(12,4),extra:t(16,6)}
 }
+// Silver hair for lola (top bun) or lolo (short side tufts), with profile variants for walking poses.
 function elderHair(kind,profile=false){
  const silver='url(#silverHair)',shine='#fff9ed'
  if(kind==='lola'){
@@ -256,6 +320,7 @@ function elderHair(kind,profile=false){
   [-1,1].map(s=>g(0,0,p('M76 16Q58 -26 60 -54Q72 -51 79 -39L83 -52Q103 -25 87 11Z',silver,4)+
    p('M76 -28L80 -11','none',5,shine),`scale(${s} 1)`)).join('')
 }
+// Wrinkles plus lola's earrings or lolo's mustache; profile=true uses the side-view face offsets.
 function elderDetails(kind,profile=false){
  const wrinkles='#a55b43'
  if(profile)return p('M22 -24Q39 -29 57 -24M16 24L22 22M18 29L24 26','none',2,wrinkles)+
@@ -265,29 +330,71 @@ function elderDetails(kind,profile=false){
   (kind==='lola'?[-1,1].map(s=>e(s*82,34,6,6,paper,2)).join(''):
    p('M0 37C-12 28 -23 43 -35 40Q-22 54 0 42Q22 54 35 40C23 43 12 28 0 37Z','url(#silverHair)',2.2))
 }
+// Three rising bubbles beside the head read as a tipsy hiccup.
+function hicBubbles(x,y,scale=1){
+ return g(x,y,many(3,i=>`<circle class="hicBubble b${i}" cx="${i*13}" cy="${-i*17}" r="${7-i*1.6}" fill="#fff7dc" fill-opacity=".92" stroke="#8a5f4a" stroke-width="2"/>`),`scale(${scale})`)
+}
 // The window sill hides the lower body as customers pass from left to right.
-function walkingCustomer(c,seed,scared=false){
+// Pass drunk=true for guests who have already finished an alcoholic round.
+function walkingCustomer(c,seed,scared=false,angry=false,drunk=false){
   const {skin,shirt:top,long,eyes,extra,elder}=faceTraits(c,seed)
   const shirt=wetDay()?coatColor(seed):top
  const hair=long?
   'M-29 52Q-39 12 -24 -3Q20 -13 41 -50Q52 -22 86 -12C84 -117 -64 -135 -91 -39Q-103 -4 -91 29Q-90 82 -117 112Q-86 144 -38 127L-20 91Z':
   'M-30 50L-35 3Q14 -5 37 -47Q43 -22 77 -9L72 -28L94 -10Q94 -87 14 -104L-4 -117L-37 -98L-72 -99L-64 -87Q-97 -68 -98 -29L-108 -12L-95 -16Q-94 32 -59 55L-56 39Z'
-  return rainGear(seed)+umbrellaArm(seed,skin,true)+p('M-60 172Q-64 75 -7 72Q59 65 61 172Z',shirt,4)+
+  const art=rainGear(seed)+umbrellaArm(seed,skin,true)+p('M-60 172Q-64 75 -7 72Q59 65 61 172Z',shirt,4)+
   p('M-15 66Q12 104 37 81L37 58Z',paper)+flower(42,122,.64)+
   `<g class="swing">`+p('M-29 120L-30 185Q-23 209 -2 191L4 120Z',skin,4)+
   p('M-42 127Q-44 82 -13 84Q16 85 13 130Z',shirt,4)+'</g>'+
   p('M-58 7Q-65 -93 20 -87Q81 -84 82 12L94 25Q96 31 82 33C78 91 -42 92 -58 7Z',skin,4)+
   (elder?elderHair(elder,true):p(hair,'url(#hair)',4)+p('M-75 -46Q-56 -82 -17 -83M-5 -84L7 -83','none',8,'#a95636'))+
   e(-29,18,15,19,skin)+p('M-36 19Q-32 8 -24 19','none',3,'#c5664e')+
-  p(scared?'M32 -18Q39 -10 57 -12':'M34 -6Q46 -14 56 -6','none',3)+
-  (scared?e(47,16,17,19,'white',3)+e(54,16,7,10,'#30182a',0):
-   eyes===3?p('M37 19Q46 6 55 19','none',4):e(47,16,10,13,'#40202a',1)+e(50,12,4,4,'white',0))+
-  e(31,37,15,9,'#ff8b88',0)+(scared?e(63,48,9,11,'#512038',3):p('M59 44Q66 51 77 45','none',3))+
+  (drunk?
+   p('M32 -2Q44 -12 58 -7','none',3.4)+
+   e(47,17,12,11,'#fffdf3',2.6)+e(52,21,5,5,'#40202a',1)+e(50,18,2,2,'white',0)+
+   p('M35 13Q48 20 60 11','none',3.6,'#3b1f1a')+
+   e(31,37,15,9,'#ff5f74',0)+e(8,36,12,8,'#ff5f7499',0)+
+   p('M56 46Q63 37 70 46Q76 56 86 43','none',3.6)+p('M66 50Q70 58 76 51','#ff8b88',1.6):
+   p(angry?'M32 -13Q43 -3 60 1':scared?'M32 -18Q39 -10 57 -12':'M34 -6Q46 -14 56 -6','none',angry?5:3)+
+   (scared?e(47,16,17,19,'white',3)+e(54,16,7,10,'#30182a',0):
+    eyes===3&&!angry?p('M37 19Q46 6 55 19','none',4):e(47,16,10,13,'#40202a',1)+e(50,12,4,4,'white',0))+
+   e(31,37,15,9,'#ff8b88',0)+(scared?e(63,48,9,11,'#512038',3):p(angry?'M55 51Q64 40 77 46':'M59 44Q66 51 77 45','none',3)))+
   ([2,5].includes(extra)?e(49,16,20,19,'none',3)+p('M29 15L-17 11'):'')+
   ([1,5].includes(extra)?many(3,i=>e(23+i*8,34+i%2*4,2,2,'#b4643f',0)):'')+
   (extra===3?e(-29,37,5,5,'#ffd65e',2):extra===4?e(24,35,2.6,2.6,'#5a3120',0):'')+
   (elder?elderDetails(elder,true):long?flower(-57,-35,1.08):'')
+ return drunk?`<g class="drunkSway">${art+hicBubbles(96,-34,.9)}</g>`:art
 }
+// Face the shop on the final approach. Swing each arm with the opposite foot.
+function frontWalker(who,drunk){
+ const {skin}=faceTraits(who.customer,who.look)
+ const sides=[-1,1].map(side=>{
+  const leg=r(10,168,44,110,'#526b91',16,4)+r(9,253,46,13,'#92aaca',4,3)+
+   r(8,270,52,32,'#e56b44',14,4)+p('M21 278H43M21 286H43','none',4,paper)+r(6,295,56,11,paper,5,3)
+  const arm=r(65,115,28,78,skin,14,4)+e(79,190,16,18,skin,3)
+  return g(0,0,`<g class="frontStep">${leg}</g><g class="frontArm">${arm}</g>`,`scale(${side} 1)`,side<0?'leftStride':'rightStride')
+ }).join('')
+ const face=customer(drunk?'drunk':'',{customer:who.customer,look:who.look},false,true)
+ return `<g class="frontWalk"><g class="frontBob">${sides}${r(-60,154,120,45,'#364361',14,4)}${g(-658,-356,face)}</g></g>`
+}
+// Table walks start far enough from the sill to see both shoes. Mirror the
+// whole figure for leftward travel so the knees and toes always point forward.
+function tableWalker(who,facing,drunk,scared=false){
+ const leg=(far)=>{
+  const denim=far?'#364361':'#526b91'
+  return `<g class="stepLeg ${far?'far':'near'}">`+
+   r(-20,-10,40,76,denim,15,4)+
+   `<g transform="translate(0 55)"><g class="stepKnee">`+
+   r(-18,-12,36,69,denim,12,4)+r(-19,39,38,12,'#92aaca',4,3)+
+   p('M-17 52H14L26 59Q44 59 41 74H-20Z',far?'#994635':'#e56b44',4)+
+   p('M9 55L5 61M19 59L16 65','none',4,paper)+
+   r(-21,69,63,10,paper,4,3)+'</g></g></g>'
+ }
+ return `<g transform="scale(${facing} 1)"><g class="footsteps">`+
+  g(0,175,g(-12,0,leg(true))+r(-53,-20,106,44,'#364361',17,4)+g(12,0,leg(false)))+
+   walkingCustomer(who.customer,who.look,scared,false,drunk)+'</g></g>'
+}
+// Clear #passers and play the frightened run (or static frames with reduced motion) after a haunt or non-robber threat; removes the temporary .startled and .shout nodes as they finish.
 function fleeFromCounter(svg){
  const passers=svg.querySelector('#passers')
  passers.replaceChildren()
@@ -313,28 +420,74 @@ function fleeFromCounter(svg){
   if(event.animationName==='dashAway')runner.remove()
  })
 }
-function customer(mood='',who=state,calling=false){
+// Draw the same bent fist for either participant, mirrored by the caller.
+function swingingArm(skin){
+ return r(-65,-12,70,24,skin,12,4)+e(-69,0,17,17,skin,4)+
+  p('M-78 -6H-68M-79 2H-70','none',2)
+}
+// Build the rumble around a local origin so the dust can roll independently
+// of the fists, shoes and stars bursting through its outline.
+function rumbleCloud(skin,otherSkin){
+ const shoe=r(-48,-12,54,24,'#536d95',5,4)+
+  p('M-43 -15H-66Q-77 -14 -76 -4V24Q-74 37 -61 35Q-51 34 -51 22L-43 9Z','#dc5836',4)+
+  r(-79,-15,8,50,paper,4,3)+p('M-55 -4H-47M-57 4H-49','none',3,paper)
+ const limbs=[[-78,-47,37,swingingArm(skin)],[67,36,207,swingingArm(otherSkin)],
+  [44,-65,119,shoe],[-69,36,-35,shoe]].map(([x,y,angle,art],i)=>
+   g(x,y,`<g class="rumbleLimb" style="animation-delay:${-i*.17}s">${art}</g>`,`rotate(${angle})`)).join('')
+ const dust=p('M-102 30C-139 14 -124 -43 -90 -42C-95 -79 -50 -104 -26 -82C-7 -119 58 -97 57 -66C98 -80 125 -37 104 -12C147 13 117 62 87 59C78 94 34 102 13 81C-9 112 -63 93 -61 68C-94 88 -126 57 -102 30Z','#dfbea1',5)+
+  p('M-102 30C-139 14 -124 -43 -90 -42C-95 -79 -50 -104 -26 -82C-7 -119 58 -97 57 -66C98 -80 125 -37 104 -12Q120 14 83 27Q78 62 38 50Q0 89 -36 46Q-64 58 -81 27Z','#fff1cf',0)+
+  p('M-91 -42Q-74 -41 -69 -24M-26 -82Q-12 -74 -12 -63M57 -66Q39 -59 44 -44M-72 15Q-53 -3 -40 17T-9 23M22 -21Q51 -30 64 1M12 81Q19 64 38 64','none',4,'#bc8866')+
+  p('M-75 -53Q-70 -72 -49 -71M2 -84Q24 -92 37 -77M72 -53Q88 -52 91 -35','none',8,'#fffefa')
+ const sparks=many(8,i=>g(0,0,`<g class="rumbleSpark" style="animation-delay:${-i*.24}s">`+
+  (i%2?e(0,0,13,10,'#ffefce',3)+e(23,7,6,5,paper,2):
+   p('M0 -23L7 -7L23 -5L11 6L15 22L0 13L-15 22L-11 6L-23 -5L-7 -7Z','#ffcf37',3))+'</g>',`rotate(${i*45+18})`))
+ return g(-8,22,`<g class="rumbleCloud" pointer-events="none">${limbs}<g class="rumbleDust">${dust}</g>${sparks}</g>`)
+}
+// Reuse the angry face and drunk balance. The arm reaches the first queue
+// position on the left; the recoil and small impact mark share that timing.
+function drunkOutburst(){
+ if(state.walkout.bruised)return g(74,0,customer('bruised'),'','drunkOutburst bruisedGuest')
+ const skin=faceTraits(state.customer,state.look).skin
+ const arm=state.walkout.hit?g(-71,120,`<g class="shoveArm">${swingingArm(skin)}</g>`):''
+ const impact=state.walkout.hit?g(-126,53,`<g class="impactMark">`+
+  p('M-14 -6L-34 -15M-6 -15L-14 -36M8 -14L18 -32','none',7,'#ffcc53')+'</g>'):''
+ // Only the first shopper joins the scuffle; the others keep their places.
+ const target=state.line?.[0]
+ const cloud=state.walkout.fight&&target?rumbleCloud(skin,faceTraits(target.customer,target.look).skin):''
+ const guest=`<g class="drunkOutburst">${g(-658,-356,customer('angry'))}${hicBubbles(98,-58)}${arm}</g>`
+ return g(658,356,guest+impact+cloud)
+}
+// Draw a customer with mood, clothing and the current payment or waiting pose.
+function customer(mood='',who=state,calling=false,waiting=false){
  const traits=faceTraits(who.customer,who.look)
  const {skin,shirt,long,elder}=traits
- const scared=mood==='scared'
- const brows=[-1,1].map(i=>g(i*39,16,p(scared?
+ const scared=mood==='scared'||mood==='surprised'||mood==='witness'
+ const bruised=mood==='bruised'
+ const hurt=mood==='hurt'||bruised
+ const brows=[-1,1].map(i=>g(i*39,16,p(scared||hurt?
   (i<0?'M-15 -26Q-1 -26 11 -38':'M-11 -38Q1 -26 15 -26'):mood==='angry'?
   (i<0?'M-12 -27L12 -14':'M-12 -14L12 -27'):
   mood==='sneaky'?
    (i<0?'M-12 -21H12':'M-12 -29Q0 -37 12 -29'):
+  mood==='drunk'?
+   (i<0?'M-11 -17Q0 -28 11 -22':'M-11 -22Q0 -28 11 -17'):
    ['M-11 -22Q0 -30 11 -22','M-12 -24H12','M-12 -23Q0 -31 12 -23'][traits.brows],
-  'none',mood==='angry'?4.2:mood==='sneaky'?3.2:[3,3.4,4.4][traits.brows],mood?'#3b1f1a':ink))).join('')
+  'none',mood==='angry'?4.2:mood==='sneaky'?3.2:mood==='drunk'?3.4:[3,3.4,4.4][traits.brows],mood?'#3b1f1a':ink))).join('')
   const eyes=traits.eyes===3?p('M-11 4Q0 -12 11 4','none',5):
    e(0,0,[10,12,13][traits.eyes],[14,12,15][traits.eyes],'#40202a',1)+
    e(0,7,7,4,'#97534b',0)+e(-3,-5,4.7,4.7,'#fff',0)+e(4,4,2.5,2.5,'#fff5cf',0)
- const openEye=scared?
+ const openEye=hurt?p('M-12 -8L10 0L-12 8','none',5)+
+  p('M-14 9Q-27 26 -14 27Q-3 26 -14 9Z','#97e4ff',2):mood==='drunk'?
+  e(0,3,12,9,'#fffdf3',2.6)+e(1,5,5,5,'#3e201f',1)+e(-1,3,2,2,'white',0):scared?
   e(0,0,17,20,'#fffdf3',3)+e(-6,0,7,10,'#30182a',1)+e(-8,-5,2.7,3,'white',0):mood==='angry'?
   e(0,1,8,9.5,'#3e201f',1)+e(-2,-2,3,3,'white',0)+e(2,6,2.8,1.8,'#985335',0):
   mood==='sneaky'?
    e(4,2,8,9,'#3e201f',1)+e(2,-1,2.8,2.8,'white',0)+e(6,6,2.6,1.8,'#985335',0):eyes
- const lid=mood==='angry'?p('M-10 -5H10','none',3.2,'#3b1f1a'):mood==='sneaky'?p('M-5 -5H13','none',3.2,'#3b1f1a'):''
+ const lid=mood==='drunk'?p('M-11 -2Q0 4 11 -2','none',3.4,'#3b1f1a'):mood==='angry'?p('M-10 -5H10','none',3.2,'#3b1f1a'):mood==='sneaky'?p('M-5 -5H13','none',3.2,'#3b1f1a'):''
  const nose=[p('M-2 27L2 30Q1 33 -2 32','none',2.6),p('M-3 31Q0 34 3 31','none',2.6),p('M0 25V31Q0 34 4 32','none',2.4)][traits.nose]
- const mouth=scared?
+ const mouth=hurt?p('M-19 53Q0 29 19 53Q20 63 10 60Q0 56 -10 60Q-20 63 -19 53Z',paper,3)+
+  p('M-13 54Q0 48 13 54','none',2):mood==='drunk'?
+  p('M-14 45Q-5 39 1 47Q7 55 15 43','none',3.4)+p('M-7 55Q0 63 8 54','#ff8b88',2):scared?
   e(0,53,12,15,'#512038',3)+p('M-8 61Q0 53 8 61Q0 71 -8 61Z','#ff9392',0):mood==='angry'?
   p('M-14 50Q0 38 14 50','none',3.4):
   mood==='sneaky'?
@@ -349,7 +502,14 @@ function customer(mood='',who=state,calling=false){
   e(-39,16,21,19,'none',2.8)+e(39,16,21,19,'none',2.8)+p('M-18 16H18M-60 14L-80 10M60 14L80 10','none',2.6):''
  const earrings=traits.extra===3?e(-83,36,4.5,4.5,'#ffd65e',2.2)+e(83,36,4.5,4.5,'#ffd65e',2.2):''
  const mole=traits.extra===4?e(24,35,2.6,2.6,'#5a3120',0):''
- const moodMark=scared?
+ // Mirror the black eye and cheek bandage so both faces read clearly together.
+ const moodMark=bruised?g(0,0,
+   e(-39,18,24,21,'#ad6088',0)+e(-39,19,19,15,'#774878',0)+
+   p('M-54 17Q-39 25 -24 16','none',5,'#361d33')+
+   p('M-48 26L-45 30M-41 27L-38 31','none',2,'#e298ac')+
+   g(45,41,r(-19,-8,38,16,'#ffdda3',5,2)+r(-7,-7,14,14,'#e6a369',2,0)+
+    e(-13,0,1.7,1.7,ink,0)+e(13,0,1.7,1.7,ink,0),'rotate(-22)'),
+   `scale(${who===state?1:-1} 1)`,'bruisedFace'):mood==='drunk'?hicBubbles(106,-66,.95):scared?
   g(78,-10,p('M0 -22Q-22 9 0 11Q22 9 0 -22Z','#92e6ff',3,'#446791')+e(-4,1,2,4,'white',0),'rotate(-18)')+
   g(-102,-71,p('M-14 1L-32 -18M0 -8L-7 -39M-19 18L-45 13','none',12,'#783f37')+
    p('M-14 1L-32 -18M0 -8L-7 -39M-19 18L-45 13','none',6,'#ffe273')):mood==='angry'?
@@ -363,19 +523,21 @@ function customer(mood='',who=state,calling=false){
  p(long?'M-85 7C-106 -49 -61 -111 -5 -104C65 -111 105 -52 85 6Q62 -6 55 -30Q56 -18 65 -11Q28 -20 14 -52Q11 -26 -26 -15Q-14 -29 -13 -41Q-38 -7 -71 -4L-66 -17Z':'M-85 8Q-101 -20 -86 -58L-100 -57Q-86 -89 -49 -94L-60 -107Q-18 -124 7 -104Q89 -100 94 -37L101 -13L79 9L66 -29L42 -22L48 -42Q18 -15 -26 -16L-13 -35L-60 -17L-59 -29Z','url(#hair)',4)+
   p('M-64 -54Q-42 -87 -5 -84M7 -85L19 -83','none',9,'#a95636'))+
  brows+
-  [-1,1].map(i=>g(i*39,16,e(11*i,22,17,10,mood==='angry'?'#ef6c5c':'#ff8b88',0)+g(11*i,22,p('M-7 2L-5 -2M-1 2L1 -2M5 2L7 -2','none',2,'#ffd0b2'))+`<g class="blink">${openEye}</g>`+lid)).join('')+
- nose+mouth+moodMark+freckles+glasses+earrings+mole+
+   [-1,1].map(i=>g(i*39,16,e(11*i,mood==='drunk'?25:22,17,mood==='drunk'?12:10,mood==='drunk'?'#ff5f74':mood==='angry'?'#ef6c5c':'#ff8b88',0)+g(11*i,22,p('M-7 2L-5 -2M-1 2L1 -2M5 2L7 -2','none',2,'#ffd0b2'))+(hurt?g(0,0,openEye,`scale(${-i} 1)`):`<g class="blink">${openEye}</g>`)+lid)).join('')+
+ nose+(mood==='drunk'?`<g class="partyMouth">${mouth}${e(0,48,10,8,'#713333',2)}</g>`:mouth)+moodMark+freckles+glasses+earrings+mole+
   (elder?elderDetails(elder):long?flower(-70,-39,1.08):'')
   const scanning=who===state&&state.qrOffer
-  const restingHands=[-1,1].filter(side=>side===-1?!wetDay():!calling&&!scanning)
-   return g(scared?911:658,scared?401:356,rainGear(who.look)+(long&&!elder?p('M-88 5L-107 121Q-100 154 0 154Q100 154 107 121L88 5Z','#48201e'):'')+
+  const restingHands=waiting?[]:[-1,1].filter(side=>side===-1?!wetDay():!calling&&!scanning)
+   const body=rainGear(who.look)+(long&&!elder?p('M-88 5L-107 121Q-100 154 0 154Q100 154 107 121L88 5Z','#48201e'):'')+
  p('M-64 169L-67 147L-97 132Q-85 84 -32 79H32Q85 84 97 132L67 147L64 169Z',shirt,4)+
   p('M-37 79Q0 128 37 79L24 73H-24Z',paper)+p('M-24 57V80Q0 105 24 80V57Z',skin)+flower(34,126,.72)+
   p('M-58 122L-54 150M58 122L54 150')+
   rainGear(who.look,true)+head+umbrellaArm(who.look,skin)+
   (scanning?customerQRPhone(skin):'')+
-    (who===state&&(state.cashOffer||state.walkout?.tender)?customerCash(skin):restingHands.map(i=>g(0,0,p('M85 137Q108 164 76 169L21 169Q6 171 3 160Q2 151 17 150L49 148L62 144L66 133Z',skin)+p('M15 162L16 168M25 162V168','none',2),`scale(${i} 1)`)).join('')),
-   scared?'scale(.75)':'')
+    (who===state&&(state.cashOffer||state.walkout?.tender)?customerCash(skin):restingHands.map(i=>g(0,0,p('M85 137Q108 164 76 169L21 169Q6 171 3 160Q2 151 17 150L49 148L62 144L66 133Z',skin)+p('M15 162L16 168M25 162V168','none',2),`scale(${i} 1)`,i<0?'leftHand':'')).join(''))
+   const fleeing=mood==='scared'
+   return g(fleeing?911:658,fleeing?401:356,mood==='drunk'?`<g class="drunkSway">${body}</g>`:body,
+    fleeing?'scale(.75)':'',mood==='surprised'?'roachShock':who===state&&!scared?'counterGuest':'')
 }
 
 // After-hours visitors. Their faces sit where a customer's face would be, so the
@@ -395,6 +557,7 @@ function whiteLady(shadow=false){
   (shadow?'':p('M-4 -181C-39 -173 -25 -102 -45 -67M8 -180Q34 -168 33 -119T51 -34M19 -172Q43 -107 46 -83','none',1.5,'#86869844')+
    p('M-28 -124Q-23 -35 -46 1M-35 -133Q-68 -76 -51 -16M31 -129Q34 -75 51 -55T45 -8','none',1.6,dark))+'</g></g>'
 }
+// Full in-window ghost apparition: cold glow aura plus the white lady and her local gradients; used by apparition('ghost').
 function ghostApparition(){
  return `<g class="apparition apparition-ghost" aria-hidden="true">
   <defs>
@@ -404,22 +567,30 @@ function ghostApparition(){
   <ellipse class="ghostAura" cx="0" cy="0" rx="135" ry="185" fill="url(#coldGlow)" stroke="none"/>
   ${whiteLady()}</g>`
 }
+// Build the in-window apparition for a haunt kind; 'ghost' uses ghostApparition(), other kinds call folklore[kind]().
 function apparition(kind){
  if(kind==='ghost')return ghostApparition()
  return `<g class="apparition apparition-${kind}" aria-hidden="true">${folklore[kind]()}</g>`
 }
+// Night haunt window [start,end] in minutes after midnight (01:00-04:00) and the warning lead time in seconds.
 const hauntWindow=[60,240],hauntLead=6
+// Two-line Tagalog pleas for the apparition speech bubble, joined into hauntQuotes keys.
 const hauntLines=[['Hindi ka pa','magsasara?'],['May hinihintay','ka ba?']]
+// Joined quote strings stored in state.haunt.quote; hauntScene() finds the split lines back by index.
 const hauntQuotes=hauntLines.map(lines=>lines.join(' '))
+// Comic "AAAH!" shout burst placed by default at (883,227); used by hauntScene() and the holdaper threat scene.
 function customerShout(y=227,scale=1){
  return g(883,y,`<g class="shout">`+
   p('M-114 2L-146 -41L-68 -34L-47 -71L-6 -41L49 -73L57 -40L134 -57L112 -8L153 19L82 26L91 60L21 44L32 89L-15 48L-87 66L-75 33L-145 44Z','#fff1ad',5,'#91332d')+
   txt(0,20,'AAAH!',66,'pack','#c33a32','#fffbe6',7)+'</g>',`rotate(-7) scale(${scale})`)
 }
+// Shared transform placing an apparition at the shop window/counter area for haunt and omen scenes.
 const spiritPosition='translate(658 355) scale(.72)'
+// Hovering apparition on the street outside the window; render() draws it in #hauntOutside while state.haunt is active.
 function outsideVisitor(kind){
  return `<g transform="${spiritPosition}"><g class="streetHover">${apparition(kind)}</g></g>`
 }
+// Window scene for an active haunt: optional startled customer and shout plus the apparition's two-line quote bubble (hasCustomer=false leaves the shop empty).
 function hauntScene(quote,hasCustomer=true){
  const lines=hauntLines[hauntQuotes.indexOf(quote)]
  return (hasCustomer?`<g class="startled">${customer('scared')}</g>`:'')+
@@ -431,10 +602,13 @@ function hauntScene(quote,hasCustomer=true){
    `</g>`)
 }
 // The warning shows only the visitor that is on its way, as a dark silhouette.
+// Solid dark white-lady silhouette with cold halo, used for the distant ghost omen instead of the full-color apparition.
 function omenGhostSilhouette(){
  return '<ellipse class="omenHalo" cx="0" cy="0" rx="130" ry="183" fill="url(#coldGlow)"/>'+whiteLady(true)
 }
+// Map of haunt kind -> omen builder; also drives hauntKinds in events.js (must list every kind).
 const omenBuilders={ghost:omenGhostSilhouette,...folklore}
+// Approaching-omen overlay for #omenSky: dims the opening and animates the chosen silhouette in from one side; called from setOmen() in events.js.
 function omenScene(kind='ghost'){
  const k=omenBuilders[kind]?kind:'ghost'
  const approach=` style="--approach-x:${k==='ghost'&&Math.random()<.5?-422:580}px;animation-duration:${hauntLead}s"`

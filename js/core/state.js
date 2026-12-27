@@ -1,11 +1,19 @@
+// Core save state: owns the shared `state` object, loads/migrates it from localStorage,
+// defines the `fresh()` save shape and exposes layout, packing and money helpers.
+// Initialize after goods, catalog and phone definitions, before staff and clock setup.
+// Must stay backward compatible with existing `sari-shop-1` / `sari-practice-1` saves:
+// never reorder product IDs; add new fields with `??=` defaults and migration guards.
 const shop=document.querySelector('#shop'),zoom=document.querySelector('#zoom'),panel=document.querySelector('section'),toast=document.querySelector('#toast')
 const dock=document.querySelector('#counterTools')
 const gameView=shop.closest('main')
 const localShop=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)
 const practiceKind=localShop?new URLSearchParams(location.search).get('practice'):null
 const saveKey=practiceKind?'sari-practice-1':'sari-shop-1'
+// Small random helper: returns a random integer in [0, n).
 const pick=n=>Math.floor(Math.random()*n)
+// True when product i is one of the 17 starter goods or ice.
 const starterProduct=i=>i<17||i===iceId
+// Builds a brand-new Day 1 save; used for missing saves and restarts. Must list every field a new game needs.
 const fresh=()=>({
  weaponStock:initialWeapons(),
   open:false,lightsOn:true,meshUpgrades:0,day:1,minute:480,sales:0,revenue:0,salesCredit:0,spent:0,extraChange:0,shortChange:0,
@@ -27,7 +35,10 @@ if(!acashUnlocked()){
  delete state.acashVisit
  delete state.queueCashOut
  delete state.hasAcash
-}else state.hasAcash=true
+}else{
+ if(!state.hasAcash)state.acashAvailable=false
+ state.hasAcash=true
+}
 if(incomingAcash())state.acashVisit.number??=newAcashNumber(state.acashNumber)
 // Older saves kept customer Load/Cash in requests in a phone-only review step
 // that never collected cash. Resume them at the counter as unpaid requests.
@@ -59,19 +70,33 @@ goods.forEach(([,base],i)=>{
 // previously purchased extras and any non-default selling prices.
 state.stockedIds??=goods.flatMap(([,base],i)=>
  state.stock[i]>0||state.extra.includes(i)||(starterProduct(i)&&state.price[i]!==base)?[i]:[])
+// Product IDs currently in stock (quantity above zero); used by the price editor.
 const stockedProducts=()=>state.stock.flatMap((qty,i)=>qty>0?[i]:[])
 // Preserve transactions already in progress when upgrading an older shop.
 state.open??=!!(state.tray.length||state.cashOffer||state.payment||state.handover||state.feedback)
 if(state.delivery&&!Array.isArray(state.delivery))state.delivery=[state.delivery]
+// Grandfather stores with frozen groceries or a paid shipment in transit.
+state.hasFridge??=frozenCategory.ids.some(i=>state.stock[i]>0||state.delivery?.some(line=>line.kind==='product'&&line.i===i))
 const displayLimit=10
+// Units of product i kept in the center drawer (stock not on display).
 const inDrawer=i=>state.stock[i]-state.displayed[i]
+// Unpaid items leave the shelf when placed on the table. The tray itself
+// records the reservation, so undoing a drop or canceling restores it.
+// Paid items awaiting handover have already been deducted at checkout.
+function remainingUnits(i,quantity=state.displayed[i]){
+ if(state.pendingSale||state.handover||state.feedback)return quantity
+ return Math.max(0,quantity-state.tray.filter(id=>id===i).length)
+}
+// Startup migration: moves non-snack products out of the top hook row into free, snack or needed slots without changing total stock.
 function migrateHooks(){
  // Move old displays without changing total stock or interrupting an order.
+ // True when product i is on the tray or in the current order, so its display must be kept.
  const needed=i=>state.tray.includes(i)||state.order.some(([id])=>id===i)
  for(let hook=0;hook<hookCount;hook++){
   const i=state.layout[hook]
   if(i==null||isSnack(i))continue
   state.layout[hook]=null
+  // Finds the first non-hook shelf slot at or below hookCount matching the given predicate.
   const lower=match=>state.layout.findIndex((id,slot)=>slot>=hookCount&&match(id))
   let slot=lower(id=>id==null)
   if(slot<0)slot=lower(isSnack)
@@ -83,6 +108,7 @@ function migrateHooks(){
   state.layout[slot]=i
  }
 }
+// Repairs state.layout/displayed against current shelf capacity and cooler rules; run at load and at the start of render().
 function syncLayout(){
  state.layout??=legacyLayout()
  const capacity=displayCapacity()
@@ -95,14 +121,20 @@ function syncLayout(){
  while(state.layout.length<capacity)state.layout.push(null)
  // Older saves tracked total stock and shelf locations only.
  state.displayed??=state.stock.map((qty,i)=>state.layout.includes(i)?Math.min(displayLimit,qty):0)
- // Ice stays cold in the fridge, including any reserve beyond the front row.
- state.displayed[iceId]=Math.min(displayLimit,state.stock[iceId])
- state.layout=state.layout.map(i=>i!=null&&state.displayed[i]>0?i:null)
+ for(const i of [...coldIds,...(state.chilled||[])])state.displayed[i]=Math.min(displayLimit,state.stock[i])
+ if(state.staff?.delivery){
+  const slots=state.staffSlots??={}
+  state.layout.forEach((i,j)=>{if(i!=null&&!inCooler(i))slots[i]=j})
+ }
+ state.layout=state.layout.map(i=>i!=null&&!inCooler(i)&&state.displayed[i]>0?i:null)
 }
+// True when product i must stay in the fridge/cooler rather than on shelves.
+const inCooler=i=>isCold(i)||!!state.chilled?.includes(i)
 syncLayout()
 migrateHooks()
 // Stock stays in the inventory when its display slot is cleared.
-const storedItems=()=>goods.map((_,i)=>i).filter(i=>i!==iceId&&inDrawer(i)>0)
+// Product IDs that currently have drawer stock available to place (excludes cooler items).
+const storedItems=()=>goods.map((_,i)=>i).filter(i=>!inCooler(i)&&inDrawer(i)>0)
 let storageOpen=false,placing=null,drawerPage=0
 state.bags??=10
 state.plastic??=25
@@ -125,29 +157,36 @@ if(state.feedback>0&&!state.pendingSale&&(!state.returner||legacyChange)){
  state.arrivalWait=customerDelay()
 }
 if(!(state.feedback>0))delete state.returner
+// Converts pesos to integer centavos for exact money arithmetic.
 const cents=n=>Math.round(n*100)
+// Rounds a peso amount to two decimals.
 const rounded=n=>cents(n)/100
 // Keep previously saved level progress separate from today's sales.
 state.salesCredit??=Math.min(milestones[(state.level??1)-1]?.sales??0,
  state.pastRevenue??milestones[state.level-2]?.sales??0)
 delete state.pastRevenue
-const sweetItems=[4,5,6],plasticBatch=20,plasticPrice=5
-// Count the whole sweets category once for packing. Only loose sweets use tingi plastic.
-const sweetCategory=new Set(categories.find(c=>c.name==='Candies & Sweets').ids)
+const sweetItems=categories.find(c=>c.name==='Candies & Sweets').ids,plasticBatch=20,plasticPrice=5
+const sweetCategory=new Set(sweetItems)
+// Tingi plastic pouches needed: one per five sweets in the given item list.
+const pouches=items=>Math.ceil(items.filter(i=>sweetCategory.has(i)).length/5)
 const cannedGoods=new Set(categories.find(c=>c.name==='Canned Goods').ids)
+// Counts table/bag packing units: sweets pack 5 per pouch, other items count individually.
 function packingCount(items){
  const sweets=items.filter(i=>sweetCategory.has(i)).length
- return items.length-Math.max(0,sweets-1)
+ return items.length-sweets+Math.ceil(sweets/5)
 }
+// True when the packed items require a cellophane bag (3+ packing units).
 const needsBag=items=>packingCount(items)>=3
 if(state.qrOffer&&!acashEnabled()){
  if(needsBag(state.tray))state.bags++
  delete state.qrOffer
 }
+// Formats an amount as Philippine pesos for UI text.
 function pesos(amount){
  amount=rounded(amount)
  return '₱'+amount.toLocaleString('en-PH',{minimumFractionDigits:amount%1?2:0,maximumFractionDigits:2})
 }
+// Deducts cost from cash and adds it to spent; returns false (no side effects) when cash is short.
 function purchase(cost){
  if(state.cash<cost)return false
  state.cash=rounded(state.cash-cost)

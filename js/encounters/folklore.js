@@ -1,16 +1,27 @@
+// SVG character builders for the Filipino folklore apparitions: santelmo, kapre,
+// tikbalang, creep, monster and mananggal. Pure drawing module; shared SVG
+// helpers are called inside the returned builders at render time. Consumed via
+// folklore[name]() by art.js apparitionScene/omenBuilders and by tests.
 // Both the distant figure and the visitor use this same animated drawing.
 const folklore=(()=>{
  const black='#090a11',fur='url(#nightFur)',skin='url(#ashen)',blue='url(#moonHide)'
+ // Draws a filled path with the default dark folklore stroke and width.
  const shape=(d,fill=fur,w=2.5)=>p(d,fill,w,black)
+ // Draws a stroked path in the given color and width.
  const line=(d,c='#93b4c5',w=2)=>p(d,'none',w,c)
+ // Mirrors a drawing group across the vertical axis for symmetrical limbs.
  const pair=body=>body+g(0,0,body,'scale(-1 1)')
+ // Wraps body markup in a named class group so CSS animations can target it.
  const motion=(name,body)=>`<g class="${name}">${body}</g>`
+ // Draws a glowing eye highlight with an outer halo and white core.
  const shine=(x,y,c,size)=>e(x,y,size*2,size*2,c+'44',0)+e(x,y,size,size,c,0)+e(x,y,size*.48,size*.56,'#fff',0)
+ // Draws a row of curved strands for hair, fur or mane.
  const locks=(x,y,n,dx,length,c='#526170')=>g(x,y,many(n,i=>{
   const h=length*(.64+.36*Math.sin(i*11)**2),bend=12*Math.cos(i*5)
   return g(dx*i,Math.sin(i*9)*6,shape(`M-6 8Q-2 -10 5 3C${bend} ${h*.4} -5 ${h*.6} ${bend} ${h}Q-15 ${h*.5} -6 8`,black,0)+
    line(`M-4 3Q-10 ${h*.48} ${bend} ${h*.96}M1 2C${bend+5} ${h*.3} -7 ${h*.6} ${bend+6} ${h*.85}`,c,1))
  }))
+ // Builds the flame-covered santelmo spirit with embers and trailing fire.
  function santelmo(){
   const tongue='M-76 66C-140 -17 -68 -64 -89 -114Q-64 -96 -62 -54C-83 -150 7 -142 -12 -210Q26 -182 10 -117C40 -153 95 -166 77 -215C151 -157 68 -117 93 -59Q95 -88 119 -101C92 -29 159 7 67 98L0 153Z'
   return motion('fireSpirit',shape(tongue,'url(#wildfire)',0)+
@@ -26,6 +37,7 @@ const folklore=(()=>{
     [10,4].map(w=>line('M26 -103L3 -67L13 -44L-8 -14L-2 6L-23 22M8 -39L44 -51L73 -71M-60 22L-43 51L-43 74L-20 108M75 8L57 36L62 55L33 89',w===10?'#ff5100':'#fff978',w)).join('')+
     line('M-59 -68L-34 -39L-37 -22L-13 2M33 -50L45 -28L37 -17L49 3M-38 16L-53 -8L-51 -28','#ff7820',2),'rotate(-12)')
  }
+ // Builds the tree-dwelling kapre with cigar smoke, glowing eyes and pacing limbs.
  function kapre(){
   const hand=many(4,i=>g(i*10,i*4,line('M0 0L-6 22L-14 26',black,13)+line('M0 0L-6 22L-14 26','#304854',7)))
   return motion('perch',shape('M-184 129Q-95 166 50 114L190 87L185 122Q-33 205 -184 151Z','#1c1720')+
@@ -53,6 +65,7 @@ const folklore=(()=>{
    motion('cigarSmoke',line('M-114 -56C-118 -84 -172 -66 -151 -108S-195 -147 -174 -188','#b4eaff99',9)+
     line('M-117 -56C-127 -82 -172 -81 -160 -120S-191 -162 -158 -192','#e8faff88',3))
  }
+ // Builds the horse-headed tikbalang with mane, horse head and pacing legs.
  function tikbalang(){
   const arm=shape('M-52 -123Q-113 -107 -136 -23L-147 72L-133 82L-106 -12L-55 -60Z')+
    line('M-74 -105L-112 -55L-132 24','#52606c',3)+
@@ -73,6 +86,7 @@ const folklore=(()=>{
     pair(shape('M-24 30Q-5 29 -13 54Q-30 51 -24 30',black))+
     locks(-30,-89,8,8,64)))
  }
+ // Builds the long-haired hovering creep creature with clawed limbs.
  function creep(){
   return motion('creepSway',
    shape('M-125 95Q-130 4 -63 -108Q-12 -157 53 -99L64 47L14 116Q-137 157 -125 95Z')+
@@ -89,6 +103,7 @@ const folklore=(()=>{
     line('M-8 28L-3 21L0 31L5 18L12 26',black,3)+
     pair(locks(-50,-41,3,7,158))+locks(-28,-61,8,8,47),'rotate(5)'))
  }
+ // Builds the masked monster apparition with a bone mask and clawed hands.
  function monster(){
   const hand=shape('M-18 -18L16 -24L36 25L-20 21Z')+
    many(5,i=>g(-20+12*i,12,shape(`M-5 0L${i*9-25} 29L${i*12-43} ${55+14*Math.sin(i)}L${i*9-13} 30L6 0Z`)))
@@ -110,6 +125,7 @@ const folklore=(()=>{
     many(13,i=>g((i-6)*5.1,28-(i-6)**2*.34,r(-2,0,4,7,'#e3d3b8',1,0)+r(-2,8,4,5,'#b5a08e',1,0),`rotate(${(6-i)*6})`))+
     locks(-39,-57,11,8,33)),'rotate(36)'),'scale(-1 1)')
  }
+ // Builds the winged manananggal with bat wings, torn rags and fangs.
  function mananggal(){
   const wing=shape('M-14 -24L-91 -131Q-132 -178 -210 -179Q-187 -149 -200 -107Q-168 -87 -171 -37Q-125 -58 -110 1Q-67 -29 -36 34Z','url(#batMembrane)')+
    line('M-15 -26L-92 -132Q-136 -170 -209 -179M-92 -132Q-155 -149 -199 -107M-92 -132Q-145 -93 -171 -37M-92 -132Q-115 -48 -110 1','#15121e',8)+

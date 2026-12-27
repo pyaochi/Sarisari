@@ -1,15 +1,27 @@
+// Cash register (till) UI, keypad entry, receipt art and register sound effects.
+// Defines registerLevel/registerCost, rungTotal, registerReady, registerChange,
+// registerReadout, registerArt, registerPanel, enterProductCode, ringProduct and
+// play* sound helpers. Loaded before counter.js and phone scripts; relies on
+// globals from state, goods, icon/jar art, dock/shop elements and customerVoice.
+// Register sounds are toggled via #registerSound and the localStorage key
+// 'sari-register-sound'; pending key presses live in state.rung alongside
+// state.payment and state.tray, saved through saveKey.
 const registerLevel=6,registerCost=2500
 
 // Keep each key press with the pending sale. Only the normal sale handler settles it.
-const rungTotal=()=> (state.rung||[]).reduce((sum,i)=>sum+cents(state.price[i]),0)/100
+const rungTotal=()=> (state.rung||[]).reduce((sum,i)=>sum+cents(salePrice(i)),0)/100
+// True when every item on the tray has been entered at the register.
 const registerReady=()=>!!state.payment&&state.rung?.length===state.tray.length
+// Change due for the current payment, rounded to centavos.
 const registerChange=()=>rounded(state.payment-total())
+// Text shown on the till screen: payment prompt, change due, or running entry.
 function registerReadout(){
  if(state.cashOffer)return 'BAYAD'
  if(registerReady())return pesos(registerChange())
  return pesos(state.payment?rungTotal():state.handover||0)
 }
 
+// Builds the SVG cash register illustration with its live digit display.
 function registerArt(readout){
  const glow=state.cashOffer?'#ffe783':'#c4f6c6'
  return e(0,64,109,11,'#88412244',0)+
@@ -27,9 +39,12 @@ function registerArt(readout){
   many(12,j=>r(14+j%3*20,-9+Math.floor(j/3)*9,18,8,j===9?'#fa9375':j===11?'#ffcf64':paper,2,1.4))+
   flower(-70,48,.69)
 }
+// Formats a display string as SVG till digits fitted to the screen width.
 function registerDigits(value,color='#c4f6c6'){
  return txt(30,-21,value,Math.min(24,134/value.length),'round',color)
 }
+// Draws the static register base under the till, adding the cash-drag target
+// while a cash offer is active.
 function registerBase(){
  return drawerFront(865,867,535,132)+r(865,721,535,145,'#376f60',15,4)+
   r(876,730,513,122,'#abe1c0',10,4)+r(886,743,493,98,'#79b899',8,2)+
@@ -39,26 +54,32 @@ function registerBase(){
     g(1130,794,r(-130,-26,260,52,'#286252',13)+txt(0,9,'Cash register',26,'round',paper))+'</g>':'')
 }
 let productCode=''
+// Formats a product's price-lookup (PLU) code as a three-digit string.
 const plu=i=>String(i+1).padStart(3,'0')
+// Number of units of product i still waiting to be rung up.
 function registerRemaining(i){
  return state.tray.filter(v=>v===i).length-(state.rung||[]).filter(v=>v===i).length
 }
+// Prompt for the register code screen describing the next entry step.
 function codeHint(){
  if(registerReady())return 'Sale ready'
  if(!state.payment)return 'Price lookup · Qty-code'
  const i=state.tray.find(v=>registerRemaining(v)>1)??state.tray.find(v=>registerRemaining(v)>0)
  return `Tap item or type ${registerRemaining(i)}-${plu(i)}`
 }
+// Renders the on-screen receipt listing entered items and the running total.
 function registerReceipt(){
  const entered=state.payment?state.rung||[]:state.tray
  const lines=[...new Set(entered)].map(i=>{
   const n=entered.filter(v=>v===i).length
-  return row(`${n}× ${goods[i][0]}`,pesos(n*state.price[i]))
+  return row(`${n}× ${saleName(i)}`,pesos(n*salePrice(i)))
  }).join('')
   return `<div class="printer"><div class="paperFeed"><div class="paperRoll"><strong style="overflow-wrap:anywhere">${storeNameText()}</strong>
   ${lines||'<small class="registerTime">Day '+state.day+' · '+timeText()+'</small>'}
   <div class="paperTotal">${row('Total',pesos(state.payment?rungTotal():total()))}</div></div></div></div>`
 }
+// Builds the product key buttons for the current tray, or the phone menu keys
+// before payment starts.
 function registerKeys(){
  if(!state.payment)return button('Calculator','solo')+button('Cash summary','cash')+button('Open drawer','openRegister')
  const entered=state.rung||[]
@@ -66,16 +87,18 @@ function registerKeys(){
   const count=entered.filter(v=>v===i).length,left=registerRemaining(i)
   const art=sweetItems.includes(i)?jar(i):icon(i)
   return button(`<svg aria-hidden="true" viewBox="-72 -88 144 176" stroke="${ink}" stroke-width="3" stroke-linejoin="round">${art}</svg>
-   <span>${goods[i][0]}<small>#${plu(i)} · ${pesos(state.price[i])} each</small></span>
-   <b>${left?left+' left':'✓ '+count}</b>`,'ring'+i,'productKey',!left)
+   <span>${saleName(i)}<small>#${plu(i)} · ${pesos(salePrice(i))} each</small></span>
+   <b>${left?left+'×':'✓ '+count}</b>`,'ring'+i,'productKey',!left)
  }).join('')
 }
+// Renders the full till panel markup: receipt, monitor, code screen, keypad and
+// cash drawer when the sale is ready.
 function registerPanel(){
  const ready=registerReady()
  const metrics=state.payment?
   row('Cash received',pesos(state.payment))+row('Total',pesos(rungTotal()))+
   `<div class="changeDue">${row('Change due',ready?pesos(registerChange()):'—')}</div>`:
-  row('Cash on hand',pesos(state.cash))+row('On the table',pesos(total()))
+  row('Cash Box',pesos(state.cash))+row('On the table',pesos(total()))
  const pad=['7','8','9','4','5','6','1','2','3','C','0','OK'].map(k=>button(k,'plu'+k,'',ready)).join('')
  return `<div class="tillHead">${registerReceipt()}
    <div class="monitor"><div class="tillScreen" aria-live="polite">${metrics}</div></div>
@@ -87,6 +110,8 @@ function registerPanel(){
     <div class="numberBank" role="group" aria-label="Product code keypad">${pad}</div></div>
   </div>${ready?cashDrawer(true,true):'<div class="closedTill" aria-hidden="true"></div>'}`
 }
+// Handles one keypad press for quantity-code entry (for example 2-006) and
+// rings the product on OK; updates the code screen feedback in place.
 function enterProductCode(key){
  const output=dock.querySelector('#codeScreen')
  if(!output||dock.inert||registerReady())return
@@ -98,7 +123,7 @@ function enterProductCode(key){
   const qty=Number(entry[1]||1),i=Number(entry[2])-1
   if(!qty)return output.textContent='Quantity must be at least 1'
   if(!goods[i])output.textContent='Unknown code'
-  else if(!state.payment)output.textContent=`${qty}× ${goods[i][0]} · ${pesos(qty*state.price[i])}`
+  else if(!state.payment)output.textContent=`${qty}× ${saleName(i)} · ${pesos(qty*salePrice(i))}`
   else if(!state.tray.includes(i))output.textContent='Not in this order'
   else if(!registerRemaining(i))output.textContent='Already entered'
   else if(qty>registerRemaining(i))output.textContent=`Only ${registerRemaining(i)} left for #${plu(i)}`
@@ -117,7 +142,8 @@ function enterProductCode(key){
  const item=code.length===3&&goods[Number(code)-1]
  output.textContent=item?`${productCode} · ${qty}× ${item[0]}`:productCode+'_'.repeat(3-code.length)
 }
-function ringProduct(i,qty=1){
+// Product buttons ring all remaining units. Keypad entries specify their own quantity.
+function ringProduct(i,qty=registerRemaining(i)){
  if(!Number.isInteger(qty)||qty<1||qty>registerRemaining(i))return
  const entered=state.rung ??= []
  entered.push(...Array(qty).fill(i))
@@ -139,6 +165,8 @@ function ringProduct(i,qty=1){
   key.focus({preventScroll:true})
  }
 }
+// Animates the register drawer; plays the drawer sound after the receipt prints
+// when a payment is active.
 function openRegisterDrawer(){
  const body=dock.querySelector('.toolBody')
  body.scrollTop=0
@@ -181,6 +209,8 @@ sweetsSound.volume=.43
 canSound.volume=.4
 let printerFrame,drawerTimer
 const soundToggle=document.querySelector('#registerSound')
+// Stops every register audio clip and customer voice; used when sound is
+// toggled off or the tab becomes hidden.
 function stopRegisterSounds(){
  customerVoice.stop()
  cancelAnimationFrame(printerFrame)
@@ -197,6 +227,7 @@ function stopRegisterSounds(){
  canSound.pause()
  for(const sound of keySounds)sound.pause()
 }
+// Updates the sound toggle button and silences register audio when disabled.
 function setRegisterSound(enabled){
  soundToggle.setAttribute('aria-pressed',String(enabled))
  soundToggle.textContent=enabled?'On':'Off'
@@ -211,6 +242,8 @@ soundToggle.onclick=()=>{
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)stopRegisterSounds()
 })
+// Plays the receipt printer sound for a given duration, fading it out at the
+// end; does nothing when the tab is hidden or sound is off.
 function playPrinter(duration){
  if(document.hidden||soundToggle.getAttribute('aria-pressed')!=='true')return
  cancelAnimationFrame(printerFrame)
@@ -226,6 +259,7 @@ function playPrinter(duration){
  }
  printerFrame=requestAnimationFrame(fade)
 }
+// Plays the cash drawer open or close sound, silencing the opposite clip first.
 function playDrawerSound(closing=false){
  clearTimeout(drawerTimer)
  if(document.hidden||soundToggle.getAttribute('aria-pressed')!=='true')return
@@ -236,9 +270,11 @@ function playDrawerSound(closing=false){
  sound.play().catch(()=>{})
 }
 
+// Plays the bill or coin sound depending on the money value handled.
 function playMoneySound(value){
  playPickupSound(value>=20?billSound:coinSound)
 }
+// Plays the pickup sound matching a product's category or shape.
 function playProductSound(i){
  const shape=goods[i]?.[4]
  if(sweetCategory.has(i))return playPickupSound(sweetsSound)
@@ -246,11 +282,13 @@ function playProductSound(i){
  const glass=isBottledDrink(i)||shape==='sauce'||shape==='spread'
  playPickupSound(glass?bottleSound:plasticSound)
 }
+// Plays one preloaded sound clip if the tab is visible and register sound is on.
 function playPickupSound(sound){
  if(document.hidden||soundToggle.getAttribute('aria-pressed')!=='true')return
  sound.currentTime=0
  sound.play().catch(()=>{})
 }
+// Plays the next clip from a small rotating pool of key-press sounds.
 function playKeySound(){
  if(document.hidden||soundToggle.getAttribute('aria-pressed')!=='true')return
  const sound=keySounds[nextKeySound]

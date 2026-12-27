@@ -1,8 +1,14 @@
+// Night threat visuals: masked holdaper and plain-clothes robber visitors, the
+// holdaper countdown bar, threat scenes, stolen loot graphics and the robber
+// escape animation. Depends on art/customer helpers, state.threat and customer
+// walking helpers. Entry points: updateCountdown (events.js, render.js),
+// threatScene/threatVisitor (layout.js), theftResult/robberRun (events.js).
 const demandSeconds=10,escapeSeconds=2
+// Updates the holdaper demand bar width/color and bubble countdown class from remaining time.
 function updateCountdown(svg,remaining){
  const bubble=svg.querySelector('.threatBubble')
  bubble.classList.toggle('awaitEscape',remaining>demandSeconds)
- if(remaining>demandSeconds)return
+ if(remaining>demandSeconds||state.threat?.guardId!=null)return
  const bar=svg.querySelector('#demandBar')
  bar.setAttribute('width',260*remaining/demandSeconds)
  bar.setAttribute('fill',remaining<=3?'#ff6f61':'#ff935e')
@@ -10,6 +16,7 @@ function updateCountdown(svg,remaining){
 // The holdaper hides behind a hood and mask. The robber wears no disguise.
 function maskedVisitor(){
  const line='#362535',skin='#c37c56',coat='#374a61',trim='#637b91'
+ // Mirrors a drawing part across the vertical axis using a scale(-1 1) group.
  const both=part=>part+g(0,0,part,'scale(-1 1)')
  const jacket=p('M-108 174Q-116 96 -67 78L-34 68H34L67 78Q116 96 108 174Z',coat,5,line)+
   both(p('M-96 138Q-95 98 -58 91L-20 111M-62 146L-61 173','none',6,trim))+
@@ -33,12 +40,14 @@ function maskedVisitor(){
  return g(607,335,`<g class="maskedVisitor" stroke="${line}">${jacket}`+
   `<g class="watchful">${head+disguise}</g>${gloves}</g>`)
 }
+// Returns visitor art: the masked holdaper, or a plain-customer robber who drops the act.
 function threatVisitor(threat){
  if(threat.kind!=='robber')return maskedVisitor()
  // The robber arrives as an ordinary customer and only drops the act when taking the item.
  return `<g class="maskedVisitor plainVisitor">${customer('',{customer:threat.customer,look:threat.look})}</g>`
 }
 const holdapNotes=[20,50,100,200]
+// Renders the scene for an active threat: holdaper demand bubble or robber order bubble.
 function threatScene(threat,hasCustomer,order){
  const {kind,demand,item}=threat
  const cash=kind==='holdaper'
@@ -56,14 +65,15 @@ function threatScene(threat,hasCustomer,order){
   p('M-154 28Q-154 0 -126 0H126Q154 0 154 28V110Q154 138 126 138H-126Q-154 138 -154 110V104L-181 83L-154 84Z','#572937',5,'#ffab74')+
   r(-89,-17,178,37,'#ac4132',18,3)+txt(0,10,'HOLDAPER',21,'pack',paper)+
   `<g data-speech="${kind}">${txt(0,54,'Holdap to,',29,'pack','#fff6e0')+txt(0,88,`akin na ang ${pesos(demand)}`,29,'pack','#fff6e0')}</g>`+
-  details+'</g>')
+   (threat.guardId!=null?txt(0,119,'Tanod on the way',19,'round',gold):details)+'</g>')
  // Drag the demanded money from the cabinet onto the holdaper or his bubble.
  return (hasCustomer?`<g class="startled">${customer('scared')}</g>`+customerShout():'')+
-  '<g class="holdapDrop" data-id="dropHoldap" role="group" aria-label="Holdaper">'+
+  `<g class="holdapDrop" ${threat.guardId==null?'data-id="dropHoldap"':''} role="group" aria-label="Holdaper">`+
   '<rect class="holdapZone" x="520" y="120" width="560" height="450" rx="32" pointer-events="all"/>'+
   '<rect class="holdapGlow" x="520" y="120" width="560" height="450" rx="32" pointer-events="none"/>'+
   threatVisitor(threat)+holdapBubble+'</g>'
 }
+// Renders the items or sweets stolen by a robber for the getaway result.
 function stolenGoods(threat){
  const items=threat.loot
  if(!items)return icon(threat.item)
@@ -76,6 +86,7 @@ function stolenGoods(threat){
   return g(x,y,sweets?sweetPouch(sweets):icon(v),`scale(${scale})`)
  }).join('')
 }
+// Builds the theft result overlay with stolen loot and the loss caption.
 function theftResult(threat,loss,result){
  const {kind,item}=threat
  const loot=kind==='robber'?stolenGoods(threat):tenderArt(loss)
@@ -84,6 +95,7 @@ function theftResult(threat,loss,result){
    `<g class="getaway">${threatVisitor(threat)+g(610,477,loot,'rotate(-12) scale(.85)')}</g>`)+
   g(734,203,r(-201,-36,402,72,'#752937',23,5)+txt(0,10,result,result.length>24?24:30,'pack',paper))+'</g>'
 }
+// Animates the robber sprinting away with the stolen goods and removes him when done.
 function robberRun(svg,threat){
  const street=svg.querySelector('#passers')
  street.innerHTML=`<g class="robberRun"><g class="footsteps">${walkingCustomer(threat.customer,threat.look)}${g(44,113,stolenGoods(threat),'rotate(-18) scale(.65)')}</g></g>`

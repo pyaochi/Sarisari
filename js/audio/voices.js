@@ -1,9 +1,17 @@
+// Synthesized customer chatter, spooky encounter sounds (omen drone, scare
+// sting, apparition wail and screams), outdoor ambience and the studio intro
+// chirp, all through Web Audio with optional bundled MP3 recordings from
+// assets/audio/voices. Respects the #registerSound effects toggle. Exposes the
+// customerVoice API: sync, stop, omen, omenStop, scare, apparitionVoice,
+// outdoors, studioChirp. Loaded before state.js; callers include render.js,
+// events.js, neighborhood.js and welcome.js. Reads state, weather, faceTraits.
 // Original, wordless shop chatter. The two voices use different pitch and vowel ranges.
 const customerVoice=(()=>{
  let audio,voice,spokenBubble,stopRecording,wailTimer
  const effects=document.querySelector('#registerSound')
  const recordings={},omenSet=new Set(),stingSet=new Set()
  const voicesRoot=new URL('../../assets/audio/voices/',document.currentScript.src)
+ // Builds the URL of a bundled voice recording relative to voices.js.
  const recordingURL=name=>new URL(`${name}.mp3`,voicesRoot).href
  const vowels={
   a:[820,1340,2680],e:[530,1940,2560],i:[340,2250,3010],
@@ -11,6 +19,7 @@ const customerVoice=(()=>{
  }
  const phrases=['aiio','aeiu','oiae','ueao','ieoa']
  const replies={payment:'aao',thanks:'aaiaio',short:'uaoe',return:'eoao',extra:'eiau'}
+ // Lazily creates the shared AudioContext, preloads recordings and resumes audio on a gesture.
  function prepare(){
   if(!window.AudioContext||document.hidden||effects.getAttribute('aria-pressed')!=='true')return
   if(!audio){
@@ -35,6 +44,7 @@ const customerVoice=(()=>{
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&document.querySelector('.apparition'))wail()
  })
+ // Stops any current chatter or recording and fades out the active voice gain.
  function stopVoice(){
   clearTimeout(wailTimer)
   wailTimer=null
@@ -44,9 +54,13 @@ const customerVoice=(()=>{
   voice.gain.setTargetAtTime(0,audio.currentTime,.006)
   voice=null
  }
+ // Stops and clears all tracked audio sources in a set.
  function stopSet(set){for(const source of set){try{source.stop()}catch{}}set.clear()}
+ // Stops the omen drone sources (kept separate so omens can be cut early).
  function stopOmen(){stopSet(omenSet)}
+ // Stops all voices, omen/sting sources and outdoor ambience.
  function stop(){stopVoice();stopSet(omenSet);stopSet(stingSet);stopOutdoors()}
+ // Plays a preloaded recording, falling back to a direct Audio element when needed.
  function playRecording(name,volume=1){
   stopRecording?.()
   const buffer=recordings[name]
@@ -65,15 +79,18 @@ const customerVoice=(()=>{
   source.start()
   stopRecording=()=>source.stop()
  }
+ // Plays the apparition wail and reschedules itself while an unbanished apparition remains.
  function wail(){
   clearTimeout(wailTimer)
   if(!document.querySelector('.apparition:not(.banished)')||!prepare())return
   playRecording('apparition-wail')
   wailTimer=setTimeout(wail,11000+Math.random()*8000)
  }
+ // Plays the male or female scream recording matching the current customer.
  function scream(){
   playRecording(faceTraits(state.customer,state.look).long?'female-scream':'male-scream')
  }
+ // Starts the apparition wail; if a customer is fleeing, plays their scream first.
  function apparitionVoice(fleeing){
   if(!prepare())return
   if(!fleeing)return wail()
@@ -82,10 +99,13 @@ const customerVoice=(()=>{
   // Leave the customer scream clear before the lower voice comes in.
   wailTimer=setTimeout(wail,1300)
  }
+ // Tracks an active source in a set and removes it when it ends.
  function hold(set,source){
   set.add(source)
   source.onended=()=>set.delete(source)
  }
+ // Schedules a shaped oscillator tone on a bus and tracks it in the given source set.
+ // Optional glide bends the frequency exponentially from hz to glide.
  function eerieTone(set,type,hz,glide,start,end,peak,bus,attack=.1,release=.5){
   const osc=audio.createOscillator(),env=audio.createGain()
   osc.type=type
@@ -101,6 +121,7 @@ const customerVoice=(()=>{
   osc.start(start);osc.stop(end+.04)
  }
  // A low, dissonant drone builds before the visitor arrives.
+ // Plays a low dissonant drone building before the apparition arrives.
  function omen(){
   if(!prepare())return
   stopEerie()
@@ -117,8 +138,10 @@ const customerVoice=(()=>{
   lfo.connect(depth).connect(low.frequency)
   hold(omenSet,lfo);lfo.start(t);lfo.stop(end+.04)
  }
+ // Stops all omen and scare-sting sources.
  function stopEerie(){stopSet(omenSet);stopSet(stingSet)}
  // A short low sting lands as the apparition reaches the counter.
+ // Plays the low sting when the apparition reaches the counter.
  function scare(){
   if(!prepare())return
   stopEerie()
@@ -131,11 +154,13 @@ const customerVoice=(()=>{
   eerieTone(stingSet,'triangle',740,1180,t+.03,t+.58,.075,bus,.05,.32)
   eerieTone(stingSet,'sine',1180,560,t+.28,t+1.3,.05,bus,.12,.7)
  }
+ // Schedules one formant-shaped vowel syllable for chatter at the given time.
  function syllable(letter,hz,scale,start,duration,bend,output=voice){
   // Emphasize the harmonics near each vowel's three resonances.
   const harmonics=new Float32Array(20)
   for(let k=1;k<harmonics.length;k++){
    const [low,mid,high]=vowels[letter]
+   // Computes one harmonic amplitude peaked near the vowel's resonance frequencies.
    const peak=(center,width)=>Math.exp(-.5*((k*hz-center*scale)/width)**2)
    harmonics[k]=.32/k+peak(low,165)+.47*peak(mid,210)+.17*peak(high,280)
   }
@@ -155,12 +180,15 @@ const customerVoice=(()=>{
  // Keep outdoor sounds below the counter voices and independent of the music.
  let air,airBuffer,airFilter,nextNature=0,nextGroup=0
  const outdoorSources=new Set()
+ // Stops outdoor ambience sources and drops the cached air noise chain.
  function stopOutdoors(){
   stopSet(outdoorSources)
   air?.disconnect()
   air=null
   nextNature=nextGroup=0
  }
+ // Maintains outdoor air/breeze noise and schedules distant chirps and activity sounds.
+ // Activity is quiet, sweep, drinks, chat or play; danger mutes the ambience.
  function outdoors(now,period,activity,danger,door){
   if(!audio||audio.state!=='running'||document.hidden||effects.getAttribute('aria-pressed')!=='true')return
   const dark=['evening','night','late'].includes(period)
@@ -189,6 +217,7 @@ const customerVoice=(()=>{
   const volume=storm?.115+.035*Math.sin(t*2):wetDay()?.064:windy?.09+.04*Math.sin(t):dark?.028:.042
   air.gain.setTargetAtTime(danger?0:volume*(1-door*.7),t,.25)
   if(danger||wetDay())return
+  // Schedules one short sine chirp on the shared outdoor air bus.
   const chirp=(start,from,to,len,volume)=>eerieTone(outdoorSources,'sine',from,to,start,start+len,volume,air,.007,len*.65)
   if(now>=nextNature){
    nextNature=now+(dark?2+pick(4):5+pick(8))
@@ -232,6 +261,7 @@ const customerVoice=(()=>{
   }
   if(kids)chirp(t+.16,175,65,.145,.65)
  }
+ // Speaks chatter for a bubble, or triggers scream/wail for apparitions, once per key.
  function speak(bubble,key){
   if(!bubble.isConnected||spokenBubble===key)return
   spokenBubble=key
@@ -267,6 +297,7 @@ const customerVoice=(()=>{
    time+=duration+(eerie?i===2?.09:.045:i===2?.054:.014)
   }
  }
+ // Detects speech bubbles after render and starts or stops chatter or the apparition wail.
  function sync(bubble){
   // Redrawing the shop replaces the SVG even when the customer hasn't said anything new.
   const who=state.threat?.kind==='robber'&&bubble?.dataset.speech==='robber'?state.threat:state
@@ -283,15 +314,18 @@ const customerVoice=(()=>{
    bubble.addEventListener('animationstart',()=>speak(bubble,key),{once:true})
   }else speak(bubble,key)
  }
+ // Plays the studio intro button-pop jingle once audio unlocks; returns a cleanup function.
  function studioChirp(studio){
   if(!studio.isConnected||!prepare())return
   const cues=new Set()
   let played=false
+  // Plays the one-shot chirp sequence when audio is running and the studio is visible.
   function play(){
    if(played||!studio.isConnected||document.hidden||audio.state!=='running')return
    played=true
    const t=audio.currentTime+.025
    // Rounded button pops, then a tiny upward squeak with a sparkling tail.
+   // Schedules one pop or sparkle tone for the studio chirp.
    const pop=(delay,from,to,length,volume)=>eerieTone(cues,'sine',from,to,t+delay,t+delay+length,volume,audio.destination,.008,length*.85)
    pop(0,320,760,.15,.16)
    pop(.18,440,1080,.16,.14)
@@ -300,6 +334,7 @@ const customerVoice=(()=>{
    pop(.63,2770,2180,.23,.023)
    pop(.83,1800,1840,.36,.04)
   }
+  // Attempts to start the chirp on any user gesture or audio state change.
   function unlock(){
    if(!played&&prepare())play()
   }

@@ -1,6 +1,16 @@
+// Barangay Tanod change disputes: changeWait countdown and Tanod arrival, Tanod
+// character/scene art, and the sale return/refund review and acceptance flow.
+// Loaded after acash.js/phone.js and before state.js; tickChangeCase is shared
+// with Acash orders and rider payments. Entry points: tickChangeCase
+// (clock-market), tanodPresent/tanodScene/callTanodScene (render, layout, acash),
+// reviewReturn/acceptReturn (actions.js), walkingTanod/tanodPair/tanodArt.
+// Save fields: state.changeWait, state.feedback, state.receipt, state.cash,
+// state.shortChange, state.stock/displayed/layout, and previousDay reports.
 // One game minute is one active second. Partial repayments don't restart the wait.
 const changeWait=30,callLength=3
+// True once the change is still short after the Tanod call wait has elapsed.
 const tanodPresent=()=>state.feedback<0&&state.changeWait<=-callLength
+// Counts down changeWait on the given visit and shows the Tanod call UI/animations at zero.
 function tickChangeCase(elapsed,visit=state){
  const before=visit.changeWait??changeWait
  if(before<=-callLength)return
@@ -16,6 +26,7 @@ function tickChangeCase(elapsed,visit=state){
   }
  }
 }
+// Renders the customer calling a Barangay Tanod about missing change.
 function callTanodScene(){
  const skin=faceTraits(state.customer,state.look).skin
  const phone=r(-17,-36,34,70,'#324354',7,3)+r(-12,-31,24,51,'#a2dfe1',4,1)+
@@ -34,46 +45,65 @@ function callTanodScene(){
    txt(0,72,'Kulang po ang',23)+txt(0,99,'sukli ko!',23)))
  return customer('angry',state,true)+arm+customerBubble('short',bubble)
 }
-function walkingTanod(left=false){
+// The batuta is carried by the grip in both standing and walking poses.
+function batuta(x,y,angle){
+ return g(x,y,r(-8,-111,16,133,'#44312b',7,3)+r(-5,-106,4,82,'#946851',2,0)+
+  r(-11,-20,22,7,gold,3,2)+r(-10,16,20,7,gold,3,2)+e(0,0,14,13,'#e8ab79',3),
+  `rotate(${angle})`,'batuta')
+}
+// Draws the walking Tanod sprite for street arrival and walk-out animations.
+function walkingTanod(left=false,officer=false,id=6,command=false){
  const navy='#253d62',blue='#416799',lime='#d7eb67',skin='#e8ab79'
  const uniform=p('M-62 176Q-65 66 -10 62Q56 56 62 176Z',navy,4)+
-  p('M7 68L30 76L51 165H19Z',lime,2)+p('M-54 143H58','none',11,lime)+
+   p('M7 68L30 76L51 165H19Z',officer?blue:lime,2)+p('M-54 143H58','none',11,officer?'#151d36':lime)+
   p('M15 104H37','none',8,paper)+
-  `<g class="swing">${p('M-32 116L-30 186Q-14 210 1 186L4 116Z',skin,4)+
+  '<g class="swing">'+p('M-32 116L-30 186Q-14 210 1 186L4 116Z',skin,4)+
    p('M-43 127Q-44 80 -13 82Q16 84 14 127Z',blue,4)+
-   p('M-27 97H-4V110L-15 120L-27 110Z',gold,2)}</g>`
+    p('M-27 97H-4V110L-15 120L-27 110Z',gold,2)+(officer?'':batuta(-17,173,-32))+'</g>'
  const head=p('M-69 0Q-66 -84 8 -83Q73 -81 73 12L88 25Q91 33 73 33Q66 83 4 72Q-68 65 -69 0Z',skin,4)+
   p('M-74 -34L-64 38L-36 29L-20 -6L3 -16V-38Z','#422822')+
   e(-29,14,15,19,skin)+p('M-36 16Q-30 5 -24 16','none',3,'#b16d46')+
-  p('M30 -7Q43 -14 55 -6','none',4)+e(46,12,8,11,'#422822',1)+e(49,8,3,3,'white',0)+
-  p('M74 36Q57 31 43 46Q62 47 74 42Z','#422822',2)+p('M55 53L67 52')+
+  p(command?'M28 -14L61 -3':'M30 -7Q43 -14 55 -6','none',command?6:4)+e(46,12,8,11,'#422822',1)+e(49,8,3,3,'white',0)+
+   (officer?'':id===7?e(46,12,17,16,'none',3):p('M74 36Q57 31 43 46Q62 47 74 42Z','#422822',2))+
+   (command?e(58,54,10,8,'#702936',3):p('M55 53L67 52'))+
   p('M-78 -29Q-75 -103 0 -100Q69 -101 77 -30Z',navy,4)+
   p('M-79 -36Q4 -46 79 -34L115 -20Q114 -12 69 -17Q-14 -27 -79 -16Z',blue,4)
  return g(0,0,uniform+head,`scale(${left?-.8:.8} .8)`)+
-  txt(left?-8:8,-43,'TANOD',19,'pack','#ffe286')
+  txt(left?-8:8,-43,officer?'PULIS':'TANOD',19,'pack','#ffe286')
 }
-function tanodArt(){
- const navy='#253d62',blue='#416799',lime='#d7eb67',skin='#e8ab79'
+// Shared portrait for the Staff app, change disputes and patrol scenes.
+function guardPortrait(mood='calm',id=6,officer=false){
+ const navy=officer?'#142b52':'#253d62',blue=officer?'#2767af':'#416799',lime=officer?'#426592':'#d7eb67',skin='#e8ab79'
+ const stern=mood==='stern',calling=mood==='calling'
  const cap=p('M-81 -32Q-78 -104 0 -100Q78 -104 81 -32Z',navy,4)+
   p('M-87 -37Q0 -53 87 -37L96 -19Q0 -29 -96 -19Z',blue,4)+
-  txt(0,-54,'TANOD',27,'pack','#ffe286')
+  txt(0,-54,officer?'PULIS':'TANOD',27,'pack','#ffe286')
  const vest=p('M-94 140Q-87 69 -36 64H36Q87 69 94 140V158H-94Z',navy,4)+
   [-1,1].map(s=>g(0,0,p('M22 66L44 69L61 143H31Z',lime,2)+
-   p('M30 100H50','none',8,paper)+e(69,137,22,19,skin,3),'scale('+s+' 1)')).join('')+
+   p('M30 100H50','none',8,paper)+(officer||s<0&&!calling?e(69,137,22,19,skin,3):''),'scale('+s+' 1)')).join('')+
   p('M-15 85H15V105L0 117L-15 105Z','#ffc941',2)+
   p('M-92 143H92','none',10,lime)
  const head=e(-73,11,16,20,skin)+e(73,11,16,20,skin)+e(0,0,77,75,skin,4)+
-  [-1,1].map(s=>g(s*33,0,p('M-13 -7Q0 -13 12 -7','none',4)+
+  [-1,1].map(s=>g(s*33,0,p(stern?`M${-15*s} -3L${16*s} -17`:calling?'M-14 -14Q0 -26 14 -14':'M-13 -7Q0 -13 12 -7','none',stern?7:4)+
+   (id===7?e(0,10,20,18,'none',3):'')+
    `<g class="blink">${e(0,10,8,11,'#422822',1)+e(-2,6,3,3,'white',0)}</g>`)).join('')+
   p('M-3 22L-6 27L1 28','none',2)+
-  p('M0 36Q-12 28 -29 44Q-9 46 0 41Q9 46 29 44Q12 28 0 36','#422822',2)+
-  p('M-8 52Q0 48 8 52','none',3)+cap
- return `<g id="tanod" role="img" aria-label="Barangay tanod">${g(863,400,vest+head,'scale(.8)')}</g>`
+  (officer||id===7?'':p('M0 36Q-12 28 -29 44Q-9 46 0 41Q9 46 29 44Q12 28 0 36','#422822',2))+
+  (calling?e(0,54,11,10,'#632b33',3):p(stern?'M-15 57Q0 42 15 57':mood==='relieved'?'M-14 50Q0 65 14 50':'M-8 52Q0 48 8 52','none',4))+cap
+ const radio=calling?g(-82,48,r(-13,18,28,73,skin,13,3)+r(-10,-68,6,43,'#303749',3,2)+r(-18,-30,36,64,'#31384c',7,3)+
+  r(-11,-20,22,13,'#a7ea9e',2,1)+e(0,22,19,18,skin,3)+p('M-28 -32Q-43 -18 -28 -4M-39 -44Q-62 -18 -39 7','none',5,gold),'rotate(-12)','policeCall'):''
+ return `<g class="${officer?'policeOfficer':'guardFace'} ${mood}">${vest+head+radio+(officer?'':batuta(73,133,18))}</g>`
 }
+// Draws the standing Tanod at the door for change disputes.
+function tanodArt(){
+ return `<g id="tanod" role="img" aria-label="Barangay tanod">${g(863,400,guardPortrait(),'scale(.8)')}</g>`
+}
+// Renders the paired customer-and-Tanod door scene used by Tanod encounters.
 function tanodPair(mood='angry'){
  return g(608,525,customer(mood),'scale(.76) translate(-658 -525)')+
   `<g clip-path="url(#doorOpening)">${tanodArt()}</g>`
 }
+// Renders the Tanod refund/change correction scene with an optional return-items button.
 function tanodScene(){
  const refund=state.receipt?.refunding
  const due=pesos(-state.feedback)
@@ -85,6 +115,7 @@ function tanodScene(){
   txt(0,choice?54:68,refund?`Ibalik ang ${due} na natitira.`:`Ibigay ang kulang na ${due} na sukli.`,22)+choice)
  return tanodPair()+`<g class="tanodSpeech">${speech}</g>`
 }
+// Shows the return-and-refund review screen when the Tanod is present and a receipt exists.
 function reviewReturn(){
  const receipt=state.receipt
  if(!tanodPresent()||!receipt||receipt.refunding)return
@@ -96,6 +127,7 @@ function reviewReturn(){
   '<p>Take back the items and any change already given. Then drag the full payment from the drawer to the table.</p>'+
   primary('Accept return','acceptReturn')+button('Keep sale and give change','back'))
 }
+// Processes an accepted return: restocks items, reverses the sale and starts the refund.
 function acceptReturn(){
  const receipt=state.receipt
  if(!tanodPresent()||!receipt||receipt.refunding)return
@@ -109,7 +141,7 @@ function acceptReturn(){
  }
  for(const {id,qty,slot} of items){
   state.stock[id]+=qty
-  if(id===iceId)continue
+  if(inCooler(id))continue
   let pos=state.layout.indexOf(id)
   if(pos<0)pos=slot>=0&&state.layout[slot]==null?slot:state.layout.findIndex((v,j)=>v==null&&fitsShelf(id,j))
   if(pos>=0){
@@ -119,7 +151,7 @@ function acceptReturn(){
  }
  const units=items.flatMap(({id,qty})=>Array(qty).fill(id))
  if(needsBag(units))state.bags++
- if(units.some(id=>sweetItems.includes(id)))state.plastic++
+ state.plastic+=pouches(units)
  const report=receipt.day==null||receipt.day===state.day?state:state.previousDay
  if(report&&(receipt.day==null||report.day===receipt.day)){
   report.sales=Math.max(0,report.sales-1)

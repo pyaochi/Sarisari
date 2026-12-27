@@ -111,5 +111,5 @@
 }
 .rainWalk{--step:.86s;animation:crossStreet 22s linear -10s infinite}
 @media(prefers-reduced-motion:reduce){.summerFlock,.windLeaf,.rainWalk,.sunnyButterflies{display:none}}
-.streetPreview #shop>:not(defs,#street),.streetPreview #street>:not(#neighborhood){display:none}
+.streetPreview #storeView>:not(#street),.streetPreview #street>:not(#neighborhood),.streetPreview #shopFrame,.streetPreview #roomLayer{display:none}
 @media(prefers-reduced-motion:reduce){.windPalm,.windPlant,#weatherSky .cloudBank,.rainFall,.rainRing,.gust{animation:none}}

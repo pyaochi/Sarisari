@@ -1,3 +1,10 @@
+// Apparition defense: weapon art table (Cross, Asin, Bawang, Latigo), weapon
+// cabinet/rack rendering, resisted-weapon marking and the pointer/keyboard
+// throwing controls. Loaded after night.js and before events.js, which calls
+// weaponControls at load time; relies on shared SVG/art helpers and state.haunt
+// and state.weaponStock. Entry points: weaponControls (events.js, tests),
+// weaponCabinet/weaponRack/markResisted (layout.js), initialWeapons (state.js),
+// chooseWeakness/encounterDefense (events.js).
 // These live in the lower cabinet, separate from sellable stock.
 const weapons={
  cross:()=>{
@@ -27,21 +34,26 @@ const weapons={
 }
 const weaponIds=Object.keys(weapons)
 const weaponNames={cross:'Cross',salt:'Asin',bawang:'Bawang',latigo:'Latigo'}
+// Returns a fresh weapon stock map with five of each weapon.
 const initialWeapons=()=>Object.fromEntries(weaponIds.map(id=>[id,5]))
+// Picks a random weapon other than the previous one as an apparition weakness.
 function chooseWeakness(previous){
  const choices=weaponIds.filter(id=>id!==previous)
  return choices[Math.floor(Math.random()*choices.length)]
 }
+// Creates a haunt defense object with weakness, level and hit tracking; stores previous weakness.
 function encounterDefense(kind,previous){
  const weakness=chooseWeakness(previous[kind])
  previous[kind]=weakness
  return {weakness,level:1+Math.floor(Math.random()*5),hits:0,resisted:[]}
 }
+// Returns markup for the weapon drawer and the empty weapon rack container.
 function weaponCabinet(){
  return `<g id="weaponDrawer" role="button" tabindex="0" aria-label="Weapon drawer" aria-controls="weaponRack" aria-expanded="false">`+
   drawerFront(31,867,467,132)+'</g>'+
    '<g id="weaponRack" role="group" aria-label="Cross, Asin, Bawang and Latigo"></g>'
 }
+// Builds the weapon rack icons, counts and resisted markers; active allows throwing.
 function weaponRack(active){
  return board(31,867,467,132,'url(#cabinet)')+r(42,878,445,109,'#804628',12,3)+
   weaponIds.map((id,i)=>{
@@ -56,6 +68,7 @@ function weaponRack(active){
   }).join('')
 }
 
+// Marks a weapon source as resisted and disables it for accessibility.
 function markResisted(source){
  source.classList.add('immune')
  source.setAttribute('aria-disabled','true')
@@ -65,15 +78,19 @@ function markResisted(source){
 // different transforms in portrait mode. The preview uses the same controls.
 function weaponControls(svg,{getHaunt,onWin,onChange,onThrow}){
  let held=null,projectile=null,impact=null,timer
+ // Converts client coordinates into the outer SVG's local coordinate system.
  const point=(x,y)=>new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse())
+ // Returns the SVG-local center point of an element's bounding box.
  const center=el=>{
   const box=el.getBoundingClientRect()
   return point(box.x+box.width/2,box.y+box.height/2)
  }
+ // Returns the current apparition element, if present.
  const target=()=>svg.querySelector('.apparition')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  // Only the contents change when a visitor arrives. Keep the drawer open
  // across that change and while a weapon has captured the pointer.
+ // Updates the weapon drawer aria-expanded state without rebuilding the rack.
  function expand(open){
   svg.querySelector('#weaponDrawer')?.setAttribute('aria-expanded',String(open))
  }
@@ -94,6 +111,7 @@ function weaponControls(svg,{getHaunt,onWin,onChange,onThrow}){
   const shelf=event.target.closest('#defenseShelf')
   if(shelf&&!shelf.contains(event.relatedTarget)&&!held)expand(false)
  })
+ // Cancels pending throw timers and removes any projectile, impact and held marker.
  function clear(){
   clearTimeout(timer)
   held?.source.classList.remove('held')
@@ -101,6 +119,7 @@ function weaponControls(svg,{getHaunt,onWin,onChange,onThrow}){
   impact?.remove()
   held=projectile=impact=null
  }
+ // Appends a temporary presentation-only SVG group and returns it.
  function layer(body){
   const node=document.createElementNS(svg.namespaceURI,'g')
   node.setAttribute('pointer-events','none')
@@ -108,10 +127,12 @@ function weaponControls(svg,{getHaunt,onWin,onChange,onThrow}){
   svg.append(node)
   return node
  }
+ // Returns a throwable weapon source under the event target, or null if busy or immune.
  function available(event){
   const source=event.target.closest('[data-weapon][role="button"]')
   if(source&&!held&&!projectile&&!impact&&!source.classList.contains('immune')&&target())return source
  }
+ // Animates a weapon throw, resolves the hit against the haunt and calls callbacks.
  function throwAt(source,from){
   const id=source.dataset.weapon,visitor=target()
   const keyboard=document.activeElement===source
@@ -186,6 +207,7 @@ function weaponControls(svg,{getHaunt,onWin,onChange,onThrow}){
   const pt=point(event.clientX,event.clientY)
   projectile.setAttribute('transform',`translate(${pt.x} ${pt.y-20}) scale(1.15)`)
  })
+ // Ends a pointer throw on release, cancel or lost capture; throws only on a valid release.
  function release(event){
   if(!held||held.pointer!==event.pointerId)return
   const {source,x,y}=held

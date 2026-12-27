@@ -1,3 +1,11 @@
+// Phone shell and non-app screens: shared phoneScreen frame, home screen app
+// grid, restart confirmation and the Upgrades screen with all upgrade cards.
+// Loaded after acash.js and weather.js because home/icons call acashEnabled,
+// acashNotify, billButton, phoneWeather and staffBadge at runtime. Entry points:
+// phoneScreen (every phone app), phoneHome, showUpgrades, confirmRestart.
+// Save fields touched: clears state.newCategory; cards read state.hasRegister,
+// state.hasFridge, state.hasTables, state.restockIds, state.level, state.cash.
+// Shared phone frame: status bar, back/home header and app content inside the zoom panel.
 function phoneScreen(title,body,footer='',preview=false){
  const home=title==='Home'
  const status=`<div class="phoneStatus"><span class="liveTime">${timeText()}</span><i></i>
@@ -11,8 +19,9 @@ function phoneScreen(title,body,footer='',preview=false){
   <button class="homeBar" data-act="${home?'back':'phone'}" aria-label="${home?'Put phone away':'Home'}"></button>`,preview)
  zoom.classList.toggle('phoneHome',home)
 }
+// Returns the inline SVG icon for a given phone app id.
 function appIcon(id){
- const art=id==='acash'?
+  const art=id==='staff'?staffPortrait(state.level<17?6:2):id==='acash'?
   p('M-34 -16L20 -37Q28 -39 28 -29V-9Z','#ffe290',4)+
   r(-37,-20,72,52,'#fff3d3',10,4)+r(8,-6,33,24,'#78d6ee',7,4)+e(19,6,4,4,ink,0)+
   txt(-15,18,'₱',35,'round','#185c92'):id==='bills'?
@@ -30,9 +39,11 @@ function appIcon(id){
   p('M-30 -17H30L35 32Q0 40 -35 32Z','#ffe1a3',3)+flower(0,9,1.24)
  return `<svg viewBox="-54 -54 108 108" stroke="${ink}" stroke-linejoin="round" aria-hidden="true">${art}</svg>`
 }
+// Builds a clickable home-screen app icon button with optional badge.
 function phoneApp(id,label,badge){
  return `<button class="appIcon" data-act="${id}">${appIcon(id)}${badge?`<sup>${badge}</sup>`:''}${label}</button>`
 }
+// Renders the phone home screen: clock, weather, wallet and app grid.
 function phoneHome(preview=false){
  const garden=`<svg class="phoneGarden" viewBox="0 0 360 148" preserveAspectRatio="none" stroke="${ink}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
   ${p('M0 69Q81 7 206 69Q293 14 360 45V148H0Z','#a4ca83',0)}
@@ -46,16 +57,18 @@ function phoneHome(preview=false){
  phoneScreen('Home',`<div class="phoneWallpaper">
    <div class="phoneClock liveTime">${timeText()}</div>
    <div class="phoneToday"><span class="phoneDate">${dayName()} · Day ${state.day}</span>${phoneWeather()}</div>
-  ${acashEnabled()?`<div class="phoneWallet acashWallet"><span>Cash on hand<b>${pesos(state.cash)}</b></span><span>Cash on Acash<b>${pesos(state.acash)}</b></span></div>`:
-   `<div class="phoneWallet"><span>Level ${state.level}</span><span>${pesos(state.cash)} cash</span></div>`}
+  ${acashEnabled()?`<div class="phoneWallet acashWallet"><span>Cash Box<b>${pesos(state.cash)}</b></span><span>Cash on Acash<b>${pesos(state.acash)}</b></span></div>`:
+   `<div class="phoneWallet"><span>Level ${state.level}</span><span>Cash Box: ${pesos(state.cash)}</span></div>`}
   <div class="appGrid">
    ${phoneApp('orders','Orders',cart.size)}${phoneApp('upgrades','Upgrades',state.newCategory?'!':'')}
    ${phoneApp('musicSettings','Settings')}${phoneApp('restartGame','Restart')}
    ${acashUnlocked()?phoneApp('acash','Acash',acashNotify()?1:0):''}${billButton()}
+   ${state.level>=8?phoneApp('staff','Staff',staffBadge()):''}
   </div>
   <small class="riderHours">Rider hours: 8 AM – 8 PM</small>
   ${garden}</div>`,'',preview)
 }
+// Phone screen confirming a full progress reset; erases save on confirm.
 function confirmRestart(){
  phoneScreen('Restart',`<div class="restartPrompt">
   ${appIcon('restartGame')}
@@ -67,33 +80,57 @@ function confirmRestart(){
  </div>`)
  panel.querySelector('.restartPrompt .primary').focus({preventScroll:true})
 }
+// Upgrades card for buying the next storage cabinet expansion, with confirm state.
 function displayUpgrade(confirming){
- const count=displayExpansions(),price=shelfCosts[count],spaces=state.layout.length-hookCount
- const rack=`<svg viewBox="0 0 86 76" aria-hidden="true" stroke="${ink}" stroke-linejoin="round">
-  ${r(4,6,78,65,'#bc7547',6,3)+r(10,11,66,52,'#bcdfd8',3,2)}
-  ${many(5,j=>p(`M${17+j*13} 11V63M10 ${13+j*12}H76`,'none',1.8,'#667874'))}
-  ${many(2,j=>g(0,j*28,
-   many(3,k=>r(15+k*20,15,15,17,['#e6775b','#88cbb7','#ffce68'][(k+j)%3],3,2)+r(17+k*20,21,11,6,paper,2,1))+
-   r(2,32,82,7,'#ffda95',3,2)))}
-  ${flower(74,12,.82)}
+ const count=displayExpansions(),price=shelfCosts[count]
+ const rack=`<svg viewBox="0 0 100 114" aria-hidden="true" stroke="#733d24" stroke-linejoin="round">
+  ${r(10,3,80,108,'#ed9f61',1,3)+many(5,j=>g(15,7+20*j,
+   r(0,0,70,20,'#392b22',0,1)+r(0,15,70,5,'#efe3cd',0,0)+
+   many(4,k=>g(3+17*k,0,r(0,3,11,12,['#dc6551','#78bfb0','#ffcd6a','#faf0cb'][(j+k)%4],2,1)+
+    r(0,16,11,3,'#b73323',1,0)+r(1,16,6,3,'white',1,0)))))}
  </svg>`
- const header=`<div class="shelfInfo">${rack}<div><b>Mesh display</b>
-  <small>${spaces} shelf spaces · ${hookCount} snack hooks</small>
+ const header=`<div class="shelfInfo">${rack}<div><b>Storage cabinet</b>
+  <small>${count*slotsPerExpansion} cabinet slots · ${shelfPlaces.length} front spaces</small>
   <small>${count} of ${shelfCosts.length} expansions installed</small></div></div>
-  <small>${shelfProducts} of ${goods.length} products need display space. Ice goes in the freezer. ${count<shelfCosts.length?`${shelfCosts.length-count} more ${count===shelfCosts.length-1?'upgrade':'upgrades'} to fit them all.`:'Room for every product.'}</small>
-  ${count?'<small>Hover over or tap a side arrow to see the extra shelves.</small>':''}`
+  <small>Each cabinet grows to the right from 10 to 20 slots. Use Next to reach additional cabinets. The full set and refrigerator fit all ${goods.length} products.</small>
+  ${count?'<small>Hover or tap the right edge for storage. Use the left edge to return.</small>':''}`
  let body
  if(price==null)body='<strong>Fully expanded</strong>'
  else if(confirming&&state.cash>=price){
-  body=`<b>Add ${slotsPerExpansion} mesh display spaces for ${pesos(price)}?</b>
+  body=`<b>Add ${slotsPerExpansion} cabinet spaces for ${pesos(price)}?</b>
    <small>Cash after purchase: ${pesos(rounded(state.cash-price))}</small>
    <div class="shelfActions">${button('Cancel','upgrades')}${button('Pay '+pesos(price),'installShelf'+count,'primary')}</div>`
  }else{
-  body=`<small>${state.cash>=price?'Cash on hand: '+pesos(state.cash):'You need '+pesos(price-state.cash)+' more cash.'}</small>
+  body=`<small>${state.cash>=price?'Cash Box: '+pesos(state.cash):'You need '+pesos(price-state.cash)+' more cash.'}</small>
    ${button(`Add ${slotsPerExpansion} spaces · ${pesos(price)}`,'expandDisplay','primary',state.cash<price)}`
  }
  return `<div class="shelfUpgrade">${header}${body}</div>`
 }
+// Upgrades card for unlocking or buying the refrigerator, with confirm state.
+function fridgeUpgrade(confirming){
+ const price=pesos(fridgeCost)
+ const header=`<div class="shelfInfo"><svg viewBox="0 0 100 114" stroke="${ink}" stroke-width="3" aria-hidden="true">
+  ${r(23,3,54,108,'#8adaee',7)+p('M23 38H77M26 13V28M26 49V65','none',4,'#286886')+g(23,39,fridgeNotes(),'scale(.116)')}</svg>
+  <div><b>Refrigerator · Level ${fridgeLevel}</b><small>Freezer for ${coldIds.length} frozen items and fridge for ${drinkIds.length} drinks. Cold orders earn ₱2 extra per drink.</small></div></div>`
+ let body
+  if(state.hasFridge)body='<strong>Installed · Hover or tap the right edge to enter storage. Use the left edge to return.</strong>'
+ else if(state.level<fridgeLevel)body=`<strong>Unlocks at Level ${fridgeLevel} · ${price}</strong>`
+ else if(confirming&&state.cash>=fridgeCost)body=`<b>Install the refrigerator for ${price}?</b>
+  <small>Cash after purchase: ${pesos(rounded(state.cash-fridgeCost))}</small>
+  <div class="shelfActions">${button('Cancel','upgrades')}${button('Pay '+price,'installFridge','primary')}</div>`
+ else body=(state.cash<fridgeCost?`<small>You need ${pesos(fridgeCost-state.cash)} more cash.</small>`:'')+
+  button(`Buy refrigerator · ${price}`,'upgradeFridge','primary',state.cash<fridgeCost)
+ return `<div class="shelfUpgrade fridgeUpgrade">${header}${body}</div>`
+}
+// Upgrades card for buying outdoor tables at Level 17.
+function tableUpgrade(confirming){
+ const price=pesos(tableCost)
+ const info=state.hasTables?'Installed':state.level<17?`Unlocks at Level 17 · ${price}`:
+  confirming?button('Cancel','upgrades')+button('Pay '+price,'installTables','primary',state.cash<tableCost):
+  button('Buy tables · '+price,'upgradeTables','primary',state.cash<tableCost)
+ return `<div class="shelfUpgrade tableUpgrade"><b>Outdoor tables · Level 17</b><small>Tables and chairs on both sides of the mesh. Evening groups order drinks and snacks.</small><div class="shelfActions">${info}</div></div>`
+}
+// Upgrades card for unlocking or buying the cash register.
 function registerUpgrade(confirming){
  const price=pesos(registerCost)
  const header=`<div class="shelfInfo"><svg viewBox="-114 -86 228 170" aria-hidden="true" stroke="${ink}" stroke-linejoin="round">${registerArt('₱0')}</svg>
@@ -112,6 +149,7 @@ function registerUpgrade(confirming){
  return `<div class="shelfUpgrade registerUpgrade">${header}${body}</div>`
 }
 const restockLevel=3,restockCost=500
+// Upgrades card for unlocking or buying the restock checklist.
 function restockUpgrade(confirming){
  const price=pesos(restockCost)
  let body
@@ -129,6 +167,7 @@ function restockUpgrade(confirming){
   <svg viewBox="-145 -72 290 150" stroke="${ink}" stroke-linejoin="round" aria-hidden="true">${notebook()}</svg>
   <div><b>Restock checklist</b><small>Find products with fewer than 5 left. Choose which ones to refill.</small></div></div>${body}</div>`
 }
+// Renders the Upgrades phone screen with level card, installable items and rewards.
 function showUpgrades(confirming=''){
  const unlocked=state.newCategory
  if(unlocked){
@@ -141,13 +180,18 @@ function showUpgrades(confirming=''){
   const earned=level<=state.level
   return `<div class="reward ${earned?'earned':''}">
    <b>${level}</b><div>${name}<small>${ids.map(i=>offers[i].name).join(' · ')}</small>
-   ${level===acashLevel?`<small><strong>${earned?'Acash installed · Free':'Acash will install automatically for free at Level 9.'}</strong></small>`:''}
+   ${level===acashLevel?`<small><strong>${earned?'Acash installed · Free':'Acash will install automatically for free at Level 9.'}</strong> Starts offline. Flip the sign when the store is closed or the mesh is fully shut.</small>`:''}
+    ${level===fridgeLevel?`<small>Refrigerator · ${state.hasFridge?'Installed':pesos(fridgeCost)}</small>`:''}
+    ${level===15?'<small>Alcoholic Drinks · Cigarettes</small>':''}
+    ${level===8?'<small>Staff · Hire a Barangay Tanod</small>':''}
+    ${level===17?'<small>Outdoor tables · Delivery, order assistant and cashier</small>':''}
+   ${level===frozenCategory.level&&!state.hasFridge?'<small>Requires refrigerator</small>':''}
    ${earned?'':`<small>${goalText({sales,cash})}</small>`}</div>
-   ${earned?button('Order','shopLevel'+level):''}</div>`
+    ${earned?button('Order','shopLevel'+level,'',level===frozenCategory.level&&!state.hasFridge):''}</div>`
  }).join('')
- phoneScreen('Upgrades',notice+levelCard()+
+  phoneScreen('Upgrades',notice+levelCard()+(state.level>=8?primary(state.level<17?'Staff · Hire a Tanod':'Staff · Hire helpers','staff'):'')+
     '<small class="levelHelp">Meet the sales goal in one day to keep the green ring full. The gold ring then tracks your total cash until you level up.</small>'+
-    displayUpgrade(confirming==='mesh')+restockUpgrade(confirming==='restock')+registerUpgrade(confirming==='register')+acashUpgrade()+rewards+
+     displayUpgrade(confirming==='mesh')+restockUpgrade(confirming==='restock')+registerUpgrade(confirming==='register')+fridgeUpgrade(confirming==='fridge')+tableUpgrade(confirming==='tables')+acashUpgrade()+rewards+
     `<div class="reward futureReward" aria-disabled="true"><b>22+</b><div>Level 22 and beyond<small>Coming in future updates</small></div></div>`)
- if(confirming)panel.querySelector({register:'.registerUpgrade',restock:'.restockUpgrade',mesh:'.shelfUpgrade'}[confirming]).scrollIntoView({block:'nearest'})
+  if(confirming)panel.querySelector({register:'.registerUpgrade',tables:'.tableUpgrade',fridge:'.fridgeUpgrade',restock:'.restockUpgrade',mesh:'.shelfUpgrade'}[confirming]).scrollIntoView({block:'nearest'})
 }

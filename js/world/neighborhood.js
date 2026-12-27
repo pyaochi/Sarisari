@@ -1,16 +1,35 @@
+// Ambient street life drawn as silhouettes inside #streetLife (street layer,
+// behind #visitors, #passers and the storefront): timed neighbor visits (chat,
+// play, sweep, drinks), crossing pedestrians, a rain walker, summer ball
+// players, and the audio cue for street voices.
+// Exposes one global: neighborhoodLife = {sync}. sync() is called from
+// render(), clock rollover (advanceClock) and every state refresh; it reads
+// state, minutes(), weather(), wetDay(), hauntOmen and reducedMotion.
+// Rendering is cached on street.dataset (period/change/walk/activity), so
+// existing walkers and visits keep running while unrelated layers redraw.
+// Load order: after weather.js/art.js/voices and before layout.js/render.js;
+// uses p/e/g/r/many, pick, state and minutes at call time, and CSS in
+// css/world/neighborhood.css plus weather.css.
 // The street has its own layers so a sky update or a sale never restarts a walk.
 const neighborhoodLife=(()=>{
+ // Wrap art in a group carrying the given CSS class.
  const block=(cls,art)=>`<g class="${cls}">${art}</g>`
+ // Filled currentColor path for street silhouettes.
  const silhouette=d=>p(d,'currentColor',0)
+ // Stroked currentColor path for limbs and line details.
  const stroke=(d,w=6)=>p(d,'none',w,'currentColor')
+ // Filled currentColor dot/ellipse for heads, hands and balls.
  const dot=(x,y,w,h=w)=>e(x,y,w,h,'currentColor',0)
+ // Soft ground shadow ellipse; w is the half-width.
  const shadow=w=>e(0,0,w,3.5,'#241e3455',0)
+ // Articulated arm raising a glass for the 'drinks' visit pose; joints animate through CSS.
  function drinkingArm(){
   // Keep each joint at its group's local origin, including on the mirrored figure.
   const glass=block('streetGlass',silhouette('M-5 -12H5L4 3H-4Z')+dot(0,0,3.5))
   const forearm=block('streetForearm',stroke('M0 0L17 -5')+g(17,-5,glass))
   return g(5,-61,block('raiseGlass',stroke('M0 0L12 14')+dot(12,14,3)+g(12,14,forearm)))
  }
+ // Build one silhouette neighbor in a pose (walk, carry, sip, sweep, play) with a hair variant; reused by walkers, visits and weather props.
  function person(pose,hair='short'){
   const walking=pose==='walk'||pose==='carry',sitting=pose==='sip',playing=pose==='play'
   const head=dot(0,-84,10,12)+silhouette('M8 -88L13 -81L8 -80Z')+
@@ -31,6 +50,7 @@ const neighborhoodLife=(()=>{
    stroke('M-6 -64L-21 -48L-9 -39')+block('streetGesture',stroke('M7 -62L17 -49L31 -65')+dot(32,-67,4))
   return legs+block('streetTorso',body+arms+block('streetHead',head))
  }
+ // Random pedestrian walking across the street (.streetWalk) with random side, speed, hair and scale; inserted into .pedestrians.
  function walker(){
   const left=pick(2),speed=18+pick(8)
   const hair=['short','bun','pony','cap'][pick(4)]
@@ -38,9 +58,12 @@ const neighborhoodLife=(()=>{
   return `<g transform="translate(${left?1440:0} 490) scale(${left?-1:1} 1)">
    <g class="streetWalk" style="--walkTime:${speed}s;--step:${speed/21}s;--pause:${pick(4)}s">${g(0,0,art,`scale(${.81+pick(17)/100})`)}</g></g>`
  }
+ // Folding chair silhouette carried by drinking-visit neighbors.
  const chair=stroke('M-15 -56L-11 -4M-11 -34H12V-4',5)
+ // Small table with bottles for the 'drinks' visit pose.
  const table=stroke('M-32 -42H32M-20 -42V-3M20 -42V-3',6)+
   [-6,5].map(x=>g(x,-44,silhouette('M-4 0V-13L-2 -16V-24H2V-16L4 -13V0Z'))).join('')
+ // Build a neighbor gathering for kind chat, play, sweep or drinks: each side walks in from home, visits with its own poses/props, then returns.
  function visit(kind){
   const kids=kind==='play',men=kind==='drinks',sweep=kind==='sweep'
   const pose=men?'sip':kind
@@ -59,6 +82,7 @@ const neighborhoodLife=(()=>{
   }).join('')
   return neighbors+(kids?block('visitPose',block('streetBall',dot(0,0,7))):'')
  }
+ // Day schedule [endHour, periodName, allowedActivities] used by sync() to choose street activity from minutes().
  const periods=[
   [5,'late',['quiet']],
   [7,'dawn',['quiet','sweep','sweep']],
@@ -67,6 +91,7 @@ const neighborhoodLife=(()=>{
   [21,'evening',['drinks','chat','quiet','drinks']],
   [24,'night',['quiet','quiet','drinks','quiet']]
  ]
+ // Refresh the street-life layer for the current clock: switch period, spawn visits, rain walker, summer players and walkers on timers, hush everything during a haunt/threat, and update customerVoice.outdoors ambience (activity, danger, door).
  function sync(){
   const street=shop.querySelector('#streetLife')
   if(!street)return

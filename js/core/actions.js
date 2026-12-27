@@ -1,6 +1,30 @@
-function action(a){
+// Central action router: single `action(name, units)` entry point for UI clicks, drag gestures,
+// calculator keys, customer/staff automation and internal re-dispatches.
+// Loaded near the end of the script list (after state, clock-market and shop modules, before drag.js/session.js)
+// and calls their globals at runtime. Branch order matters: modal guards (rider payment, Acash visit,
+// walkout, offers, haunt, threat, delivery, storage, feedback/change, handover) must run before generic
+// actions. Keep action name strings and state fields compatible with existing saves.
+// Routes one action code: applies guards, mutates state/UI, saves where needed and usually returns early.
+function action(a,units=1){
+ if(activePatrol()&&a!=='backToMenu')return
+ if(state.riderPayment){
+  if(a==='riderLater')return deferRider()
+  if(a==='backToMenu')return backToMenu()
+  if(a==='cabinet')return revealPayout(true)
+  return message('Drag the payment onto the table, or choose Later.')
+ }
+ if(a.startsWith('staff'))return staffAction(a)
+ if(a==='flipAcash'&&acashEnabled()){
+  if(!canFlipAcash())return
+  state.acashAvailable=!acceptingAcash()
+  if(!acceptingAcash())delete state.queueCashOut
+  render()
+  return message(acceptingAcash()?'Acash available':'Acash offline · Current payments stay valid.')
+ }
+ if(roomAction(a))return
  if(a==='toggleLights'){
-  state.lightsOn=state.lightsOn===false
+   state.lightsOn=state.lightsOn===false
+   if(shelterUntilMorning())return
   syncShopFront()
   localStorage.setItem(saveKey,JSON.stringify(state))
   return
@@ -18,15 +42,17 @@ function action(a){
   finishBillVisit()
   if(a==='viewBill')return showBills()
  }
- if(state.walkout)return
+ const priceControl=a==='savePrices'||a==='setAllPrices'||/^(base|less|more)\d+$/.test(a)
+ if(state.walkout&&!(meshClosed()&&(a==='prices'||priceControl))&&
+    !['phone','weather','back','book','upgrades','orders','bills','acash'].includes(a))return
  if(state.cashOffer)return
  if(state.qrOffer&&a!=='scanQR')return message('Drag your phone onto the customer’s QR code.')
  if(state.haunt){
-  if(a==='toggleShop')message('Use the bottom-left paw drawer or wait until 4 AM.')
+   if(a==='toggleShop')message('Close the mesh and turn off the lights to shelter until 8 AM, or use the paw drawer.')
   return
  }
  if(hauntOmen&&a!=='toggleShop')return
- const meshTab=/^mesh(?:Left|Right)\d*$/.test(a)
+ const meshTab=a==='meshFridge'
  if(state.threat){
   const {kind}=state.threat
   if(kind==='holdaper'){
@@ -37,9 +63,7 @@ function action(a){
   if(!meshTab&&!/^(buy|remove)\d+$/.test(a)&&!['tray','bags','dropBag','clear','back'].includes(a))return
  }
  if(meshTab){
-  if(!displayExpansions())return
-  const side=a.slice(4)
-  return showMesh(pinnedMesh===side?null:side,true)
+  return showMesh(pinnedMesh==='Fridge'?null:'Fridge',true)
  }
  if(a==='toggleShop'){
   if(state.delivery)return message('Finish unpacking the delivery first.')
@@ -55,16 +79,16 @@ function action(a){
    }
    return openTool('end')
   }
-  if(!acashEnabled()&&!state.displayed.some(qty=>qty>0)){
+  if(!acceptingAcash()&&!state.displayed.some(qty=>qty>0)){
    if(storedItems().length)return openTool('storage')
    if(shop.querySelector('#openStock'))render()
    return openTool('orders')
   }
    state.open=true
    state.doorPosition=0
-  if(!state.order.length||state.order.some(([i,n])=>state.displayed[i]<n))next()
-  render()
-  return
+   if(!state.order.length||state.order.some(([i,n])=>state.displayed[i]<n))next()
+   render()
+   return
  }
  if(state.delivery)return unpack(a)
  if(/^unavailable\d+$/.test(a))return declineRequest(Number(a.slice(11)))
@@ -153,8 +177,10 @@ function action(a){
   if(a!=='sell'||!registerReady())return openTool('pay')
  }else if(state.payment&&a!=='sell'&&!a.startsWith('key'))return openTool('pay')
  if(state.handover){
-  if(a==='handover'){
-   zoom.close()
+   if(a==='handover'){
+    if(customerSeesRoach())return message('May ipis! Swat the cockroach before handing over the order.')
+    zoom.close()
+    if(state.tableOrder)state.tableOrder='served'
     state.handover=0
     delete state.pendingSale
     return completeOrder()
@@ -180,6 +206,26 @@ function action(a){
  }
  if(a==='orderRefills'&&state.restockIds)return placeOrder(refillBasket())
  if(a==='upgradeRegister')return showUpgrades('register')
+ if(a==='upgradeTables')return showUpgrades('tables')
+ if(a==='installTables'){
+  if(state.hasTables||state.level<17||!purchase(tableCost))return showUpgrades()
+  state.hasTables=true
+  zoom.close()
+  render()
+  return message('Tables installed on both sides of the mesh.')
+ }
+ if(/^coldOrder\d+$/.test(a)&&isCold(i)&&canOrder(i)){
+  showMesh(null,true)
+  return ordersOpen()?showWholesale(i):message('Orders reopen at 8 AM.')
+ }
+ if(a==='upgradeFridge')return showUpgrades('fridge')
+ if(a==='installFridge'){
+  if(state.hasFridge||state.level<fridgeLevel||!purchase(fridgeCost))return showUpgrades()
+  state.hasFridge=true
+  zoom.close()
+  render()
+  return message('Refrigerator installed! Go right to chill drinks and serve frozen stock.')
+ }
  if(a==='installRegister'){
   if(state.hasRegister||state.level<registerLevel||!purchase(registerCost))return showUpgrades()
   state.hasRegister=true
@@ -191,14 +237,15 @@ function action(a){
  }
  if(/^installShelf\d+$/.test(a)){
   if(i!==displayExpansions()||i>=shelfCosts.length||!purchase(shelfCosts[i]))return showUpgrades()
-  state.meshUpgrades++
+   state.meshUpgrades++
+   roomPage=Math.floor(i/2)
   zoom.close()
   render()
-  return message(`Mesh display expanded! ${slotsPerExpansion} more spaces.`)
+  return message(`Cabinet expanded! ${slotsPerExpansion} more spaces.`)
  }
  if(a.startsWith('shopLevel')&&i<=state.level)return showWholesale(milestones[i-2]?.ids[0])
  if(a.startsWith('storeItem')){
-  if(i===iceId)return message('Keep the ice in the refrigerator.')
+   if(isCold(i))return message('Keep frozen products in the refrigerator.')
   const slot=state.layout.indexOf(i)
   if(slot<0)return
   if(state.tray.includes(i))return message('Remove this product from the table first.')
@@ -210,10 +257,11 @@ function action(a){
  }
  if(a.startsWith('buy')){
   zoom.close()
-  if(state.tray.filter(k=>k===i).length>=state.displayed[i])return message('No more '+goods[i][0]+' on display.')
-  if(packingCount([...state.tray,i])>6)return message('Table full. Tap an item to remove it.')
-   if(sweetItems.includes(i)&&!state.plastic&&!state.tray.some(k=>sweetItems.includes(k)))return message('Out of tingi plastic. Restock with the phone.')
-  state.tray.push(i)
+  if(!Number.isInteger(units)||units<1||units>remainingUnits(i))return message('Not enough '+goods[i][0]+' on display.')
+  const packed=state.tray.concat(Array(units).fill(i))
+  if(packingCount(packed)>6)return message('Table full. Tap an item to remove it.')
+  if(pouches(packed)>state.plastic)return message('Out of tingi plastic. Restock with the phone.')
+  state.tray=packed
  }else if(a.startsWith('remove'))state.tray.splice(i,1)
  else if(a==='placeOrder')return placeOrder()
  else if(a==='emptyCart'){cart.clear();return showWholesale()}
@@ -227,13 +275,8 @@ function action(a){
   input.value=Math.max(0,(cart.get(i)||0)+(add?1:-1))*offers[i].batch
   editOrder(input)
   return
-  }else if(a==='setAllPrices'||a.startsWith('base')||a.startsWith('less')||a.startsWith('more')){
-   if(a==='setAllPrices'){
-    for(const id of stockedProducts())state.price[id]=basePrice(id)
-   }else if(!state.stock[i])return
-   else if(a.startsWith('base'))state.price[i]=basePrice(i)
-  else state.price[i]=Math.min(99.99,Math.max(cost(i),rounded(state.price[i]+(a.startsWith('less')?-.5:.5))))
-  render();openTool('prices');return
+ }else if(priceControl){
+  return priceAction(a,i)
  }else if(a.startsWith('key')){
   const k=a.slice(3)
   if(k==='C')expr=''
@@ -247,7 +290,7 @@ function action(a){
   }else if(k==='.'){
    const operand=expr.split(/[+×÷−]/).pop()
    if(!operand.includes('.')&&expr.length<13)expr+=operand?'.':'0.'
-  }else if(/\d/.test(k)){if(expr.length<13)expr+=k}
+   }else if(/^(?:\d|00)$/.test(k)){if(expr.length+k.length<=13)expr+=k}
   else if(expr){
    if(/[+×÷−]$/.test(expr))expr=expr.slice(0,-1)
    if(/[+×÷−]/.test(expr))action('key=')
@@ -275,7 +318,7 @@ function action(a){
   }else if(a==='sell'||a==='scanQR'){
    const qrNumber=a==='scanQR'?state.qrOffer:null
    if(!matches()||(a==='scanQR'?!qrNumber||!acashEnabled():!state.payment))return
-   const packed=state.tray.some(i=>sweetItems.includes(i))
+   const packed=pouches(state.tray)
    const due=total()
    const received=qrNumber?due:rounded(state.payment-changeTotal())
    coins=[]
@@ -283,6 +326,7 @@ function action(a){
    const difference=rounded(due-received)
    // Save the offer itself so reloading never rerolls the customer's decision.
    state.feedback=difference>0&&pick(2)===0?0:difference
+   delete state.waitReply
    if(difference>0&&!state.feedback)state.extraChange=rounded(state.extraChange+difference)
    if(state.feedback>=0){
     // syncLayout clears sold-out slots; remember where to put a canceled order.
@@ -295,7 +339,7 @@ function action(a){
     state.changeWait=changeWait
     state.receipt={
      day:state.day,previousBest:levelSales(),
-     lines:state.order.map(([i,qty])=>({id:i,slot:state.layout.indexOf(i),name:goods[i][0],qty,price:state.price[i]})),
+     lines:state.order.map(([i,qty])=>({id:i,slot:state.layout.indexOf(i),name:saleName(i),qty,price:salePrice(i)})),
      total:due,paid:state.payment
     }
    }
@@ -311,7 +355,7 @@ function action(a){
     playKeySound()
    }else state.cash=rounded(state.cash+received)
    state.served++;state.sales++
-   if(packed)state.plastic=Math.max(0,state.plastic-1)
+   state.plastic=Math.max(0,state.plastic-packed)
    state.tray.forEach(i=>{state.stock[i]--;state.displayed[i]--})
    if(state.feedback){
     if(state.feedback<0){state.tray=[];state.order=[]}
@@ -325,19 +369,21 @@ function action(a){
    clearMessage()
    if(qrNumber)message(`${pesos(due)} received in Acash. Hand over the order.`)
    return render()
-  }else if(a==='morning'||a==='tomorrow'){
+   }else if(a==='morning'||a==='tomorrow'){
+   clearVisitors()
    if(a==='morning'){
     if(minutes()>=480)return
     state.minute=480
     delete state.previousDay
-   }else{
-    startNextDay(480)
-    state.open=false
-   }
+    }else{
+     startNextDay(480)
+     state.open=false
+     state.doorPosition=1
+    }
     resetHauntScene()
-     delete state.arrivalWait
-     delete state.acashVisit
-     state.order=[]
+    delete state.arrivalWait
+    delete state.acashVisit
+    state.order=[]
    state.tray=[]
    expr=''
    if(state.open)next()

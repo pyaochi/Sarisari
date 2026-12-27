@@ -1,3 +1,5 @@
+// Compose the storefront and position its live SVG layers. Coordinates are in shop units.
+// Recalculate the viewBox and touch targets without restarting the current sale.
 function resize(){
  if(gameView.inert||!shop.clientWidth||!shop.clientHeight)return
  if(gameView.classList.contains('streetPreview')){
@@ -6,7 +8,7 @@ function resize(){
  }
  const ratio=shop.clientWidth/shop.clientHeight
  const tall=ratio<.96
- const width=tall?1020:1440,fullWidth=width+(!tall&&displayExpansions()?140:0)
+ const width=tall?1020:1440,fullWidth=width
  const height=tall?1800:1075
  const w=Math.max(fullWidth,height*ratio),h=Math.max(height,fullWidth/ratio)
  const x=(width-w)/2,y=tall?0:-70-(h-height)/2
@@ -19,6 +21,7 @@ function resize(){
   if(el.getAttribute('transform')!==transform)el.setAttribute('transform',transform)
  })
  shop.classList.toggle('portrait',tall)
+ set('#staffBar',tall?'translate(829 145) scale(.94)':`translate(1220 ${Math.max(-65,y+7)})`)
  // The switch lives inside the scaled street, which shrinks again in landscape.
  const streetScale=tall?1+Math.min(120,(h-1800)*.29)/600:1
  const tapSize=matchMedia('(any-pointer:coarse),(max-width:1024px)').matches?
@@ -42,7 +45,9 @@ function resize(){
   set('#statusBoard',`translate(14 ${Math.max(-170,y+8)}) scale(.9)`)
  }else portraitLayout(h,set)
  positionPayout()
+ syncRoom()
 }
+// Fit the same shop controls into the portrait column, preserving their hit areas.
 function portraitLayout(height,set){
  // Stack the shop from the status board down. Give taller screens more usable
  // counter space while keeping the customer, tools and products in proportion.
@@ -83,6 +88,7 @@ function portraitLayout(height,set){
  set('#tray',atCounter(correcting?270:510,-tools-table/2,correcting?1:Math.min(1.35,table/150))+' translate(-725 -610)')
  set('#correctionDrawer',atCounter(786,-tools-table/2,.92)+' translate(-1180 -672)')
 }
+// Build the fixed shelf supports behind the interactive goods.
 function shelfWall(){
  return `<g id="shelfWall" pointer-events="none">`+
   `<g id="portraitHeader">${board(-10,0,1040,120,'url(#cabinet)')}</g>`+
@@ -101,42 +107,137 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 reducedMotion.addEventListener('change',()=>{
  if(!reducedMotion.matches)return
  // Motion can be disabled before the first animation frame even starts.
+ shop.querySelector('#riderScene .walkOut')?.remove()
  const walkers=shop.querySelector('#passers')
  if(!walkers?.firstChild)return
  walkers.replaceChildren()
  shop.querySelector('#customerScene').classList.remove('walking')
+ syncVisitors()
 })
+// Remove completed walkers and reveal the counter pose after the last exit or arrival.
 function finishWalk(event){
- if(event.animationName!=='walkIn'&&event.animationName!=='walkOut'&&event.animationName!=='tanodApproach')return
+ if(!['walkIn','standAndWalk','returnToSeat','walkOut','tanodApproach'].includes(event.animationName))return
  const passers=event.target.parentNode
+ if(event.target.nextElementSibling?.matches('.tableForeground'))event.target.nextElementSibling.remove()
  event.target.remove()
- if(!passers.firstChild)shop.querySelector('#customerScene').classList.remove('walking')
+ if(passers?.id!=='passers')return
+ if(event.animationName==='standAndWalk')passers.querySelector('.lineProtest')?.remove()
+ if(passers.firstChild)return
+ shop.querySelector('#customerScene').classList.remove('walking')
+ if(partyGuestDrunk()){
+  syncVisitors()
+  if(state.cutIn&&state.line?.length&&event.type==='animationend'){
+   const protest=document.createElementNS(shop.namespaceURI,'g')
+   protest.setAttribute('class','queueComplaint')
+   protest.innerHTML=g(580,191,r(-96,-30,192,50,'#fff1cd',18,4)+
+    p('M-15 19L-28 35L8 19','#fff1cd',3)+txt(0,5,'May pila po!',25,'pack','#a02d25'))
+   shop.querySelector('#visitors').append(protest)
+   protest.addEventListener('animationend',()=>protest.remove(),{once:true})
+  }
+ }
 }
 shop.addEventListener('animationend',finishWalk)
 shop.addEventListener('animationcancel',finishWalk)
 let atCounter=null,atCounterLook=0
-function walker(id,direction,look=0){
- const cap=look===workerLook?workerCap():''
- return `<g class="${direction}"><g class="footsteps">${walkingCustomer(id,look)}${cap}</g></g>`
+let counterSeat=null
+// Keep the original line visible until the guest actually reaches the counter.
+let lineProtest=''
+function waitingDuringCut(current,line){
+ const pose=(who,spot,end)=>{
+  const body=waitingTorso(who)+g(-658,-356,customer('',who,false,true))
+  return `<g class="waitingPose" style="--waiting-start:${atSpot(spot)};--counter-start:${atSpot(end)}">${body}</g>`
+ }
+ const waiting=line.map((who,j)=>pose(who,queueSpots[j],queueSpots[j+Number(!!current)]||{x:1060,y:420,scale:.55})).join('')
+ // Keep the original words at their queue position without replaying the voice
+ // or leaving an interactive order control over the incoming guest.
+ const bubble=current&&shop.querySelector('#customerScene .greeting')
+ const speech=bubble?g(0,-34,bubble.innerHTML,'','waitingOrder'):''
+ return `<g class="lineProtest" pointer-events="none">${waiting}${current?pose(current,{x:658,y:356,scale:1},queueSpots[0]):''}${speech}</g>`
 }
+// Start at the guest's previous queue spot, table seat or street entrance.
+function approachCounter(){
+ const queued=shop.querySelector(`#queue [data-place="0"][data-face="${state.customer}-${state.look}"]`)
+ const start=queued?queueSpots[0]:counterSeat
+ if(!start){
+  if(state.entryRight&&!state.billVisit)return `<g class="walkIn fromRight" style="--walk-start:translate(var(--walk-right),356px)"><g transform="scale(-1 1)"><g class="footsteps">${walkingCustomer(state.customer,state.look)}</g></g></g>`
+  return walker(state.customer,'walkIn',state.look)
+ }
+ const drunk=!!counterSeat&&partyIsDrunk(state.party)
+ const facing=start.x>658?-1:1
+ const style=queued?`--seat:${atSpot(start)}`:tablePath(start)
+ const profile=tableWalker(state,facing,drunk)
+ const pose=queued?(counterSeat?frontWalker(state,drunk):profile):turnToShop(state,profile,drunk)
+ return `<g class="walkIn ${queued?'fromLine':'fromSeat'}${drunk?' tipsy':''}" style="${style}">${pose}</g>`+
+  (queued?'':tableForeground(start))
+}
+// Keep the side view for getting up and crossing the street, then turn toward the player.
+function turnToShop(who,profile,drunk){
+ return `<g class="sideWalk">${profile}</g>`+frontWalker(who,drunk)
+}
+// Keep the shoes above the sill until the final approach to the window.
+function tablePath(seat){
+ // Both tables open onto the same aisle. Turn here before moving closer.
+ const stride={x:710,y:345,scale:.49}
+ return `--seat:${atSpot(seat)};--rise:${atSpot({...seat,y:367,scale:.4})};--stride:${atSpot(stride)}`
+}
+// Draw a passing customer, including the cap for the utility worker.
+function walker(id,direction,look=0,angry=false){
+ const cap=look===workerLook?workerCap():''
+ return `<g class="${direction}"><g class="footsteps">${walkingCustomer(id,look,false,angry)}${cap}</g></g>`
+}
+// Position speech independently so character motion never moves the order text.
 function customerBubble(kind,body){
  return `<g class="greeting" data-speech="${kind}">${body}</g>`
 }
+// Give paid customers a drop target for their completed order.
 function handoverScene(){
  return `<g id="customerDrop" role="group" aria-label="Customer waiting for items">`+
   `<rect x="500" y="120" width="560" height="425" fill="none" stroke="none" pointer-events="none"/>`+
-  customer()+
+  customer(partyGuestDrunk()?'drunk':'')+
   customerBubble('thanks',handoverSpeech())+'</g>'
 }
+// Reconcile arrivals, payments, deliveries and night encounters at the window.
 function windowScene(){
- updateLayer(shop.querySelector('#riderScene'),riderPresent()?deliveryRider():'')
+ const meshExit=state.walkout?.reason==='mesh'&&!state.haunt&&!state.threat&&!state.delivery
+ const question=shop.querySelector('#meshQuestion')
+ const leavingAngry=!!question.firstChild
+ updateLayer(question,meshExit?customerBubble('walkout',walkoutSpeech()):'')
+ const rider=shop.querySelector('#riderScene')
+ const present=riderPresent()||state.riderPayment
+ const departing=!present&&!reducedMotion.matches&&rider.querySelector('.riderWalk')
+ if(departing){
+  // Keep the actual counter position even as the crowd returns to its places.
+  departing.style.setProperty('--counter-start',getComputedStyle(rider).getPropertyValue('--rider-stop'))
+  departing.style.setProperty('--walk-end','translate(var(--walk-right),356px) scale(.8)')
+ }
+ rider.classList.toggle('staffDelivery',!!state.riderPayment)
+ updateLayer(rider,present?deliveryRider():'')
+ if(departing){
+  departing.setAttribute('class','walkOut riderDeparture')
+  rider.append(departing)
+ }
  const passers=shop.querySelector('#passers')
  const counterView=shop.querySelector('#customerScene')
+ const patrol=activePatrol()
+ // Mount the patrol outside the shop, behind both the fixed and sliding
+ // mesh. Only recovered merchandise crosses the sill onto the counter.
+ updateLayer(shop.querySelector('#patrolStreet'),patrol?patrolScene(patrol):'')
+ if(patrol){
+  // The patrol owns the entire exit, so don't spawn another departing guest.
+  atCounter=null
+  atCounterLook=0
+  counterSeat=null
+  passers.replaceChildren()
+  counterView.classList.remove('walking')
+  return patrol.kind==='robber'&&patrol.stage==='stop'?
+   `<g class="returnedLoot" pointer-events="none">${g(662,463,stolenGoods(state.threat),'scale(.67)')}</g>`:''
+ }
  const moving=!reducedMotion.matches
- if(state.delivery||!moving||!state.open&&atCounter===null){
+ if(state.delivery||state.riderPayment||!moving||!state.open&&atCounter===null){
   passers.replaceChildren()
   counterView.classList.remove('walking')
   if(state.delivery)return deliveryScene()
+  if(state.riderPayment)return staffRiderScene()
  }
  if(state.haunt||state.threat){
   if(state.threat?.kind==='robber'){
@@ -167,34 +268,45 @@ function windowScene(){
  atCounterLook=waiting?state.look:0
  const leave=moving&&previous!==null&&(previous!==atCounter||arriving)
  const enter=moving&&waiting&&!state.feedback&&!state.walkout&&(previous===null||arriving||previous!==atCounter)
- const scene=state.acashVisit?acashScene():state.billVisit?billWorkerScene():state.walkout?customer('angry')+customerBubble('walkout',walkoutSpeech()):
+  const scene=state.acashVisit?acashScene():state.billVisit?billWorkerScene():state.walkout?(state.walkout.drunk?drunkOutburst():state.walkout.reason==='roach'?`<g class="roachPanic">${customer('surprised')}</g>`:customer('angry'))+(meshExit?'':customerBubble('walkout',walkoutSpeech())):
     state.feedback?changeFeedback():state.handover?handoverScene():!state.open?'':state.order.length?
-    customer()+(state.qrOffer?customerBubble('payment',qrPaymentSpeech()):state.cashOffer?customerBubble('payment',paymentSpeech()):state.payment?'':orderConversation()):
-   state.arrivalWait&&(acashEnabled()||state.displayed.some(Boolean))?'':
+    customer(partyGuestDrunk()?'drunk':'')+(state.qrOffer?customerBubble('payment',qrPaymentSpeech()):state.cashOffer?customerBubble('payment',paymentSpeech()):state.payment?'':orderConversation()):
+    meshClosed()||state.arrivalWait&&(acashEnabled()||state.displayed.some(Boolean))?'':
    storedItems().length?hit('storage','Open stock drawer',g(727,336,r(-187,-56,374,112,paper,15)+txt(0,-5,'Empty shelves',32,'pack')+txt(0,29,'Open the stock drawer ›',22))):
   g(727,336,r(-187,-56,374,112,paper,15)+txt(0,-5,'Sold out!',32,'pack')+txt(0,29,'Use the phone to restock.',22))
  // Stock and tray updates can redraw the order while the customer is still walking.
  if(leave||enter){
   counterView.classList.add('walking')
+  const returning=leave&&counterSeat&&state.party?.left>0
+  const backDrunk=returning&&partyIsDrunk(state.party)
+  const exit=lineProtest?lineProtest:returning?`<g class="walkOut toSeat${backDrunk?' tipsy':''}" style="${tablePath(counterSeat)}">${tableWalker({customer:previous,look:previousLook},counterSeat.x<658?-1:1,backDrunk)}</g>`+tableForeground(counterSeat):
+    leave&&counterView.querySelector('.roachPanic')?`<g class="walkOut roachRun"><g class="footsteps">${p('M-114 5H-185M-103 52H-156M-112 88H-208','none',6,'#fff4be')+walkingCustomer(previous,previousLook,true)}</g></g>`:
+    leave&&counterView.querySelector('.drunkOutburst')?`<g class="walkOut tipsy angryExit"><g class="footsteps">${walkingCustomer(previous,previousLook,false,true)+hicBubbles(96,-34)}</g></g>`:
+    leave?walker(previous,'walkOut',previousLook,leavingAngry):''
+  counterSeat=enter&&state.tableOrder&&state.party?partySeat(state.party):null
    const escort=leave&&counterView.querySelector('#tanod')?
     `<g class="walkOut"><g class="footsteps">${g(205,44,walkingTanod())}</g></g>`:''
-   passers.innerHTML=escort+(leave?walker(previous,'walkOut',previousLook):'')+
-   (enter?walker(state.customer,'walkIn',state.look):'')
+   const entrance=enter?approachCounter():''
+   passers.innerHTML=escort+(lineProtest?entrance+exit:exit+entrance)
+   lineProtest=''
  }
  return passers.firstChild?`<g class="settle">${scene}</g>`:scene
 }
 // Keep the scenery and unchanged SVG nodes mounted across sales and drags.
 const layerContent=new WeakMap()
+// Return true only when replacing the markup, preserving active animations otherwise.
 function updateLayer(layer,content){
  if(layerContent.get(layer)===content)return false
  layer.innerHTML=content
  layerContent.set(layer,content)
  return true
 }
+// Create the SVG layer tree once. Later siblings paint over earlier ones.
 function buildShop(){
  // Walkers share the street view behind the mesh. Only the stopped customer
  // reaches over the sill, in front of the wooden frame.
  shop.innerHTML=defs+gardenDefs+
+  '<clipPath id="shopBounds"><rect width="1440" height="1075"/></clipPath><g clip-path="url(#shopBounds)"><g id="shopStrip"><g id="storeView">'+
   '<g id="street"><g id="neighborhood"><g id="backdrop"></g>'+
    '<clipPath id="opening"><rect x="0" y="90" width="1440" height="420"/></clipPath>'+
    '<g id="streetLife" clip-path="url(#opening)" pointer-events="none" aria-hidden="true"></g>'+
@@ -202,16 +314,22 @@ function buildShop(){
    '<g id="streetWeather" clip-path="url(#opening)" pointer-events="none" aria-hidden="true"></g>'+
    '<g id="omenSky" clip-path="url(#opening)" pointer-events="none" aria-hidden="true"></g>'+
    '<g id="hauntOutside" clip-path="url(#opening)" pointer-events="none"></g>'+
-   '<g id="passers" clip-path="url(#opening)" pointer-events="none" aria-hidden="true"></g></g>'+
+   '</g><g id="visitors" clip-path="url(#opening)" pointer-events="none"></g>'+
+    '<g id="passers" clip-path="url(#opening)" pointer-events="none" aria-hidden="true"></g>'+
+    '<g id="catScene"></g>'+
+    '<g id="riderShoppers" clip-path="url(#opening)" pointer-events="none" aria-hidden="true"></g>'+
    '<g id="riderScene" clip-path="url(#opening)" pointer-events="none"></g>'+
-   '<g id="catScene"></g>'+storefront()+'<g id="customerScene"></g>'+
-    lightSwitch()+frontDoors()+'<g pointer-events="none">'+cottageRoof()+'</g><g id="sign"></g>'+
+   '<g id="patrolStreet" clip-path="url(#opening)" pointer-events="none"></g>'+
+   storefront()+'<g id="customerScene"></g>'+
+     lightSwitch()+frontDoors()+'<g id="meshQuestion" pointer-events="none"></g><g pointer-events="none">'+cottageRoof()+'</g><g id="sign"></g>'+
     '<g id="wallClock"></g></g>'+shelfWall()+
   '<g id="shopCounter"><g id="fixtures"></g><g id="tray"></g><g id="correctionDrawer"></g>'+
-   gardenTrim()+'<g id="defenseShelf">'+weaponCabinet()+'</g><g id="stockOverlay"></g></g>'+
-  '<g id="shopFrame" pointer-events="none"></g><g id="merchandise"></g>'+
-  '<rect id="shopShade" fill="#10152e" pointer-events="none" aria-hidden="true"/><g id="status"></g>'
+     '<g id="defenseShelf">'+weaponCabinet()+'</g><g id="stockOverlay"></g></g>'+
+  '<g id="merchandise"></g>'+
+    '<rect id="shopShade" fill="#10152e" pointer-events="none" aria-hidden="true"/><g id="status"></g><g id="staffBar"></g></g><g id="roomLayer"></g><g id="roachLayer"></g></g></g>'+
+   '<g id="shopFrame" pointer-events="none"></g>'
 }
+// Refresh daylight, weather, calendar and cat visibility as game time advances.
 function refreshStreetTime(){
  const hour=minutes()/60
  const daylight=Math.max(0,Math.min(1,(hour-5)/1.5,(19-hour)/1.5))
@@ -240,13 +358,15 @@ function refreshStreetTime(){
   wall.dataset.day=state.day
  }
 }
+// Show the gate as shut during the closing report without changing its saved position.
 function doorPosition(){
  return zoom.open&&tool==='end'?1:state.doorPosition??(state.open?0:1)
 }
+// Animate the cat only when its presence changes, even across repeated renders.
 function syncCat(){
  const layer=shop.querySelector('#catScene')
  if(!layer)return
- const wanted=catIsHere()&&doorPosition()<.95&&!state.delivery
+ const wanted=catIsHere()&&doorPosition()<.95&&!state.delivery&&!state.party
  const present=layer.dataset.present==='true'
  if(wanted===present)return
  layer.dataset.present=String(wanted)
@@ -270,7 +390,20 @@ function syncCat(){
   })
  }
 }
+// Apply the current gate position and open/closed state to the shop controls.
 function syncShopFront(){
+ // Mesh drags update the sign without rebuilding the rest of the shop.
+ const sign=shop.querySelector('#sign')
+ const signKey=`${state.open}:${canFlipAcash()}:${acashEnabled()}:${acceptingAcash()}:${state.acashNumber}:${state.storeName}`
+ if(sign&&sign.dataset.key!==signKey){
+  sign.dataset.key=signKey
+  updateLayer(sign,cottageSign()+(acashEnabled()?acashSign():''))
+  const name=sign.querySelector('text[font-family="script"]')
+  if(state.storeName&&name&&name.getComputedTextLength()>330){
+   name.setAttribute('textLength',330)
+   name.setAttribute('lengthAdjust','spacingAndGlyphs')
+  }
+ }
  shop.classList.toggle('frontClosed',!state.open||zoom.open&&tool==='end')
  const position=doorPosition()
  shop.querySelector('#frontDoors')?.style.setProperty('--door-position',position)
@@ -303,6 +436,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])shop.addEve
  if(!doorDrag||doorDrag.pointer!==event.pointerId)return
  doorDrag=null
  shop.querySelector('#frontDoors').classList.remove('dragDoor')
+ meshChanged()
  localStorage.setItem(saveKey,JSON.stringify(state))
 })
 shop.addEventListener('keydown',event=>{
@@ -313,8 +447,10 @@ shop.addEventListener('keydown',event=>{
  const step=(event.key==='ArrowRight'?1:-1)*(grip.dataset.door==='left'?1:-1)*.1
  state.doorPosition=event.key==='Home'?0:event.key==='End'?1:Math.max(0,Math.min(1,current+step))
  syncShopFront()
+ meshChanged()
  localStorage.setItem(saveKey,JSON.stringify(state))
 })
+// Update defense supplies independently of the rest of the storefront.
 function refreshWeaponRack(){
  const rack=shop.querySelector('#weaponRack')
  if(updateLayer(rack,weaponRack(!!state.haunt))&&state.haunt){

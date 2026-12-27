@@ -1,3 +1,8 @@
+// Background cafe music: a synthesized Web Audio loop (electric piano, plucked
+// bass, brushed percussion) with volume persisted in localStorage under
+// sari-cafe-volume. Starts on the first user gesture on #intro and suspends when
+// the tab is hidden or volume is zero. DOM controls: #musicVolume, #musicToggle,
+// #percent, #quieter, #louder. Self-contained IIFE; no game state access.
 // Original café loop: softly voiced electric piano, plucked bass and brushed percussion.
 ;(()=>{
  const key='sari-cafe-volume'
@@ -26,6 +31,7 @@
   [38,[53,57,60,64],[69,0,0,0,65,0,64,0]],
   [43,[53,55,59,62],[62,0,0,0,0,0,0,0]]
  ]
+ // Schedules one soft piano note with attack and exponential decay.
  function note(midi,time,length,gain){
   const source=audio.createOscillator(),env=audio.createGain()
   source.setPeriodicWave(piano)
@@ -38,6 +44,7 @@
   source.start(time)
   source.stop(time+length)
  }
+ // Schedules a short filtered-noise brush hit for percussion.
  function brush(time,gain){
   const source=audio.createBufferSource(),env=audio.createGain()
   source.buffer=noise
@@ -46,6 +53,7 @@
   source.connect(env).connect(master)
   source.start(time)
  }
+ // Schedules the next loop notes and percussion slightly ahead of the audio clock.
  function schedule(){
   if(audio.state!=='running')return
   if(nextBeat<audio.currentTime)nextBeat=audio.currentTime+.03
@@ -60,6 +68,7 @@
    step=(step+1)%(bars.length*8)
   }
  }
+ // Creates the AudioContext graph: master gain, tone filter, echo delay, wave and noise.
  function createPlayer(){
   audio=new AudioContext()
   master=audio.createGain()
@@ -77,6 +86,7 @@
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
   nextBeat=audio.currentTime+.04
  }
+ // Starts/resumes or suspends the music loop to match volume and tab visibility.
  function syncPlayer(){
   if(!volume||document.hidden){
    if(!audio)return
@@ -95,6 +105,7 @@
    timer=setInterval(schedule,80)
   }
  }
+ // Updates volume slider, percent label and toggle/step button states from volume.
  function refresh(){
   slider.value=volume
   document.querySelector('#percent').textContent=volume+'%'
@@ -103,6 +114,7 @@
   document.querySelector('#quieter').disabled=volume===0
   document.querySelector('#louder').disabled=volume===100
  }
+ // Clamps, stores and applies a new volume, then refreshes controls and audio.
  function setVolume(value){
   volume=Math.max(0,Math.min(100,value))
   if(volume)lastVolume=volume
