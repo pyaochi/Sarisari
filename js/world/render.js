@@ -39,7 +39,8 @@ function render(){
  const drawerChanged=updateLayer(shop.querySelector('#correctionDrawer'),state.feedback<0&&drawerOpen?smallDrawer():'')
  updateLayer(shop.querySelector('#stockOverlay'),(storageOpen?openStockDrawer():'')+
   (state.delivery?.[0].kind==='product'&&!inCooler(state.delivery[0].i)?hit('storeParcel','Store delivery in stock drawer',`<rect class="stockTarget" x="538" y="721" width="277" height="144" rx="16"/>`):'')+
-  (state.delivery?.[0].kind==='weapon'?hit('supplies','Store in weapon drawer',`<rect class="stockTarget" x="31" y="867" width="467" height="132" rx="16"/>`):
+  (state.delivery?.[0].kind==='catFood'?hit('supplies','Store cat food under the money drawer',`<rect class="stockTarget" x="869" y="867" width="525" height="130" rx="16"/>`):
+   state.delivery?.[0].kind==='weapon'?hit('supplies','Store in weapon drawer',`<rect class="stockTarget" x="31" y="867" width="467" height="132" rx="16"/>`):
    state.delivery&&state.delivery[0].kind!=='product'?hit('supplies','Store packaging',`<rect class="stockTarget" x="45" y="710" width="434" height="95" rx="16"/>`):''))
  const shelvesChanged=updateLayer(shop.querySelector('#merchandise'),shelves())
  const statusChanged=updateLayer(shop.querySelector('#status'),statusBoard())

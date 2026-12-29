@@ -1,4 +1,4 @@
-// Each room keeps its own countdown and damage. Only the visible room ages.
+// Room countdowns and manual encounters pause offscreen. A chase always finishes.
 const roachRoom=()=>roomOpen?'storage':'store'
 const roachAllowed=()=>state.open&&!state.haunt&&!hauntOmen&&!state.threat&&!state.delivery&&
  !state.riderPayment&&!state.billVisit&&!state.acashVisit&&(!state.walkout||state.walkout.reason==='roach')&&!state.afterFight&&!storageOpen
@@ -6,17 +6,29 @@ const roachAllowed=()=>state.open&&!state.haunt&&!hauntOmen&&!state.threat&&!sta
 // A shopper can only see the storefront insect. Keep the same deadline across
 // cash offers, register entry, QR scanning and the final handover.
 function customerSeesRoach(){
- return !!(state.roaches?.store?.level&&!roomOpen&&roachAllowed()&&state.order.length&&
+ return !!(state.roaches?.store?.level&&!state.roaches.store.chased&&!roomOpen&&roachAllowed()&&state.order.length&&
   !state.walkout&&!state.feedback&&(!state.handover||state.pendingSale))
 }
 
 // A level is one to five taps, matching the apparition hit count.
 function newRoach(level=1+pick(5)){
- return {level,hits:0,left:30,step:0,seed:pick(100)}
+ // Decide once, so feeding or crossing midnight cannot change a live encounter.
+ return {level,hits:0,left:30,step:0,seed:pick(100),chased:state.catFedDay===state.day}
 }
 // Count eligible seconds in this room only. A check can pass without a sighting.
-const roachDelay=()=>({nextCheck:roomOpen?60+pick(61):120+pick(121)})
+const roachDelay=(room=roachRoom())=>({nextCheck:room==='storage'?60+pick(61):120+pick(121)})
 function tickRoach(elapsed){
+ // Finish the two-second chase on the game clock, even if the player changes
+ // rooms, starts a sale or disables motion. Do not advance the new cooldown yet.
+ const chasing=state.roaches?.store?.chased?'store':state.roaches?.storage?.chased?'storage':null
+ if(chasing){
+  if((state.roaches[chasing].left-=elapsed)<=28){
+   state.roaches[chasing]=roachDelay(chasing)
+   if(chasing==='store')delete state.roachWait
+   if(chasing===roachRoom()&&!zoom.open)message('The cat caught the cockroach!')
+  }
+  return syncRoach()
+ }
  if(!roachAllowed()||zoom.open||drag||cashDrag||bundle||doorDrag||state.walkout||state.feedback)return syncRoach()
  if(practiceKind&&!state.roaches)return
  const rooms=state.roaches??={}
@@ -161,18 +173,46 @@ function moveRoach(target,stops,bug){
  track()
 }
 
+// A short chase across the counter. Both sprites share one local coordinate
+// system, so no frame-by-frame hit testing or shelf measurements are needed.
+function showCatHunt(layer,bug,tall){
+ if(layer.hunt===bug&&layer.firstChild?.classList.contains('catHunt')){
+  const position=huntPosition(tall)
+  if(layer.firstChild.getAttribute('transform')!==position)layer.firstChild.setAttribute('transform',position)
+  return
+ }
+ blockRoachStop()
+ layer.hunt=bug
+ layer.innerHTML=`<g class="catHunt" transform="${huntPosition(tall)}" pointer-events="none" aria-hidden="true">`+
+  g(0,0,`<g class="fleeingBug">${g(0,0,roachArt(),'rotate(90) scale(.86)')}</g>`+
+   `<g class="pouncingCat">${walkingCat()}</g>`+
+   `<g class="catchHeart">${heart(604,-95,.82)}</g>`,'scale(-1 1)')+'</g>'
+}
+function huntPosition(tall){
+ if(roomOpen)return tall?'translate(894 920) scale(1.2)':'translate(1120 520) scale(1.25)'
+ if(!tall)return 'translate(875 474)'
+ // Match portraitLayout's window sill on tall phones.
+ const extra=shop.viewBox.baseVal.height-1800
+ const scale=1+Math.min(120,extra*.29)/600
+ const top=660+Math.min(36,extra*.08)+Math.min(65,extra*.14)
+ return `translate(${510+155*scale} ${top+539*scale})`
+}
+
 // Keep the same moving target mounted during shelf redraws and successive taps.
 function syncRoach(){
  const layer=shop.querySelector('#roachLayer')
  if(!layer)return
  const room=roachRoom(),bug=state.roaches?.[room]
  if(!bug?.level||!roachAllowed()){
+  layer.hunt=null
   if(coveredByRoach)blockRoachStop()
   if(layer.firstChild&&!layer.querySelector('.squashed'))layer.replaceChildren()
   return
  }
  const tall=shop.classList.contains('portrait')
  layer.setAttribute('transform',`translate(${roomOpen?(tall?1020:1440):0} 0)`)
+ if(bug.chased)return showCatHunt(layer,bug,tall)
+ layer.hunt=null
  let target=layer.querySelector('.cockroach:not(.squashed)')
  if(!target||target.dataset.room!==room){
   blockRoachStop()

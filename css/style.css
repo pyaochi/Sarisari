@@ -130,6 +130,37 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .catDeparture .catPaw{animation:catStep .22s ease-in-out infinite}
 .catDeparture .catPaw.right{animation-delay:.11s}
 .catRunner{display:none}
+.catFoodCan .blink{animation:none}
+#shopStrip:has(.catHunt) #catScene{visibility:hidden}
+.catHunt .catRunner{display:inline}
+.catHunt .fleeingBug{transform:translateX(604px);opacity:0}
+.catHunt .pouncingCat{transform:translate(570px,-44px)}
+@media(prefers-reduced-motion:no-preference){
+ .catHunt .fleeingBug{animation:scurryAway 1.55s linear both}
+ .catHunt .pouncingCat{animation:catchPest 1.55s ease-in-out both}
+ .catHunt .catchHeart{animation:happyCat 1.85s ease-out both}
+ .catHunt .catWalkLeg{animation-duration:.18s;animation-iteration-count:8}
+ .catHunt .catWalkBody{animation-duration:.36s;animation-iteration-count:4}
+ .catHunt .roachFeelers,.catHunt .blink{animation:none}
+}
+@keyframes scurryAway{
+ 0%{transform:translate(162px,6px);opacity:1}
+ 42%{transform:translate(385px,-56px)}
+ 72%{transform:translate(508px,7px)}
+ 94%{transform:translate(604px,0);opacity:1}
+ 100%{transform:translate(604px,0) scale(.2);opacity:0}
+}
+@keyframes catchPest{
+ 0%{transform:translate(0,0)}
+ 42%{transform:translate(240px,-75px)}
+ 68%{transform:translate(400px,-44px)}
+ 84%{transform:translate(500px,-140px) rotate(-10deg)}
+ 100%{transform:translate(570px,-44px)}
+}
+@keyframes happyCat{
+ 0%,82%{opacity:0;transform:translateY(26px)}
+ 90%,100%{opacity:1;transform:translateY(-12px)}
+}
 .catArrival .frontView{display:inline;animation:catRunVisible 2.4s var(--trot-delay) linear both}
 .catArrival .catSeated{animation:catSitVisible 2.4s var(--trot-delay) linear both}
 .catDeparture .catSeated,.catDeparture .frontView{display:none}

@@ -16,6 +16,7 @@ const starterProduct=i=>i<17||i===iceId
 // Builds a brand-new Day 1 save; used for missing saves and restarts. Must list every field a new game needs.
 const fresh=()=>({
  weaponStock:initialWeapons(),
+ catFood:0,
   open:false,lightsOn:true,meshUpgrades:0,day:1,minute:480,sales:0,revenue:0,salesCredit:0,spent:0,extraChange:0,shortChange:0,
  cash:500,acash:0,acashFees:0,acashNumber:String(100+pick(900)),bags:0,plastic:0,payment:0,handover:0,markup:20,
  look:Math.floor(Math.random()*10000),
@@ -138,6 +139,7 @@ const storedItems=()=>goods.map((_,i)=>i).filter(i=>!inCooler(i)&&inDrawer(i)>0)
 let storageOpen=false,placing=null,drawerPage=0
 state.bags??=10
 state.plastic??=25
+state.catFood??=0
 state.payment??=0
 // Paid total still on the tray, waiting to be handed to the customer. Zero when none.
 state.handover??=0

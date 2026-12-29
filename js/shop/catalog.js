@@ -116,7 +116,10 @@ const liquorIds=addAdultCategory('Alcoholic Drinks',[
 const tobaccoIds=addAdultCategory('Cigarettes',[
  ['Sierra Red',145,'#9e453a','smokes'],['Harbor Blue',160,'#365071','smokes'],['Luntian',175,'#416455','smokes']])
 const drinkIds=[...categories.find(c=>c.name==='Beverages').ids,...liquorIds]
+// Keep food outside the retail catalog and preserve the existing supply IDs.
+const catFoodId=goods.length+2+weaponIds.length,catFoodLimit=3
 categories.splice(6,0,{name:'Packaging Supplies',ids:[goods.length,goods.length+1]},
+ {name:'Cat Food',ids:[catFoodId]},
  {name:'Defense Supplies',ids:weaponIds.map((_,i)=>goods.length+2+i)})
 const requiredLevel=new Map(categories.flatMap(c=>c.ids.map(i=>[i,c.level||1])))
 for(const id of moreSnacks.ids)requiredLevel.set(id,moreSnacks.level)
@@ -183,7 +186,7 @@ function categoryMenu(rows,expanded){
   const needsFridge=ids===frozenCategory.ids&&!state.hasFridge
   const locked=level>state.level||needsFridge
   const first=ids[0]
-  const art=first===goods.length?bagIcon():first===goods.length+2?weapons.cross():displayArt(first)
+  const art=first===catFoodId?catFoodCan():first===goods.length?bagIcon():first===goods.length+2?weapons.cross():displayArt(first)
   const info=(level>state.level?`Level ${level} · ${goalText({sales,cash})}`:'')+
    (needsFridge?`${level>state.level?' · ':''}Requires the Level ${fridgeLevel} refrigerator upgrade`:'')
   const heading=`<svg aria-hidden="true" viewBox="-90 -95 180 180" stroke="${ink}" stroke-width="3" stroke-linejoin="round">${art}</svg>

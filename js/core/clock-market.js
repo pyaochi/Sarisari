@@ -104,10 +104,10 @@ function syncClocks(root){
 function refreshDay(){
  updateLayer(shop.querySelector('#status'),statusBoard())
  const monday=(state.day-1)%7===0
+ if(monday||state.catFedDay===state.day-1)updateLayer(shop.querySelector('#fixtures'),counter())
  if(monday){
   // The new market can change the price highlighting on the shelves.
   updateLayer(shop.querySelector('#merchandise'),shelves())
-  updateLayer(shop.querySelector('#fixtures'),counter())
   showMesh(pinnedMesh,true)
  }
  resize()

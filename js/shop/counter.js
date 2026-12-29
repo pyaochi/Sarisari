@@ -350,6 +350,23 @@ function refrigerator(){
   (delivery?'<rect class="stockTarget" width="279" height="126" rx="15"/>':'')))
  return delivery?door:`<g class="meshSide" data-side="Fridge">${door}<g class="meshPanel"></g></g>`
 }
+// The same can appears in Orders, the delivery box and the bottom-right drawer.
+function catFoodCan(){
+ return '<g class="catFoodCan">'+r(-51,-46,102,94,'#30998d',12,4)+
+  r(-51,29,102,16,'#ffca69',6,2)+e(0,-43,51,13,'#fff4d8',4)+
+  e(0,-43,39,7,'#cfb493',2)+e(10,-44,11,4,'#fff6d3',2)+
+  g(0,3,catFace(),'scale(.55)')+heart(34,16,.32)+'</g>'
+}
+function catFoodDrawer(){
+ const fed=state.catFedDay===state.day
+ const label=fed?'Fed today':state.catFood?'Feed cat':'Order'
+ const body=r(900,876,451,102,'#73432f',17)+
+  r(906,880,439,92,fed?'#c9ebcb':'#fff0c9',14,3)+
+  g(973,928,catFoodCan(),'scale(.72)')+
+  txt(1110,918,'Cat food',34,'pack')+txt(1110,955,`${state.catFood} / ${catFoodLimit}`,30)+
+  r(1191,896,141,61,fed?'#41775e':'#ac452d',19,3)+txt(1262,936,label,27,'pack',paper)
+ return state.delivery?body:hit('feedCat',`Cat food · ${state.catFood} of ${catFoodLimit} · ${label}`,body)
+}
 // Assemble the tools, packaging drawer and fixtures for the active encounter.
 function counter(){
  const holdaper=state.threat?.kind==='holdaper'&&state.threat.guardId==null
@@ -378,7 +395,8 @@ function counter(){
    state.stock.some(Boolean)?hit('prices','Price card',g(390,613,priceCard(),'rotate(-6) skewX(9) scale(.94 .91)')):'')+
  (state.hasRegister?hit('calc','Cash register',g(1120,611,registerArt(registerReadout()))):
     hit('calc','Calculator',g(1108,610,calc(),'scale(1.13 1.12)')))+
-   hit('phone',state.qrOffer?'Drag phone to customer QR code or press Enter to scan':'Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'+gardenTrim()+refrigerator()
+   hit('phone',state.qrOffer?'Drag phone to customer QR code or press Enter to scan':'Cellphone • Orders and upgrades',g(1321,611,phone(),'rotate(6) skewX(-6) scale(1.34 1.09)'))+'</g>'+gardenTrim()+refrigerator()+
+   (holdaper||state.cashOffer||state.payment||state.feedback||state.riderPayment||payingOut()?'':catFoodDrawer())
 }
 // Select the tray contents or payout target for this transaction.
 function tabletop(items){
@@ -475,16 +493,16 @@ function deliveryRider(){
 function deliveryScene(){
  const present=riderPresent()
  const {kind,i,qty}=state.delivery[0]
- const product=kind==='product',name=product?goods[i][0]:kind==='weapon'?weaponNames[i]:kind==='bags'?'Cellophane bags':'Tingi plastic'
+ const product=kind==='product',food=kind==='catFood',name=food?'Cat food':product?goods[i][0]:kind==='weapon'?weaponNames[i]:kind==='bags'?'Cellophane bags':'Tingi plastic'
  const canDisplay=product&&state.layout.some((id,slot)=>fitsShelf(i,slot)&&(id==null||id===i))
- const parcel=product?displayArt(i):kind==='weapon'?weapons[i]():kind==='bags'?bagIcon():many(3,j=>g(j*6-6,j*4,sweetPouch([])))
+ const parcel=food?catFoodCan():product?displayArt(i):kind==='weapon'?weapons[i]():kind==='bags'?bagIcon():many(3,j=>g(j*6-6,j*4,sweetPouch([])))
  const box=g(863,422,
   r(-108,-36,216,136,'#d89149',5)+p('M-108 -36L-87 -83H87L108 -36Z','#935329')+
   p('M-108 -36L-87 -83L-123 -113L-144 -64ZM108 -36L87 -83L123 -113L144 -64Z','#f5c578')+
   p('M-18 7H18V100H-18Z','#f6c883',0)+
   hit('parcel',`Unpack ${qty} × ${name}`,r(-90,-160,180,128,'transparent',0,0)+g(0,-93,parcel,`scale(${i===16?.92:1.08})`))+
   p('M-108 -36H108L127 1H-127Z','#f9c97c')+r(-93,16,186,68,paper,5,2)+
-      txt(0,44,`${qty} × ${name}`,kind==='bags'?16:qty>=100?18:21,'pack')+txt(0,70,product&&isCold(i)?'Drag to fridge':product?(canDisplay?'Shelf or drawer':'Drag to drawer'):kind==='weapon'?'Paw drawer':'Drag to bags',19,'round','#11635b'))
+       txt(0,44,`${qty} × ${name}`,kind==='bags'?16:qty>=100?18:21,'pack')+txt(0,70,food?'Under cash ↓':product&&isCold(i)?'Drag to fridge':product?(canDisplay?'Shelf or drawer':'Drag to drawer'):kind==='weapon'?'Paw drawer':'Drag to bags',19,'round','#11635b'))
  return `<g class="delivery" role="group" aria-label="${present?'Delivery rider':'Delivered parcels'}">${box}`+
    g(863,214,state.delivery.length>1?
     hit('nextParcel','Show next item in box',r(-119,-36,238,72,'#fffbe9',25)+txt(0,-6,`${state.delivery.length} items left`,25,'pack','#993820')+txt(0,21,'Next item ›',22,'round','#11635b')):

@@ -55,7 +55,8 @@ function openTool(id,preview=false){
  switch(id){
   case 'storage':drawerPage=0;storageOpen=true;render();break
  case 'book':{
-   const supplies=row('Cellophane bags',`${state.bags} left`)+row('Tingi plastic',`${state.plastic} left · Up to 5 sweets per pouch`)
+   const supplies=row('Cellophane bags',`${state.bags} left`)+row('Tingi plastic',`${state.plastic} left · Up to 5 sweets per pouch`)+
+    row('Cat food',`${state.catFood}/${catFoodLimit} · Under the money drawer`)
    const inventory=state.restockIds?restockChecklist():row('Product','Stock · Retail price')+
      list.map(i=>row(inventoryName(i),`${remainingUnits(i,state.stock[i])} left · ${retailPrice(i)}`)).join('')
    show(id,'Inventory logbook',supplies+inventory,preview);break
@@ -157,7 +158,8 @@ function wholesale(basket=cart){
   ...goods.map(([name],i)=>({kind:'product',i,name,left:state.stock[i],batch:5,price:cost(i)*5})),
   {kind:'bags',name:'Cellophane bags',left:state.bags,batch:10,price:5},
   {kind:'plastic',name:'Tingi plastic',left:state.plastic,batch:plasticBatch,price:plasticPrice},
-  ...weaponIds.map(i=>({kind:'weapon',i,name:weaponNames[i],left:state.weaponStock[i],batch:5,price:25}))
+  ...weaponIds.map(i=>({kind:'weapon',i,name:weaponNames[i],left:state.weaponStock[i],batch:5,price:25})),
+  {kind:'catFood',name:'Cat food',left:state.catFood,batch:1,price:10}
  ]
  const lines=[...basket].map(([key,count])=>{
   const {kind,i,batch,price}=offers[key]
@@ -176,7 +178,7 @@ function showWholesale(firstItem){
  const {offers}=wholesale()
  const rows=offers.map(({name,left,batch,price,i},key)=>{
   const qty=(cart.get(key)||0)*batch
-  const info=isCold(i)?left+' in fridge':!state.stockedIds.includes(i)?'New product':left+' left'
+  const info=key===catFoodId?`${left}/${catFoodLimit} stored · Feed once a day to catch cockroaches`:isCold(i)?left+' in fridge':!state.stockedIds.includes(i)?'New product':left+' left'
   const step=add=>`<button data-act="${add?'plus':'minus'}${key}" aria-label="${add?'Add':'Remove'} ${batch} ${name}">${add?'+':'−'}</button>`
   const needsPouch=sweetItems.includes(i)&&!state.plastic
   return row(`${name}<small>${info} · ${batch} for ${pesos(price)}</small>${needsPouch?'<small>Needs tingi plastic</small>':''}`,
@@ -203,13 +205,14 @@ function refreshCart(){
  for(const input of panel.querySelectorAll('[data-order]')){
   const key=Number(input.dataset.order)
   input.previousElementSibling.disabled=!cart.has(key)
-  input.nextElementSibling.disabled=rounded(sum+offers[key].price)>state.cash
+  input.nextElementSibling.disabled=rounded(sum+offers[key].price)>state.cash||
+   key===catFoodId&&state.catFood+(cart.get(key)||0)>=catFoodLimit
  }
  for(const group of panel.querySelectorAll('.category:not(.locked)')){
   const ids=categories[group.dataset.category].ids
   const available=ids.filter(canOrder)
   const selected=available.filter(i=>cart.has(i)).length
-  const count=selected?`${selected} selected`:`${available.length} products`
+   const count=selected?`${selected} selected`:`${available.length} ${available.length===1?'product':'products'}`
   const locked=ids.length-available.length
   group.querySelector('summary small').textContent=count+(locked?` · ${locked} locked`:'')
  }
@@ -230,8 +233,9 @@ function editOrder(input){
  const {offers}=wholesale()
  const {name,batch}=offers[key]
  const qty=Number(input.value)
- const valid=/^\d*$/.test(input.value)&&Number.isSafeInteger(qty)&&qty%batch===0
- input.setCustomValidity(valid?'':`${name}: use multiples of ${batch}.`)
+ const overLimit=key===catFoodId&&qty+state.catFood>catFoodLimit
+ const valid=!overLimit&&/^\d*$/.test(input.value)&&Number.isSafeInteger(qty)&&qty%batch===0
+ input.setCustomValidity(valid?'':overLimit?`Cat food: space for ${catFoodLimit-state.catFood} more.`:`${name}: use multiples of ${batch}.`)
  input.setAttribute('aria-invalid',String(!valid))
  if(valid){
   if(qty)cart.set(key,qty/batch)
@@ -259,8 +263,13 @@ panel.addEventListener('keydown',event=>{
 // Purchases a wholesale basket (default cart), stores it as state.delivery for
 // the current day, closes the phone and animates the shop delivery.
 function placeOrder(basket=cart){
+ if(state.delivery)return
  if(!ordersOpen())return phoneHome()
  if(panel.querySelector('[data-order][aria-invalid="true"]'))return
+ if(basket.has(catFoodId)){
+  const qty=basket.get(catFoodId)
+  if(!Number.isInteger(qty)||qty<1||state.catFood+qty>catFoodLimit)return message('Only 3 cans of cat food fit in the drawer.')
+ }
  const {lines,sum}=wholesale(basket)
  if(!lines.length||[...basket.keys()].some(i=>!canOrder(i))||!purchase(sum))return
  state.delivery=lines
@@ -299,6 +308,9 @@ function unpack(a){
   }
   state.stock[i]+=qty
   if(!starterProduct(i)&&!state.extra.includes(i))state.extra.push(i)
+ }else if(kind==='catFood'){
+  if(a!=='supplies')return message('Place cat food under the money drawer on the right.')
+  state.catFood+=qty
  }else if(kind==='weapon'){
   if(a!=='supplies')return message('Place the supplies in the bottom-left paw drawer.')
   state.weaponStock[i]+=qty
