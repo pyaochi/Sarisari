@@ -6,7 +6,16 @@ const meshClosed=()=>state.doorPosition>=.99
 // Random customer/look pair for a new visitor.
 const visitorFace=()=>({customer:pick(5),look:pick(10000)})
 // Randomized gap in game seconds before the next person joins the queue.
-const arrivalGap=()=>3+pick(6)
+const arrivalGap=()=>quietShift()?nightQueueGap():3+pick(6)
+const nightQueueGap=()=>weather()==='Bagyo'?90+pick(41):40+pick(36)
+const queueDelay=()=>quietShift()?nightQueueGap():14+pick(12)
+// Replace the old shift's spawn timers, never a live order, line or incident.
+function changeShift(){
+ delete state.followers
+ if(state.joinIn!=null)state.joinIn=queueDelay()
+ if(state.arrivalWait&&!state.line?.length&&!state.afterFight&&!state.walkout&&
+    !state.threat&&!state.haunt&&state.party?.left!==0)state.arrivalWait=customerDelay()
+}
 // Alternates which side of the street the next visitor enters from; persists lastEntryRight.
 function streetSide(){
  state.lastEntryRight=state.lastEntryRight==null?!!pick(2):!state.lastEntryRight
@@ -19,6 +28,7 @@ const pickOne=list=>list[pick(list.length)]
 // Clears per-visit leftovers (bundle, staff timers, waitReply, table order/party state).
 function endVisit(){
  clearBundle()
+ delete state.tipsyBuyer
  for(const who of state.line||[])delete who.drunkWait
  delete state.cutIn
  delete state.roachWait
@@ -195,7 +205,7 @@ function partyGuestDrunk(){
 function cutWaitingLine(){
  const party=state.party
  if(!partyIsDrunk(party)||party.left||state.tableOrder||!state.line?.length||state.line[0].table||
-    state.level<17||minutes()>=240&&minutes()<1080||
+    state.level<17||!quietShift()||
     !state.open||meshClosed()||state.delivery||state.riderPayment||state.billVisit||
     state.acashVisit||state.payment||state.cashOffer||state.qrOffer||state.feedback||
     state.handover||state.pendingSale||state.walkout||state.threat||state.haunt||hauntOmen||
@@ -265,7 +275,7 @@ function tickQueue(elapsed){
  if(drunk){
   if(shop.querySelector('#customerScene.walking'))return
   tickDrunkLine(elapsed)
-  state.joinIn=Math.min(state.joinIn??6,6)
+  if(!quietShift())state.joinIn=Math.min(state.joinIn??6,6)
  }
  if(state.line?.length&&queueParty()){
   if(state.tableOrder)return
@@ -273,8 +283,8 @@ function tickQueue(elapsed){
   state.joinIn=arrivalGap()
   return
  }
- if((!state.order.length&&!state.acashVisit)||state.line?.length>=queueLimit||state.bills?.some(b=>!b.delivered))return
- state.joinIn??=14+pick(12)
+ if((!state.order.length&&!state.acashVisit)||state.line?.length>=(quietShift()?1:queueLimit)||state.bills?.some(b=>!b.delivered))return
+ state.joinIn??=queueDelay()
  state.joinIn-=elapsed
  if(state.joinIn>0)return
  delete state.joinIn
@@ -285,7 +295,8 @@ function tickQueue(elapsed){
  }
  state.line??=[]
  state.line.push({...visitorFace(),fromRight:streetSide()})
- if(drunk)state.joinIn=4+pick(3)
+ if(quietShift())state.joinIn=nightQueueGap()
+ else if(drunk)state.joinIn=4+pick(3)
  else if(state.followers&&--state.followers>0)state.joinIn=arrivalGap()
  syncVisitors()
 }
@@ -297,8 +308,8 @@ function specialOrder(queued){
  const snacks=stocked([...categories[0].ids,...milestones.find(m=>m.name==='Bread & Biscuits').ids])
  const tobacco=state.level>=15?stocked(tobaccoIds):[]
  const chilled=stocked(state.chilled||[])
- const evening=minutes()>=1080||minutes()<240
- if(!queued&&state.hasTables&&state.level>=17&&evening&&!state.party&&drinks.length&&snacks.length&&pick(4)===0){
+ const evening=quietShift()
+ if(!queued&&!state.queueCashOut&&state.hasTables&&state.level>=17&&evening&&!state.party&&drinks.length&&snacks.length&&pick(4)===0){
   state.party={members:Array.from({length:2+pick(3)},visitorFace),left:0,round:0}
  }
  if((!queued||queued.table)&&state.party?.left===0){
@@ -315,6 +326,16 @@ function specialOrder(queued){
   removeParty()
  }
  if(state.queueCashOut)return false
+ // Walk-ins can arrive tipsy without owning tables. Keep table rounds,
+ // cutting in line and fights tied to actual seated parties.
+ if(evening&&drinks.length&&pick(4)<3){
+  const drink=pickOne(drinks)
+  state.tipsyBuyer=true
+  state.order=[[drink,1]]
+  if(chilled.includes(drink))state.coldOrder=drink
+  else if(state.displayed[iceId]&&pick(4)===0)state.order.push([iceId,1])
+  return true
+ }
  if(chilled.length&&pick(4)===0){
   state.coldOrder=pickOne(chilled)
   state.order=[[state.coldOrder,1]]
@@ -328,7 +349,7 @@ function specialOrder(queued){
 function tickTables(elapsed){
  if(!state.party||state.tableOrder||!state.open)return
  const party=state.party
- if(minutes()>=240&&minutes()<1080){removeParty();syncVisitors();return}
+ if(!quietShift()){removeParty();syncVisitors();return}
  if(party.left<=0)return
  party.left=Math.max(0,party.left-elapsed)
  if(!party.left){

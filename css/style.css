@@ -1173,7 +1173,7 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
 }
 #counterTools.shown{transform:none;visibility:visible;pointer-events:auto;transition:transform .25s ease-out}
 #counterTools.pulling{transition:none;cursor:grabbing}
-#counterTools :is(.tillHead,.dockBar,.drawer>.row,.slip,.cashHint,.trayAmount){touch-action:none}
+#counterTools :is(.tillHead,.dockBar,.drawer>.row,.slip strong,.cashHint,.trayAmount){touch-action:none}
 #counterTools .display{touch-action:pan-x}
 @media(prefers-reduced-motion:reduce){#counterTools,#counterTools.shown{transition:none}}
 #counterTools.solo{--fit:1;width:min(380px,98vw)}

@@ -159,10 +159,11 @@ function approachCounter(){
  const queued=shop.querySelector(`#queue [data-place="0"][data-face="${state.customer}-${state.look}"]`)
  const start=queued?queueSpots[0]:counterSeat
  if(!start){
-  if(state.entryRight&&!state.billVisit)return `<g class="walkIn fromRight" style="--walk-start:translate(var(--walk-right),356px)"><g transform="scale(-1 1)"><g class="footsteps">${walkingCustomer(state.customer,state.look)}</g></g></g>`
-  return walker(state.customer,'walkIn',state.look)
+  const tipsy=!!state.tipsyBuyer
+  if(state.entryRight&&!state.billVisit)return `<g class="walkIn fromRight${tipsy?' tipsy':''}" style="--walk-start:translate(var(--walk-right),356px)"><g transform="scale(-1 1)"><g class="footsteps">${walkingCustomer(state.customer,state.look,false,false,tipsy)}</g></g></g>`
+  return walker(state.customer,'walkIn',state.look,false,tipsy)
  }
- const drunk=!!counterSeat&&partyIsDrunk(state.party)
+ const drunk=state.tipsyBuyer||!!counterSeat&&partyIsDrunk(state.party)
  const facing=start.x>658?-1:1
  const style=queued?`--seat:${atSpot(start)}`:tablePath(start)
  const profile=tableWalker(state,facing,drunk)
@@ -181,9 +182,9 @@ function tablePath(seat){
  return `--seat:${atSpot(seat)};--rise:${atSpot({...seat,y:367,scale:.4})};--stride:${atSpot(stride)}`
 }
 // Draw a passing customer, including the cap for the utility worker.
-function walker(id,direction,look=0,angry=false){
+function walker(id,direction,look=0,angry=false,tipsy=false){
  const cap=look===workerLook?workerCap():''
- return `<g class="${direction}"><g class="footsteps">${walkingCustomer(id,look,false,angry)}${cap}</g></g>`
+ return `<g class="${direction}${tipsy?' tipsy':''}"><g class="footsteps">${walkingCustomer(id,look,false,angry,tipsy)}${cap}</g></g>`
 }
 // Position speech independently so character motion never moves the order text.
 function customerBubble(kind,body){
@@ -193,7 +194,7 @@ function customerBubble(kind,body){
 function handoverScene(){
  return `<g id="customerDrop" role="group" aria-label="Customer waiting for items">`+
   `<rect x="500" y="120" width="560" height="425" fill="none" stroke="none" pointer-events="none"/>`+
-  customer(partyGuestDrunk()?'drunk':'')+
+  customer(state.tipsyBuyer||partyGuestDrunk()?'drunk':'')+
   customerBubble('thanks',handoverSpeech())+'</g>'
 }
 // Reconcile arrivals, payments, deliveries and night encounters at the window.
@@ -270,7 +271,7 @@ function windowScene(){
  const enter=moving&&waiting&&!state.feedback&&!state.walkout&&(previous===null||arriving||previous!==atCounter)
   const scene=state.acashVisit?acashScene():state.billVisit?billWorkerScene():state.walkout?(state.walkout.drunk?drunkOutburst():state.walkout.reason==='roach'?`<g class="roachPanic">${customer('surprised')}</g>`:customer('angry'))+(meshExit?'':customerBubble('walkout',walkoutSpeech())):
     state.feedback?changeFeedback():state.handover?handoverScene():!state.open?'':state.order.length?
-    customer(partyGuestDrunk()?'drunk':'')+(state.qrOffer?customerBubble('payment',qrPaymentSpeech()):state.cashOffer?customerBubble('payment',paymentSpeech()):state.payment?'':orderConversation()):
+    customer(state.tipsyBuyer||partyGuestDrunk()?'drunk':'')+(state.qrOffer?customerBubble('payment',qrPaymentSpeech()):state.cashOffer?customerBubble('payment',paymentSpeech()):state.payment?'':orderConversation()):
     meshClosed()||state.arrivalWait&&(acashEnabled()||state.displayed.some(Boolean))?'':
    storedItems().length?hit('storage','Open stock drawer',g(727,336,r(-187,-56,374,112,paper,15)+txt(0,-5,'Empty shelves',32,'pack')+txt(0,29,'Open the stock drawer ›',22))):
   g(727,336,r(-187,-56,374,112,paper,15)+txt(0,-5,'Sold out!',32,'pack')+txt(0,29,'Use the phone to restock.',22))

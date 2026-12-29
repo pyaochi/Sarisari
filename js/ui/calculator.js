@@ -105,12 +105,33 @@ function cashSlots(slots,limit=Infinity,upright=null){
 const cashInstructions='Tap to stack, then drag to the tray. Drag back to return.'
 function cashDrawer(checkout,automatic=false){
  const heading=checkout?row('Payment received',pesos(state.payment)):row('Cash Box',pesos(state.cash))
- return `<div class="drawer">${automatic?'':heading}
-  ${automatic?cashSlots(registerValues,Infinity,true):woodenDrawer()}
+ const collapsible=checkout||!automatic
+ return `<div class="drawer${collapsible?' checkoutDrawer':''}">${automatic?'':heading}
+   ${automatic?cashSlots(registerValues,Infinity,true):woodenDrawer()}
+   ${collapsible?'<button type="button" class="cashToggle" aria-label="Cash drawer" aria-expanded="false"></button>':''}
   <div class="changeTray" role="group" aria-label="Change tray" aria-live="polite">${changeTray()}</div>
    <small class="cashHint">${cashInstructions}</small>
   ${checkout?primary('Confirm payment','sell'):automatic?primary('Close drawer','closeRegisterDrawer'):primary('Cash summary','cash')}</div>`
 }
+// Keep the same money buttons and tray mounted while switching views.
+function revealCash(toggle,open){
+ if(!toggle||cashDrag)return
+ if(!open&&cashPick)clearCashPick()
+ toggle.setAttribute('aria-expanded',String(open))
+ toggle.parentElement.classList.toggle('cashExpanded',open)
+}
+dock.addEventListener('click',event=>{
+ const toggle=event.target.closest('.cashToggle')
+ if(toggle)revealCash(toggle,event.pointerType==='mouse'||toggle.getAttribute('aria-expanded')!=='true')
+})
+dock.addEventListener('pointerover',event=>{
+ if(event.pointerType==='mouse'&&!event.buttons&&event.target.matches('.cashToggle[aria-expanded=false]'))revealCash(event.target,true)
+})
+dock.addEventListener('pointerout',event=>{
+ if(event.pointerType!=='mouse'||event.buttons||cashPick)return
+ const drawer=event.target.closest('.cashExpanded')
+ if(drawer&&!drawer.contains(event.relatedTarget))revealCash(drawer.querySelector('.cashToggle'),false)
+})
 // Combines calculator pad and cash drawer into the register markup.
 function register(checkout){
  return `<div class="register">${calculatorPad()}${cashDrawer(checkout)}</div>`
@@ -128,7 +149,7 @@ function resetPull(){
 // drawer contents keep their own touch behavior.
 dock.addEventListener('pointerdown',event=>{
  if(dock.inert||dockPull||cashDrag||!event.isPrimary||event.button!==0)return
- const handle=event.target.closest('.display,.tillHead,.dockBar,.drawer>.row,.slip,.cashHint,.trayAmount')
+ const handle=event.target.closest('.display,.tillHead,.dockBar,.drawer>.row,.slip strong,.cashHint,.trayAmount')
  if(!handle||event.target.closest('button'))return
  clearTimeout(hideTimer)
  handle.setPointerCapture(event.pointerId)
@@ -282,6 +303,7 @@ document.addEventListener('keydown',event=>{
  const digit=/^\d$/.test(event.key)
  const key=digit?event.key:calculatorKeys[event.key]
  if(!key)return
+ if(!dock.inert)revealCash(dock.querySelector('.cashExpanded .cashToggle'),false)
  if(dock.inert||dock.classList.contains('till')){
   if(!digit&&key!=='.')return
   showDock('solo')

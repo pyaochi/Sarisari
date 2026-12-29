@@ -286,8 +286,8 @@ function next(){
  const special=specialOrder(queued)
  if(!queued){
   state.line=[]
-  state.followers=pick(10)<7?2+pick(2):0
-  state.joinIn=state.followers?arrivalGap():14+pick(12)
+  state.followers=!quietShift()&&pick(10)<7?2+pick(2):0
+  state.joinIn=state.followers?arrivalGap():queueDelay()
   if(!state.tableOrder)state.entryRight=streetSide()
  }
  state.patience=randomPatience()

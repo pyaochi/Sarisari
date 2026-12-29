@@ -235,3 +235,91 @@
  #counterTools.till .drawer .keys{height:208px}
  #counterTools.till .keys .coin{width:min(96%,58px)}
 }
+
+/* Keep payment actions outside the scrolling Listahan on phones. */
+.cashToggle{display:none}
+@media(max-width:629px),(pointer:coarse),(max-height:555px){
+ #counterTools .checkoutDrawer:not(.cashExpanded)>.keys{display:none}
+ #counterTools .checkoutDrawer:not(.cashExpanded) .cashHint{display:none}
+ .cashToggle{
+  display:grid;place-items:center;position:relative;width:100%;margin:4px 0 7px;padding:0;height:44px;
+  border:3px solid #61391f;border-radius:7px;
+  background:repeating-linear-gradient(178deg,transparent 0 6px,#803b1426 7px 8px,transparent 9px 13px),
+   linear-gradient(#edb76a,#cc8044);
+  box-shadow:inset 0 3px #ffda94,inset 0 -4px #ac5b2c,0 3px #733d23
+ }
+ .till .cashToggle{
+  border-color:#34493e;background:linear-gradient(#a2dabc,#65ab8c);
+  box-shadow:inset 0 3px #d3f5d8,inset 0 -4px #43866e,0 3px #2a5847
+ }
+ .cashToggle::before,.cashToggle::after{content:"";grid-area:1/1;pointer-events:none}
+ .cashToggle::before{
+  width:93%;height:64%;border-radius:4px;border:1px solid #54281377;box-shadow:0 1px #fff5c180;
+  background:radial-gradient(circle at 10px 50%,#ffebaa 1px,#64381f 2px 3px,transparent 4px),
+   radial-gradient(circle at calc(100% - 10px) 50%,#ffebaa 1px,#64381f 2px 3px,transparent 4px)
+ }
+ .cashToggle::after{
+  width:32%;max-width:110px;height:13px;border:2px solid #5d391f;border-radius:10px;
+  background:linear-gradient(#fff2be 0 23%,#ffc761 28% 65%,#c0782d 70%);
+  box-shadow:0 4px #633716,0 6px 2px #6d351455
+ }
+ .cashToggle[aria-expanded=true]{margin-top:-9px}
+ .cashToggle:active::after{transform:translateY(2px);box-shadow:0 2px #633716}
+ #counterTools .checkoutDrawer .pieces{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:5px 4px 9px}
+ #counterTools .checkoutDrawer .pieces>*{flex-shrink:0}
+ #counterTools .checkoutDrawer .primary{min-height:42px;position:sticky;bottom:0;z-index:1}
+ #counterTools:has(.checkoutDrawer) .slip{
+  max-height:calc(86dvh / var(--scale));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+ }
+ #counterTools .checkoutDrawer{min-width:0}
+ #counterTools.till:has(.checkoutDrawer) .tillHousing{display:none}
+ #counterTools.till:has(.checkoutDrawer) .toolBody{display:flex;flex-direction:column}
+ #counterTools.till:has(.checkoutDrawer) .tillHead{flex-shrink:0}
+}
+@media(pointer:coarse) and (min-width:630px) and (min-height:556px){
+ #counterTools .register:has(.cashExpanded) .calculator{display:none}
+ #counterTools.pay .register{margin-top:8px}
+}
+@media(max-height:760px) and (min-height:556px){
+ #counterTools.till:has(.checkoutDrawer){--scale:min(.9,calc(var(--fit) * var(--uiSize,1)))}
+ #counterTools:is(.pay,.calc){--scale:min(.94,calc(var(--fit) * var(--uiSize,1)))}
+}
+@media(max-width:629px) and (min-height:556px),(max-width:519px){
+ #counterTools:is(.pay,.calc){
+  display:flex;flex-direction:column;max-height:calc(98dvh / var(--scale));
+  width:calc(100vw / var(--scale));overflow:visible
+ }
+ #counterTools:is(.pay,.calc) .slip{
+  position:relative;inset:auto;width:94%;max-width:none;max-height:calc(33dvh / var(--scale));
+  margin:0 auto;transform:none;min-height:72px;padding:5px 14px
+ }
+ #counterTools:is(.pay,.calc) .slip strong{display:block;position:sticky;top:-5px;background:#fffdf1}
+ #counterTools:is(.pay,.calc) .toolBody{flex:none;max-height:calc((98dvh / var(--scale)) - 72px)}
+ #counterTools:is(.pay,.calc) .register{margin-top:8px;grid-template-columns:minmax(0,1fr);gap:9px}
+ #counterTools .register:has(.cashExpanded) .calculator{display:none}
+ #counterTools.calc .dockBar{display:none}
+}
+@media(max-height:555px) and (min-width:520px){
+ #counterTools:is(.pay,.calc){width:calc(100vw / var(--scale) - 195px);--scale:min(.9,calc(var(--fit) * var(--uiSize,1)))}
+ #counterTools:is(.pay,.calc) .slip{position:absolute;inset:auto calc(100% - 12px) 22px auto;width:190px;max-width:none;margin:0;transform:none;padding:8px 24px 8px 10px;font-size:15px}
+ #counterTools:is(.pay,.calc) .register{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:9px;margin-top:6px}
+ #counterTools:is(.pay,.calc) .register .calculator button{min-height:34px}
+ #counterTools.calc .dockBar{display:none}
+ #counterTools .checkoutDrawer .cashHint{display:none}
+ #counterTools .checkoutDrawer .changeTray{padding:2px 4px;display:flex;align-items:center;gap:4px}
+ #counterTools .checkoutDrawer .pieces{min-width:0;flex:1}
+ #counterTools .checkoutDrawer .trayAmount{max-width:42%;font-size:14px}
+ #counterTools.till:has(.checkoutDrawer) .toolBody{display:grid;grid-template-columns:33% minmax(0,1fr);align-items:end}
+ #counterTools.till:has(.checkoutDrawer) .tillHead{height:auto;display:block;background:#91cfac;padding:34px 4px 8px}
+ #counterTools.till:has(.checkoutDrawer) .printer{width:100%}
+ #counterTools.till:has(.checkoutDrawer) .monitor{padding:3px}
+ #counterTools.till:has(.checkoutDrawer) .tillScreen{font-size:14px;padding:3px}
+ #counterTools.till .checkoutDrawer>.keys{height:calc(91dvh / var(--scale) - 185px);max-height:212px}
+ #counterTools .register .woodenDrawer{grid-template-rows:minmax(0,1fr) minmax(0,1.65fr);height:calc(91dvh / var(--scale) - 209px);max-height:212px}
+}
+@media(max-height:555px) and (max-width:740px){
+ #counterTools:is(.pay,.calc){--scale:min(.77,calc(var(--fit) * var(--uiSize,1)))}
+}
+@media(max-height:555px) and (max-width:519px){
+ #counterTools.till:has(.checkoutDrawer){--scale:min(.76,calc(var(--fit) * var(--uiSize,1)))}
+}

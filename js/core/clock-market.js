@@ -139,7 +139,7 @@ function refreshDay(){
 // Main per-tick simulation step: advances time by count minutes, handles day rollover, then ticks threats, change, Acash, bills, tables, queue, customers and staff; autosaves every 10 minutes and on rollover.
 // Keep the register, active drags and customer animations mounted as time passes.
 function advanceClock(count){
- const wasOpen=ordersOpen(),wasPatrolling=patrolHours()
+ const wasOpen=ordersOpen(),wasPatrolling=patrolHours(),wasQuiet=quietShift()
  let time=minutes()+count
  const rolledOver=time>=minutesPerDay,visitor=state.haunt||state.threat
  while(time>=minutesPerDay){
@@ -149,6 +149,7 @@ function advanceClock(count){
  }
  meterPower(time-minutes())
  state.minute=time
+ if(wasQuiet!==quietShift())changeShift()
  // Refresh even at Level 8 and during a payment, before early returns.
  if(state.staff&&(rolledOver||wasOpen!==ordersOpen()||wasPatrolling!==patrolHours())){
   if(!ordersOpen())for(const hire of Object.values(state.staff))staffWork.delete(hire)

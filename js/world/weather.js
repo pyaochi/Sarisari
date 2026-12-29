@@ -66,8 +66,11 @@ function rollWeather(){
  }
  extendOutlook(plan)
 }
-// Seconds before the next customer arrives; Bagyo days make arrivals much slower.
-const customerDelay=()=>weather()==='Bagyo'?45+pick(46):5+pick(11)
+// The quiet shift crosses midnight. Use the saved minute even during save migration.
+const quietShift=()=>state.minute>=1080||state.minute<240
+const customerDelay=()=>quietShift()?
+ (weather()==='Bagyo'?80+pick(41):35+pick(31)):
+ (weather()==='Bagyo'?45+pick(46):5+pick(11))
 // Order-weight multiplier: in Summer, beverages, ice/ice candy and iced tea are five times as likely.
 function seasonalDemand(i){
  if(weather()!=='Summer')return 1
