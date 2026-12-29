@@ -25,7 +25,7 @@ const customerVoice=(()=>{
   if(!audio){
    audio=new AudioContext()
    // Use the gesture-unlocked context for timed reactions on mobile.
-   if(location.protocol!=='file:')for(const name of ['lola-angry','lolo-angry','male-scream','female-scream','apparition-wail']){
+    if(location.protocol!=='file:')for(const name of ['lola-angry','lolo-angry','male-scream','female-scream','apparition-wail','cat-purr','cat-jump']){
     fetch(recordingURL(name)).then(response=>response.arrayBuffer())
      .then(bytes=>audio.decodeAudioData(bytes))
      .then(buffer=>{recordings[name]=buffer}).catch(()=>{})
@@ -68,38 +68,52 @@ const customerVoice=(()=>{
  const whistles=new Set()
  let whistleBuffer
  const catSounds=new Set()
- function stopEncounter(){stopRumble();stopSet(whistles);stopSet(catSounds)}
- // Build one short inhale/exhale on first use. Keep enough harmonics
- // above the low pulse for the purr to carry on small phone speakers.
- let purrBuffer
- function purr(){
-  if(catSounds.size||!encounterReady())return
-  if(!purrBuffer){
-   const rate=16000
-   purrBuffer=audio.createBuffer(1,rate*1.6,rate)
-   const samples=purrBuffer.getChannelData(0)
-   let phase=0,seed=419,air=0
-   for(let i=0;i<samples.length;i++){
-    const t=i/rate
-    seed=seed*16807%2147483647
-    air=.84*air+.16*(seed/1073741824-1)
-    phase+=(24+1.6*Math.sin(4*t)+air)/rate
-    const pulse=phase%1,breath=.58-.42*Math.cos(2*Math.PI*t/.8)
-    const body=Math.sin(2*Math.PI*pulse*5)+.55*Math.sin(2*Math.PI*pulse*8)
-    samples[i]=Math.min(1,t/.12,(1.6-t)/.19)*breath*Math.exp(-3.8*pulse)*(.22*body+.31*air)
-   }
+ let catClip,jumpTimer
+ function stopCat(){
+  stopSet(catSounds)
+  catClip?.pause()
+  catClip=null
+ }
+ function stopEncounter(){
+  clearTimeout(jumpTimer)
+  stopRumble();stopSet(whistles);stopCat()
+ }
+ // Keep the cat independent of customer speech, including on file: pages.
+ function catRecording(name){
+  if(!encounterReady())return
+  stopCat()
+  if(!recordings[name]){
+   catClip=new Audio(recordingURL(name))
+   catClip.play().catch(()=>{})
+   return
   }
   const source=audio.createBufferSource()
-  source.buffer=purrBuffer
+  source.buffer=recordings[name]
   source.connect(audio.destination)
   hold(catSounds,source)
   source.start()
  }
+ function purr(){catRecording('cat-purr')}
+ // Cue the recording only when an animated cat actually leaves the sill,
+ // hops back or rises above it. Repainting the shop must not replay it.
+ const jumpDelays={catApproach:1930,catchPest:270,returnToSill:1250}
+ document.querySelector('#shop').addEventListener('animationstart',event=>{
+  const delay=jumpDelays[event.animationName]
+  if(!delay)return
+  const pose=event.target
+  clearTimeout(jumpTimer)
+  jumpTimer=setTimeout(()=>{
+   if(!pose.isConnected||!clockRunning()||getComputedStyle(pose).visibility==='hidden')return
+   if(event.animationName==='catApproach'&&(roomOpen||!pose.classList.contains('catArrival')))return
+   if(event.animationName==='catchPest'&&pose.closest('.returning'))return
+   catRecording('cat-jump')
+  },Math.max(0,delay-event.elapsedTime*1000))
+ })
  // A continuous pitch glide through a nasal onset, open vowel and soft "ow".
  // The catch uses the same voice with a shorter, higher inflection.
  function meow(caught=false){
   if(!encounterReady())return
-  stopSet(catSounds)
+  stopCat()
   const start=audio.currentTime+.015,duration=caught?.36:.72
   const source=audio.createOscillator(),volume=audio.createGain()
   source.type='sawtooth'

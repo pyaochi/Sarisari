@@ -336,7 +336,7 @@ function petCat(target){
     cat.closest('.catArrival,.catDeparture')||roomOpen||shop.querySelector('.catHunt'))return
  customerVoice.purr()
  cat.classList.add('purring')
- setTimeout(()=>cat.classList.remove('purring'),1600)
+ setTimeout(()=>cat.classList.remove('purring'),2320)
 }
 shop.addEventListener('click',event=>{
  if(event.target.matches('.petCat'))return petCat(event.target)

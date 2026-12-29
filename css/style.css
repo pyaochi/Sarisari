@@ -138,7 +138,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .catArrival .petCat,.catDeparture .petCat,.eating .petCat{display:none}
 #shopCat .purring .blink{animation:none;transform:scaleY(.16)}
 @media(prefers-reduced-motion:no-preference){
- #shopCat .purring:not(.eating) .catHead{animation:catNuzzle 1.6s ease-in-out both}
+ #shopCat .purring:not(.eating) .catHead{animation:catNuzzle 2.32s ease-in-out both}
 }
 @keyframes catNuzzle{
  0%,100%{transform:none}
