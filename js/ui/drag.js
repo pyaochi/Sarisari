@@ -109,12 +109,14 @@ document.addEventListener('pointerdown',event=>{
   if(unit)drag={id:unit.dataset.id,pointer:event.pointerId,x:event.clientX,y:event.clientY,give:unit}
   return
  }
- const source=event.target.closest(state.delivery?'[data-id="parcel"]':storageOpen?'[data-id^="stored"],[data-id^="buy"]':'[data-id^="buy"],[data-id="bags"]')
+ const source=event.target.closest(state.delivery?'[data-id="parcel"]':storageOpen?'[data-id^="stored"],[data-id^="buy"]':'[data-id^="buy"],[data-id="bags"],[data-id="feedCat"]')
  if(!source)return
  const id=source.dataset.id
+ if(id==='feedCat'&&event.pointerType!=='mouse')source.focus({preventScroll:true})
+ if(id==='feedCat'&&(!state.catFood||state.catFedDay===state.day))return
  if(bundle&&id!=='buy'+bundle.i)clearBundle()
  drag={id,pointer:event.pointerId,x:event.clientX,y:event.clientY,parcel:id==='parcel'?source:null,stored:id.startsWith('stored')?Number(id.slice(6)):null,
-  packDrawer:id==='bags'?source.closest('.packDrawer'):null}
+  drawer:id==='bags'?source.closest('.packDrawer'):id==='feedCat'?source:null}
  if(id.startsWith('buy')){
   drag.order=state.order
   if(bundle?.source===source)drag.selection=bundle
@@ -149,6 +151,7 @@ function overHoldaper(event){
 }
 // Picks the pickup/money sound effect matching what started being dragged.
 function playDragSound({id,stored,parcel,give,note}){
+ if(id==='feedCat')return playPickupSound(bagSound)
  if(id==='phone')return
  if(note!=null)return playMoneySound(note)
  if(id==='customerCash')return playMoneySound(state.cashOffer)
@@ -182,13 +185,16 @@ document.addEventListener('pointermove',event=>{
   if(drag.stored!=null&&!isSnack(drag.stored))shop.classList.add('lowerOnly')
   drag.ghost=document.createElementNS(shop.namespaceURI,'g')
   drag.ghost.id='carry'
-  drag.ghost.innerHTML=drag.id==='phone'?phone():drag.id==='customerCash'?tenderArt(state.cashOffer):drag.note!=null?tenderArt(drag.note):drag.stored!=null?displayArt(drag.stored):drag.parcel?g(0,93,drag.parcel.innerHTML):drag.give?[...drag.give.children].filter(node=>node.localName!=='title').map(node=>node.outerHTML).join('')
+  drag.ghost.innerHTML=drag.id==='feedCat'?catFoodCan():drag.id==='phone'?phone():drag.id==='customerCash'?tenderArt(state.cashOffer):drag.note!=null?tenderArt(drag.note):drag.stored!=null?displayArt(drag.stored):drag.parcel?g(0,93,drag.parcel.innerHTML):drag.give?[...drag.give.children].filter(node=>node.localName!=='title').map(node=>node.outerHTML).join('')
    :drag.id.startsWith('repay')?changePiece(Number(drag.id.slice(5))):drag.id==='bags'?bagIcon():icon(Number(drag.id.slice(3)))
   if(drag.selection)drag.ghost.innerHTML+=quantityBadge(drag.selection.n,35,-55)
   shop.append(drag.ghost)
-  drag.packDrawer?.classList.add('open')
+  drag.drawer?.classList.add('open')
   playDragSound(drag)
-  if(!drag.parcel&&!storageOpen&&drag.id!=='customerCash'&&drag.id!=='phone'&&drag.note==null)shop.querySelector('#tray').classList.add('ready')
+  if(drag.id==='feedCat'){
+   drag.cat=shop.querySelector('#catScene[data-present=true] .catSeated')
+   drag.cat?.classList.add('hungry')
+  }else if(!drag.parcel&&!storageOpen&&drag.id!=='customerCash'&&drag.id!=='phone'&&drag.note==null)shop.querySelector('#tray').classList.add('ready')
   if(drag.id.startsWith('buy')&&!inCooler(Number(drag.id.slice(3))))shop.querySelector('#stockDrawer').classList.add('ready')
  }
  // A touch device can report several moves between frames. Keep the latest
@@ -203,7 +209,9 @@ function drawDrag(){
  const {clientX:x,clientY:y}=event
  const point=new DOMPoint(x,y).matrixTransform(shop.getScreenCTM().inverse())
  const tray=shop.querySelector('#tray')
- if(drag.note!=null){
+ if(drag.id==='feedCat'){
+  drag.cat?.classList.toggle('over',overCat(event,drag.cat))
+ }else if(drag.note!=null){
   shop.querySelector('[data-id="dropHoldap"]')?.classList.toggle('over',overHoldaper(event))
  }else if(drag.id==='phone'){
   shop.querySelector('#customerQR')?.classList.toggle('over',overCustomer(event,'#customerQR'))
@@ -232,6 +240,11 @@ function drawDrag(){
  }
  drag.ghost.setAttribute('transform',`translate(${point.x} ${point.y-15}) rotate(-7) scale(.8)`)
 }
+function overCat(event,cat){
+ if(!cat?.isConnected)return false
+ const b=cat.getBoundingClientRect()
+ return event.clientX>=b.left-12&&event.clientX<=b.right+12&&event.clientY>=b.top-12&&event.clientY<=b.bottom+12
+}
 // Ends an item drag (pointerup/cancel/lost capture), cleans highlights and dispatches the drop.
 function finishDrag(event){
  if(event.type==='lostpointercapture'&&event.target!==shop)return
@@ -242,8 +255,16 @@ function finishDrag(event){
  if(!roomOpen&&roomPush)roomPush.finish()
  if(current.frame!=null)cancelAnimationFrame(current.frame)
  current.ghost.remove()
- current.packDrawer?.classList.remove('open')
+ current.drawer?.classList.remove('open')
  document.body.classList.remove('dragging')
+ if(current.id==='feedCat'){
+  current.cat?.classList.remove('hungry','over')
+  if(event.type==='pointerup'){
+   if(overCat(event,current.cat))action('dropCatFood')
+   else message(current.cat?'Drag the can to the cat at the window.':'Feed the cat at the open window between 8 AM and 7 PM.')
+  }
+  return
+ }
  shop.classList.remove('lowerOnly')
  document.querySelector('#tray').classList.remove('ready','over')
  document.querySelector('#customerDrop')?.classList.remove('over')
@@ -309,7 +330,16 @@ shop.addEventListener('touchend',event=>{
  event.preventDefault()
  action(control.dataset.id)
 },{passive:false})
+function petCat(target){
+ const cat=target.closest('.catSeated')
+ if(!cat||cat.matches('.eating,.purring')||!cat.closest('#catScene[data-present=true]')||
+    cat.closest('.catArrival,.catDeparture')||roomOpen||shop.querySelector('.catHunt'))return
+ customerVoice.purr()
+ cat.classList.add('purring')
+ setTimeout(()=>cat.classList.remove('purring'),1600)
+}
 shop.addEventListener('click',event=>{
+ if(event.target.matches('.petCat'))return petCat(event.target)
  if(bundle&&!roomOpen&&overTray(event))return placeBundle('buy'+bundle.i,bundle)
  const el=event.target.closest('[data-id]')
  if(!el)return
@@ -320,9 +350,15 @@ shop.addEventListener('click',event=>{
  action(el.dataset.id)
 })
 shop.addEventListener('keydown',event=>{
+ if(['Enter',' '].includes(event.key)&&event.target.matches('.petCat')){
+  event.preventDefault()
+  if(!event.repeat)petCat(event.target)
+  return
+ }
  if(['Enter',' '].includes(event.key)&&event.target.dataset.id){
   event.preventDefault()
   const id=event.target.dataset.id
+  if(id==='feedCat')return action('dropCatFood')
   if(id==='customerCash')return collectCash()
   if(id==='phone'&&state.qrOffer)return action('scanQR')
   if(id==='bags'){
@@ -357,33 +393,88 @@ function positionMoney(piece,x,y,offset){
  piece.style.transform=`translate3d(${left}px,${top}px,0) translate(-50%,-50%) rotate(-6deg)`
 }
 // Applies a cash drop: adds/removes notes in coins[] (update dock) or routes to rider/payout.
-function moveMoney(source){
+function moveMoney(source,n=1){
+ if(!source.isConnected||source.disabled)return
  const value=Number(source.dataset.value)
  const returning=source.closest('.changeTray')
- if(payoutPanel.contains(source))return state.riderPayment?moveRiderCash(value,returning):placePayout(value,returning)
+ if(payoutPanel.contains(source))return state.riderPayment?moveRiderCash(value,returning,n):placePayout(value,returning,n)
  const hint=dock.querySelector('.cashHint')
  if(returning){
   const index=coins.indexOf(value)
   if(index<0)return
   coins.splice(index,1)
  }else{
-  if(rounded(changeTotal()+value)>rounded(state.cash+state.payment)){
+  if(rounded(changeTotal()+value*n)>rounded(state.cash+state.payment)){
    hint.textContent='Not enough cash in the drawer.'
    return
   }
-  coins.push(value)
+  coins.push(...Array(n).fill(value))
  }
  if(state.payment)state.pendingChange=coins
- hint.textContent='Drag money back to return it.'
+ hint.textContent=cashInstructions
  dock.querySelector('.changeTray').innerHTML=changeTray()
 }
+// A stack is only a selection until the player drops it on the tray.
+let cashPick=null
+function clearCashPick(){
+ if(!cashPick)return
+ cashPick.source.removeAttribute('data-quantity')
+ cashPick.source.querySelector('sup')?.remove()
+ cashPick.target.classList.remove('cashReady')
+ cashPick.ghost?.remove()
+ if(cashPick.frame!=null)cancelAnimationFrame(cashPick.frame)
+ document.removeEventListener('pointermove',followCashPick)
+ cashPick=null
+}
+function drawMoney(selection,event,offset){
+ selection.move=event
+ if(selection.frame==null)selection.frame=requestAnimationFrame(()=>{
+  const move=selection.move
+  if(selection===cashDrag)selection.target.classList.toggle('cashOver',inCashTarget(move))
+  positionMoney(selection.ghost,move.clientX,move.clientY,offset)
+  selection.frame=null
+ })
+}
+function followCashPick(event){
+ if(!cashPick.source.isConnected)return clearCashPick()
+ drawMoney(cashPick,event,54)
+}
+function pickMoney(source,target,event){
+ const n=(cashPick?.n||0)+1
+ const due=payoutPanel.contains(source)?state.riderPayment?riderDue():payoutDue():state.cash+state.payment-changeTotal()
+ if(cents(n*Number(source.dataset.value))>cents(due))return message('That stack exceeds the available amount.')
+ cashPick??={source,target}
+ cashPick.n=n
+ source.dataset.quantity=n
+ let badge=source.querySelector('sup')
+ if(!badge)source.append(badge=document.createElement('sup'))
+ badge.textContent='×'+n
+ target.classList.add('cashReady')
+ if(event.pointerType==='mouse'){
+  if(!cashPick.ghost){
+   cashPick.ghost=floatingMoney(source)
+   cashPick.ghost.append(document.createElement('sup'))
+   document.addEventListener('pointermove',followCashPick)
+  }
+  cashPick.ghost.lastChild.textContent=badge.textContent
+  followCashPick(event)
+ }
+}
+document.addEventListener('pointerdown',event=>{
+ if(cashPick&&event.target.closest('.cashSlot')?.querySelector('.money')!==cashPick.source&&!cashPick.target.contains(event.target))clearCashPick()
+},true)
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&cashPick){clearCashPick();event.stopImmediatePropagation()}
+},true)
+window.addEventListener('blur',clearCashPick)
 // Begins a cash-note drag from a .money button in the dock or payout panel.
 function startCashDrag(event){
- const source=event.target.closest('.money')
+ const source=event.target.closest('.money')||event.target.closest('.cashSlot')?.querySelector('.money')
  if(!source||source.disabled||cashDrag||!event.isPrimary||event.button!==0)return
  const target=event.currentTarget.querySelector(source.closest('.changeTray')?'.drawer .keys':'.changeTray')
+ if(cashPick?.target.contains(source))return
  source.setPointerCapture(event.pointerId)
- cashDrag={source,target,id:event.pointerId,x:event.clientX,y:event.clientY}
+ cashDrag={source,target,id:event.pointerId,x:event.clientX,y:event.clientY,n:cashPick?.source===source?cashPick.n:1}
 }
 // True when the pointer is within the current cash drag's drop box.
 function inCashTarget(event){
@@ -397,23 +488,26 @@ function moveCashDrag(event){
  if(!cashDrag.ghost){
   if(Math.hypot(x-cashDrag.x,y-cashDrag.y)<5)return
   cashDrag.ghost=floatingMoney(cashDrag.source)
+  if(cashDrag.n>1)cashDrag.ghost.insertAdjacentHTML('beforeend',`<sup>×${cashDrag.n}</sup>`)
+  clearCashPick()
   if(payoutPanel.contains(cashDrag.source))revealPayout(true)
   playMoneySound(Number(cashDrag.source.dataset.value))
   cashDrag.target.classList.add('cashReady')
   blockClick=true
  }
- cashDrag.target.classList.toggle('cashOver',inCashTarget(event))
- positionMoney(cashDrag.ghost,x,y,event.pointerType==='mouse'?24:58)
+ drawMoney(cashDrag,event,event.pointerType==='mouse'?24:58)
 }
 // Ends a cash drag, calls moveMoney() if dropped on the target, and collapses payout/hover UI.
 function finishCash(event){
  if(!cashDrag||cashDrag.id!==event.pointerId)return
- const {source,ghost,target}=cashDrag
+ const {source,ghost,target,n}=cashDrag
  const valid=ghost&&event.type==='pointerup'&&inCashTarget(event)
+ if(cashDrag.frame!=null)cancelAnimationFrame(cashDrag.frame)
  cashDrag=null
  ghost?.remove()
  target.classList.remove('cashReady','cashOver')
- if(valid)moveMoney(source)
+ if(valid)moveMoney(source,n)
+ else if(!ghost&&event.type==='pointerup'&&source.isConnected&&!source.closest('.changeTray'))pickMoney(source,target,event)
  if(event.pointerType==='mouse'&&!payoutPanel.hidden&&!payoutPanel.querySelector('.drawer:hover'))revealPayout(false)
  if(event.pointerType==='mouse'&&!dock.matches(':hover'))tuckAway()
 }
@@ -423,6 +517,11 @@ for(const surface of [dock,payoutPanel]){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(type,finishCash)
 }
 payoutPanel.onclick=dock.onclick=event=>{
+ if(cashPick&&cashPick.target.contains(event.target)){
+  const {source,n}=cashPick
+  clearCashPick()
+  return moveMoney(source,n)
+ }
  const moneyButton=event.target.closest('.money')
  if(moneyButton&&event.detail===0)return moveMoney(moneyButton)
  const control=event.target.closest('[data-act]')

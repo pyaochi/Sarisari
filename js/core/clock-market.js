@@ -211,6 +211,7 @@ function resetClockTimer(){
 // Stops the clock loop and saves immediately; called on page hide, hidden tab, menu/restart and dialog pauses.
 function pauseClock(){
  clearTimeout(clockTimer)
+ customerVoice.stopEncounter()
  if(gameView.inert)return
  localStorage.setItem(saveKey,JSON.stringify(state))
 }

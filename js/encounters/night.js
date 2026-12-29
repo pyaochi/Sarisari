@@ -37,8 +37,10 @@ function maskedVisitor(){
  const gloves=both(g(83,154,r(-35,-17,70,40,'#393245',16,4)+
   many(3,j=>r(-32+j*21,-11,23,40,'#53495e',11,3))+
   p('M-23 -6V4M-2 -6V4M19 -6V4','none',3,'#877583')))
- return g(607,335,`<g class="maskedVisitor" stroke="${line}">${jacket}`+
-  `<g class="watchful">${head+disguise}</g>${gloves}</g>`)
+ // The hood is drawn on a larger grid than a regular customer's head.
+ // Use this same counter pose during the demand and the intervention.
+ return g(623,369,`<g class="maskedVisitor" stroke="${line}">${jacket}`+
+  `<g class="watchful">${head+disguise}</g>${gloves}</g>`,'scale(.81)')
 }
 // Returns visitor art: the masked holdaper, or a plain-customer robber who drops the act.
 function threatVisitor(threat){
@@ -62,10 +64,11 @@ function threatScene(threat,hasCustomer,order){
  }
  const holdapBubble=g(877,190,
   `<g class="threatBubble" stroke="#512b34">`+
-  p('M-154 28Q-154 0 -126 0H126Q154 0 154 28V110Q154 138 126 138H-126Q-154 138 -154 110V104L-181 83L-154 84Z','#572937',5,'#ffab74')+
+   p(threat.guardId!=null?'M-154 28Q-154 0 -126 0H126Q154 0 154 28V84Q154 112 126 112H-126Q-154 112 -154 86L-181 90L-154 66Z':
+    'M-154 28Q-154 0 -126 0H126Q154 0 154 28V110Q154 138 126 138H-126Q-154 138 -154 110V104L-181 83L-154 84Z','#572937',5,'#ffab74')+
   r(-89,-17,178,37,'#ac4132',18,3)+txt(0,10,'HOLDAPER',21,'pack',paper)+
   `<g data-speech="${kind}">${txt(0,54,'Holdap to,',29,'pack','#fff6e0')+txt(0,88,`akin na ang ${pesos(demand)}`,29,'pack','#fff6e0')}</g>`+
-   (threat.guardId!=null?txt(0,119,'Tanod on the way',19,'round',gold):details)+'</g>')
+   (threat.guardId==null?details:'')+'</g>')
  // Drag the demanded money from the cabinet onto the holdaper or his bubble.
  return (hasCustomer?`<g class="startled">${customer('scared')}</g>`+customerShout():'')+
   `<g class="holdapDrop" ${threat.guardId==null?'data-id="dropHoldap"':''} role="group" aria-label="Holdaper">`+

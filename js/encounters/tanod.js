@@ -68,8 +68,8 @@ function walkingTanod(left=false,officer=false,id=6,command=false){
    (command?e(58,54,10,8,'#702936',3):p('M55 53L67 52'))+
   p('M-78 -29Q-75 -103 0 -100Q69 -101 77 -30Z',navy,4)+
   p('M-79 -36Q4 -46 79 -34L115 -20Q114 -12 69 -17Q-14 -27 -79 -16Z',blue,4)
- return g(0,0,uniform+head,`scale(${left?-.8:.8} .8)`)+
-  txt(left?-8:8,-43,officer?'PULIS':'TANOD',19,'pack','#ffe286')
+ return g(0,0,uniform+head,`scale(${left?-1.08:1.08} 1.08)`)+
+  txt(left?-10:10,-58,officer?'PULIS':'TANOD',25,'pack','#ffe286')
 }
 // Shared portrait for the Staff app, change disputes and patrol scenes.
 function guardPortrait(mood='calm',id=6,officer=false){
@@ -94,13 +94,18 @@ function guardPortrait(mood='calm',id=6,officer=false){
   r(-11,-20,22,13,'#a7ea9e',2,1)+e(0,22,19,18,skin,3)+p('M-28 -32Q-43 -18 -28 -4M-39 -44Q-62 -18 -39 7','none',5,gold),'rotate(-12)','policeCall'):''
  return `<g class="${officer?'policeOfficer':'guardFace'} ${mood}">${vest+head+radio+(officer?'':batuta(73,133,18))}</g>`
 }
+// Fit the cap and face to the same ~190 unit height as a customer.
+// Staff app portraits keep their own thumbnail sizing.
+function counterGuard(x,mood,id,officer=false){
+ return g(x,356,guardPortrait(mood,id,officer),'scale(1.06)')
+}
 // Draws the standing Tanod at the door for change disputes.
 function tanodArt(){
- return `<g id="tanod" role="img" aria-label="Barangay tanod">${g(863,400,guardPortrait(),'scale(.8)')}</g>`
+ return `<g id="tanod" role="img" aria-label="Barangay tanod">${counterGuard(863)}</g>`
 }
 // Renders the paired customer-and-Tanod door scene used by Tanod encounters.
 function tanodPair(mood='angry'){
- return g(608,525,customer(mood),'scale(.76) translate(-658 -525)')+
+ return g(-50,0,customer(mood))+
   `<g clip-path="url(#doorOpening)">${tanodArt()}</g>`
 }
 // Renders the Tanod refund/change correction scene with an optional return-items button.

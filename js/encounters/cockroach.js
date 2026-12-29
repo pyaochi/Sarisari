@@ -25,7 +25,11 @@ function tickRoach(elapsed){
   if((state.roaches[chasing].left-=elapsed)<=28){
    state.roaches[chasing]=roachDelay(chasing)
    if(chasing==='store')delete state.roachWait
-   if(chasing===roachRoom()&&!zoom.open)message('The cat caught the cockroach!')
+    if(chasing===roachRoom()&&!zoom.open){
+     returnCat(state.roaches[chasing])
+     customerVoice.meow(true)
+     message('The cat caught the cockroach!')
+    }
   }
   return syncRoach()
  }
@@ -173,6 +177,16 @@ function moveRoach(target,stops,bug){
  track()
 }
 
+// Front paws brace on the sill while the head and chest rise behind them.
+function climbingCat(){
+ const {coat,white,outline}=tabby
+ return `<g class="climbingCat" stroke="${outline}"><g class="climbChest">`+
+  e(0,12,37,38,coat,3)+e(0,20,25,32,white,0)+
+  g(0,-27,catFace(),'scale(.8)')+'</g>'+
+  [-1,1].map(side=>g(31*side,39,`<g class="gripPaw">`+
+   r(-10,-23,20,24,white,9,2)+e(0,0,16,11,white,3)+
+   p('M-5 4V10M5 4V10','none',2,outline)+'</g>')).join('')+'</g>'
+}
 // A short chase across the counter. Both sprites share one local coordinate
 // system, so no frame-by-frame hit testing or shelf measurements are needed.
 function showCatHunt(layer,bug,tall){
@@ -185,8 +199,42 @@ function showCatHunt(layer,bug,tall){
  layer.hunt=bug
  layer.innerHTML=`<g class="catHunt" transform="${huntPosition(tall)}" pointer-events="none" aria-hidden="true">`+
   g(0,0,`<g class="fleeingBug">${g(0,0,roachArt(),'rotate(90) scale(.86)')}</g>`+
-   `<g class="pouncingCat">${walkingCat()}</g>`+
-   `<g class="catchHeart">${heart(604,-95,.82)}</g>`,'scale(-1 1)')+'</g>'
+   `<g class="pouncingCat">${climbingCat()+walkingCat()}</g>`+
+   `<g class="catchHeart">${heart(556,-120,.9)}</g>`,'scale(-1 1)')+'</g>'
+}
+// The cat looks over its shoulder, steps around its planted hind paws,
+// then swings its tail behind the hips. Only mounted for the return trip.
+function pivotCat(){
+ const paw=(name,far=false,front=false)=>`<g class="pivotPaw ${name}">${tabbyLeg(far,front)}</g>`
+ return '<g class="pivotCat">'+e(0,52,67,7,'#70342d44',0)+
+  '<g class="pivotTail">'+tabbyTail('M0 0C-36 10 -45 -36 -20 -56')+'</g>'+
+  paw('pivotRear',true)+paw('pivotFar',true,true)+
+  '<g class="pivotBody">'+tabbyBody()+'</g>'+
+  paw('pivotHind')+paw('pivotLead',false,true)+
+  '<g class="pivotHead">'+
+   '<g class="lookBack">'+catProfile()+'</g>'+
+   '<g class="lookAhead">'+g(0,0,catFace(),'scale(.68)')+'</g>'+
+   '<g class="lookForward">'+g(0,0,catProfile(),'scale(-1 1)')+'</g></g></g>'
+}
+// Reuse the chase sprites after the catch. Only the visual return persists;
+// changing rooms or starting another encounter can replace it immediately.
+function returnCat(cooldown){
+ if(reducedMotion.matches)return
+ const layer=shop.querySelector('#roachLayer')
+ const hunt=layer?.firstElementChild
+ if(!hunt?.classList.contains('catHunt'))return
+ layer.hunt=cooldown
+ hunt.querySelector('.fleeingBug').remove()
+ hunt.querySelector('.catchHeart').remove()
+ hunt.querySelector('.pouncingCat').insertAdjacentHTML('beforeend',pivotCat())
+ hunt.classList.add('returning')
+ const finish=()=>{
+  if(layer.hunt===cooldown)layer.hunt=null
+  hunt.remove()
+ }
+ const trip=hunt.querySelector('.pouncingCat').getAnimations().find(a=>a.animationName==='returnToSill')
+ if(trip)trip.finished.then(finish,finish)
+ else finish()
 }
 function huntPosition(tall){
  if(roomOpen)return tall?'translate(894 920) scale(1.2)':'translate(1120 520) scale(1.25)'
@@ -203,6 +251,10 @@ function syncRoach(){
  const layer=shop.querySelector('#roachLayer')
  if(!layer)return
  const room=roachRoom(),bug=state.roaches?.[room]
+ if(bug&&layer.hunt===bug&&layer.firstChild?.classList.contains('returning')&&roachAllowed()){
+  layer.firstChild.setAttribute('transform',huntPosition(shop.classList.contains('portrait')))
+  return
+ }
  if(!bug?.level||!roachAllowed()){
   layer.hunt=null
   if(coveredByRoach)blockRoachStop()

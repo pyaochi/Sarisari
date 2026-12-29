@@ -351,21 +351,36 @@ function refrigerator(){
  return delivery?door:`<g class="meshSide" data-side="Fridge">${door}<g class="meshPanel"></g></g>`
 }
 // The same can appears in Orders, the delivery box and the bottom-right drawer.
+let canMarkup,foodDrawerCache
 function catFoodCan(){
- return '<g class="catFoodCan">'+r(-51,-46,102,94,'#30998d',12,4)+
+ return canMarkup??='<g class="catFoodCan">'+r(-51,-46,102,94,'#30998d',12,4)+
   r(-51,29,102,16,'#ffca69',6,2)+e(0,-43,51,13,'#fff4d8',4)+
   e(0,-43,39,7,'#cfb493',2)+e(10,-44,11,4,'#fff6d3',2)+
   g(0,3,catFace(),'scale(.55)')+heart(34,16,.32)+'</g>'
 }
 function catFoodDrawer(){
  const fed=state.catFedDay===state.day
- const label=fed?'Fed today':state.catFood?'Feed cat':'Order'
- const body=r(900,876,451,102,'#73432f',17)+
-  r(906,880,439,92,fed?'#c9ebcb':'#fff0c9',14,3)+
-  g(973,928,catFoodCan(),'scale(.72)')+
-  txt(1110,918,'Cat food',34,'pack')+txt(1110,955,`${state.catFood} / ${catFoodLimit}`,30)+
-  r(1191,896,141,61,fed?'#41775e':'#ac452d',19,3)+txt(1262,936,label,27,'pack',paper)
- return state.delivery?body:hit('feedCat',`Cat food · ${state.catFood} of ${catFoodLimit} · ${label}`,body)
+ // Counter redraws are frequent. Keep only the current drawer, including
+ // whether a delivery has temporarily replaced its interactive hit area.
+ const count=state.catFood,delivery=!!state.delivery
+ if(foodDrawerCache&&foodDrawerCache.count===count&&foodDrawerCache.fed===fed&&foodDrawerCache.delivery===delivery)return foodDrawerCache.markup
+ const label=fed?'Fed today':count?'Drag to cat':'Order'
+ // Keep the hit area fixed while the wooden front slides down.
+ const body=g(865,867,
+  r(0,0,535,132,'url(#drawerWell)',9,3)+
+  '<g class="catDrawerItems" pointer-events="none">'+
+   many(catFoodLimit,i=>g(68+i*97,52,e(0,32,43,7,'#29130d88',0)+
+    (i<count?g(0,0,catFoodCan(),'scale(.74)'):'')))+
+   r(319,15,195,62,fed?'#c9ebcb':'#fff0c9',9,3)+
+   txt(416,41,`Cat food · ${count}/${catFoodLimit}`,24,'pack')+
+   txt(416,66,label,22,'round','#79412a')+
+   r(4,74,527,17,'url(#drawerLip)',0,0)+'</g>'+
+  '<g class="catDrawerFront" pointer-events="none">'+drawerFront(0,0,535,132)+'</g>'+
+  '<g class="catDrawerPull" pointer-events="none">'+g(267,65,
+   e(0,5,30,27,'#925630')+e(0,0,29,27,'#d89d68')+sprig('paw',0,1,.81))+'</g>')
+ const markup=delivery?body:hit('feedCat',`Cat food · ${count} of ${catFoodLimit} · ${label}`,body)
+ foodDrawerCache={count,fed,delivery,markup}
+ return markup
 }
 // Assemble the tools, packaging drawer and fixtures for the active encounter.
 function counter(){

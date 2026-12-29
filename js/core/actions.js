@@ -192,15 +192,20 @@ function action(a,units=1){
   }
  }
  const i=Number(a.match(/\d+$/)?.[0]||0)
- if(a==='feedCat'){
+ if(a==='feedCat'||a==='dropCatFood'){
   if(state.handover||roomOpen)return
   if(state.catFedDay===state.day)return message('The cat is already fed for today.')
   if(!state.catFood)return ordersOpen()?showWholesale(catFoodId):message('Order cat food on the phone from 8 AM.')
   if(state.roaches?.store?.level)return message('Swat the cockroach first, then feed the cat.')
   if(state.roaches?.storage?.level)return message('Swat the cockroach in storage first, then feed the cat.')
+  const pose=shop.querySelector('#catScene[data-present=true] .catPose')
+  if(!pose)return message('Feed the cat at the open window between 8 AM and 7 PM.')
+  if(a==='feedCat')return message('Drag a can of food to the cat at the window.')
   state.catFood--
   state.catFedDay=state.day
   render()
+  serveCat(pose)
+  customerVoice.meow()
   return message('Salamat! The cat will catch cockroaches in both rooms today.')
  }
  if(a.startsWith('acash'))return acashAction(a)

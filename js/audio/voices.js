@@ -59,7 +59,134 @@ const customerVoice=(()=>{
  // Stops the omen drone sources (kept separate so omens can be cut early).
  function stopOmen(){stopSet(omenSet)}
  // Stops all voices, omen/sting sources and outdoor ambience.
- function stop(){stopVoice();stopSet(omenSet);stopSet(stingSet);stopOutdoors()}
+ function stop(){stopVoice();stopSet(omenSet);stopSet(stingSet);stopEncounter();stopOutdoors()}
+ // Schedule against audio time while a gesture-unlocked context is starting.
+ // Never queue delayed hits in a browser still waiting for its first gesture.
+ function encounterReady(){
+  return prepare()&&(audio.state==='running'||navigator.userActivation?.hasBeenActive)
+ }
+ const whistles=new Set()
+ let whistleBuffer
+ const catSounds=new Set()
+ function stopEncounter(){stopRumble();stopSet(whistles);stopSet(catSounds)}
+ // Build one short inhale/exhale on first use. Keep enough harmonics
+ // above the low pulse for the purr to carry on small phone speakers.
+ let purrBuffer
+ function purr(){
+  if(catSounds.size||!encounterReady())return
+  if(!purrBuffer){
+   const rate=16000
+   purrBuffer=audio.createBuffer(1,rate*1.6,rate)
+   const samples=purrBuffer.getChannelData(0)
+   let phase=0,seed=419,air=0
+   for(let i=0;i<samples.length;i++){
+    const t=i/rate
+    seed=seed*16807%2147483647
+    air=.84*air+.16*(seed/1073741824-1)
+    phase+=(24+1.6*Math.sin(4*t)+air)/rate
+    const pulse=phase%1,breath=.58-.42*Math.cos(2*Math.PI*t/.8)
+    const body=Math.sin(2*Math.PI*pulse*5)+.55*Math.sin(2*Math.PI*pulse*8)
+    samples[i]=Math.min(1,t/.12,(1.6-t)/.19)*breath*Math.exp(-3.8*pulse)*(.22*body+.31*air)
+   }
+  }
+  const source=audio.createBufferSource()
+  source.buffer=purrBuffer
+  source.connect(audio.destination)
+  hold(catSounds,source)
+  source.start()
+ }
+ // A continuous pitch glide through a nasal onset, open vowel and soft "ow".
+ // The catch uses the same voice with a shorter, higher inflection.
+ function meow(caught=false){
+  if(!encounterReady())return
+  stopSet(catSounds)
+  const start=audio.currentTime+.015,duration=caught?.36:.72
+  const source=audio.createOscillator(),volume=audio.createGain()
+  source.type='sawtooth'
+  const contour=(param,values)=>{
+   const times=[0,.13,.32,.53,.82,1]
+   param.setValueAtTime(values[0],start)
+   for(let i=1;i<times.length;i++)param.linearRampToValueAtTime(values[i],start+duration*times[i])
+  }
+  contour(source.frequency,caught?[510,640,810,750,610,660]:[390,475,665,614,445,345])
+  contour(volume.gain,[0,.063,.13,.105,.06,0])
+  for(const frequencies of [[460,560,850,1050,610,410],[1350,2220,2540,1830,1040,760]]){
+   const filter=audio.createBiquadFilter()
+   filter.type='bandpass'
+   filter.Q.value=3
+   contour(filter.frequency,frequencies)
+   source.connect(filter).connect(volume)
+  }
+  volume.connect(audio.destination)
+  hold(catSounds,source)
+  source.start(start)
+  source.stop(start+duration)
+ }
+ function whistle(){
+  if(!encounterReady())return
+  if(!whistleBuffer){
+   // Two close resonances and a fluttering air stream give the whistle its trill.
+   const rate=22050
+   whistleBuffer=audio.createBuffer(1,Math.ceil(rate*.48),rate)
+   const samples=whistleBuffer.getChannelData(0)
+   let phase=0
+   for(let i=0;i<samples.length;i++){
+    const t=i/rate,edge=Math.min(1,t/.024,(.48-t)/.075)
+    const flutter=Math.sin(2*Math.PI*27*t)
+    phase+=2*Math.PI*(2570+175*edge+42*flutter)/rate
+    samples[i]=edge*(.055+.016*flutter)*(Math.sin(phase)+.42*Math.sin(phase*1.055)+.14*Math.sin(phase*2))
+   }
+  }
+  const start=audio.currentTime+.32
+  for(const delay of [0,.32]){
+   const source=audio.createBufferSource()
+   source.buffer=whistleBuffer
+   source.playbackRate.value=delay?1:1.045
+   const volume=audio.createGain()
+   if(!delay){
+    volume.gain.setValueAtTime(.87,start+.17)
+    volume.gain.linearRampToValueAtTime(0,start+.22)
+   }
+   source.connect(volume).connect(audio.destination)
+   hold(whistles,source)
+   source.start(start+delay)
+   if(!delay)source.stop(start+.22)
+  }
+ }
+ // Cache one glove swish, slap and descending thump. Vary the playback
+ // speed and spacing for each combination without consuming gameplay RNG.
+ const punches=new Set()
+ let punchBuffer
+ function stopRumble(){stopSet(punches)}
+ function rumble(beat){
+  if(!encounterReady())return
+  if(!punchBuffer){
+   const rate=22050
+   punchBuffer=audio.createBuffer(1,Math.ceil(rate*.27),rate)
+   const samples=punchBuffer.getChannelData(0)
+   let seed=137,noise=0
+   for(let i=0;i<samples.length;i++){
+    seed=(seed*16807)%2147483647
+    const t=i/rate-.075
+    noise=.65*noise+.35*(seed/1073741824-1)
+    if(t<0)samples[i]=.13*noise*Math.sin(Math.PI*i/(rate*.075))
+    else{
+     const phase=2*Math.PI*(68*t+3.5*(1-Math.exp(-58*t)))
+     samples[i]=.29*Math.sin(phase)*Math.exp(-24*t)+.42*noise*Math.exp(-68*t)
+    }
+   }
+  }
+  const start=audio.currentTime+.01
+  const combo=[[0,.31],[.09],[0,.22,.59],[.16,.53],[.05]][beat%5]
+  for(const [i,delay] of combo.entries()){
+   const hit=audio.createBufferSource()
+   hit.buffer=punchBuffer
+   hit.playbackRate.value=.91+((beat*3+i*5)%9)*.047
+   hit.connect(audio.destination)
+   hold(punches,hit)
+   hit.start(start+delay)
+  }
+ }
  // Plays a preloaded recording, falling back to a direct Audio element when needed.
  function playRecording(name,volume=1){
   stopRecording?.()
@@ -348,5 +475,5 @@ const customerVoice=(()=>{
    stopSet(cues)
   }
  }
- return {sync,stop,omen,omenStop:stopOmen,scare,apparitionVoice,outdoors,studioChirp}
+ return {sync,stop,meow,purr,rumble,stopRumble,whistle,stopEncounter,omen,omenStop:stopOmen,scare,apparitionVoice,outdoors,studioChirp}
 })()

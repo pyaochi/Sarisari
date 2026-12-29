@@ -53,12 +53,17 @@ function updateCustomerWait(elapsed){
  if(state.walkout){
   if(state.walkout.patrol)return tickPatrol(elapsed)
   state.walkout.remaining-=elapsed
+  const remaining=state.walkout.remaining
+  if(state.walkout.fight&&state.line?.length&&remaining>bruisedSeconds&&remaining<=rumbleSeconds+bruisedSeconds){
+   customerVoice.rumble(Math.floor(rumbleSeconds+bruisedSeconds-remaining))
+  }
   if(state.walkout.guardId!=null&&state.line?.length&&
      state.walkout.remaining<=rumbleSeconds+bruisedSeconds-applicants[state.walkout.guardId].speed){
    return dispatchTanod(state.walkout,'fight',state.walkout.guardId)
   }
   // The game clock controls the reveal even if motion is reduced or play pauses.
   if(state.walkout.fight&&!state.walkout.bruised&&state.walkout.remaining>0&&state.walkout.remaining<=bruisedSeconds){
+   customerVoice.stopRumble()
    state.walkout.bruised=true
    delete state.walkout.witnesses
    return render()

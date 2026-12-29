@@ -102,12 +102,13 @@ function cashSlots(slots,limit=Infinity,upright=null){
  return `<div class="keys" role="group" aria-label="Cash drawer">${slots.map(v=>cashSlot(v,limit,upright)).join('')}</div>`
 }
 // Markup for the cash drawer section: heading, slots, change tray and confirm/summary button.
+const cashInstructions='Tap to stack, then drag to the tray. Drag back to return.'
 function cashDrawer(checkout,automatic=false){
  const heading=checkout?row('Payment received',pesos(state.payment)):row('Cash Box',pesos(state.cash))
  return `<div class="drawer">${automatic?'':heading}
   ${automatic?cashSlots(registerValues,Infinity,true):woodenDrawer()}
   <div class="changeTray" role="group" aria-label="Change tray" aria-live="polite">${changeTray()}</div>
-  <small class="cashHint">Drag money back to return it.</small>
+   <small class="cashHint">${cashInstructions}</small>
   ${checkout?primary('Confirm payment','sell'):automatic?primary('Close drawer','closeRegisterDrawer'):primary('Cash summary','cash')}</div>`
 }
 // Combines calculator pad and cash drawer into the register markup.
@@ -118,6 +119,7 @@ function register(checkout){
 let revealTimer,hideTimer,hoverHandle
 // Hides the bottom calculator/cash dock (marks it inert and clears dock timers).
 function hideDock(){
+ if(cashPick&&dock.contains(cashPick.source))clearCashPick()
  clearTimeout(revealTimer)
  clearTimeout(hideTimer)
  hoverHandle=null

@@ -204,7 +204,34 @@
 .woodenDrawer .frontPocket .cashSlot:nth-child(3n){rotate:8deg;top:3px}
 .woodenDrawer .frontPocket .cashSlot:nth-child(3n+2){rotate:-7deg;top:-2px}
 .woodenDrawer .money::after{inset:-3px}
+.cashSlot{touch-action:none}
+.cashSlot .money[data-quantity] sup{top:0;right:0;z-index:2;background:#a33124;font-size:14px;line-height:18px;pointer-events:none}
+.money.movingCash sup{top:-5px;right:-4px;font-size:17px;background:#a33124}
 @media(max-height:800px){
  #counterTools .register .woodenDrawer{grid-template-rows:70px 100px;gap:7px;padding:7px}
  #counterTools .register .rearPocket .noteSlot .money{max-height:49px;rotate:calc(var(--tilt) * .6)}
+}
+@media(max-width:495px),(pointer:coarse),(max-height:555px){
+ #counterTools .register .woodenDrawer{grid-template-rows:76px 126px;padding:4px;gap:4px}
+ .woodenDrawer .frontPocket{grid-template-columns:27% repeat(4,minmax(0,1fr))}
+ #counterTools .register .woodenDrawer .coin{width:min(94%,48px);font-size:16px}
+ #counterTools .register .woodenDrawer .noteSlot .money{max-height:58px}
+ #counterTools .register .rearPocket .noteSlot .money{rotate:calc(var(--tilt) * .45)}
+ #counterTools.till .keys .coin{width:min(94%,49px);font-size:16px}
+ #counterTools .drawer .pieces .coin{width:48px;height:48px;font-size:16px}
+ #counterTools .drawer .pieces .bill{width:76px;min-height:43px}
+ #acashPayout .keys .coin{width:min(96%,54px,27cqh)}
+ #acashPayout .keys .bill{height:min(52px,27cqh)}
+ #acashPayout .pieces .coin{width:min(44px,40cqh);height:min(44px,40cqh)}
+}
+@media(max-width:495px){
+ #counterTools:is(.pay,.calc){width:calc(100vw / var(--scale))}
+ #counterTools.till{--fit:.96}
+ #counterTools.till .drawer .keys{grid-template-rows:1.65fr 1fr 1fr;height:234px}
+ #counterTools.till .drawer .cashSlot:not(.noteSlot){grid-column:span 6}
+}
+@media(max-height:555px) and (min-width:630px){
+ #counterTools.till{width:min(620px,100vw / var(--scale))}
+ #counterTools.till .drawer .keys{height:208px}
+ #counterTools.till .keys .coin{width:min(96%,58px)}
 }

@@ -123,49 +123,191 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .blink{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
 @keyframes blink{0%,94%,98%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
 .catTail{transform-origin:29px 33px;animation:tailSwish 3.4s ease-in-out infinite}
-.catArrival{animation:catApproach 2.4s var(--trot-delay) linear both}
-.catArrival .catPaw{animation:catStep .36s var(--trot-delay) ease-in-out 4}
-.catArrival .catPaw.right{animation-delay:calc(var(--trot-delay) + .18s)}
+@media(prefers-reduced-motion:no-preference){
+ .catArrival{clip-path:url(#catSill);animation:catApproach 2.4s var(--trot-delay) linear both}
+ .catArrival .catSeated{animation:peekOverSill 2.4s var(--trot-delay) ease-in-out both}
+ #shopCat .catArrival :is(.catHead,.catBreath,.catTail,.blink){animation:none}
+}
 .catDeparture{animation:catDepart 2.4s linear both}
 .catDeparture .catPaw{animation:catStep .22s ease-in-out infinite}
 .catDeparture .catPaw.right{animation-delay:.11s}
 .catRunner{display:none}
 .catFoodCan .blink{animation:none}
+.petCat{pointer-events:visibleFill;cursor:pointer;touch-action:manipulation}
+.petCat:focus-visible{stroke:#ffe178;stroke-width:4}
+.catArrival .petCat,.catDeparture .petCat,.eating .petCat{display:none}
+#shopCat .purring .blink{animation:none;transform:scaleY(.16)}
+@media(prefers-reduced-motion:no-preference){
+ #shopCat .purring:not(.eating) .catHead{animation:catNuzzle 1.6s ease-in-out both}
+}
+@keyframes catNuzzle{
+ 0%,100%{transform:none}
+ 25%,69%{transform:translate(4px,-5px) rotate(10deg)}
+ 47%,84%{transform:translate(-3px,-2px) rotate(-5deg)}
+}
+[data-id=feedCat]{touch-action:none;cursor:grab}
+.catDrawerFront,.catDrawerPull{transition:transform .22s ease-out}
+.catDrawerPull{transform-origin:267px 65px}
+.catDrawerItems{visibility:hidden;transition:visibility 0s .22s}
+[data-id=feedCat]:is(:hover,:focus-visible,:active,.open){--drawer-open:1}
+@media(hover:none){[data-id=feedCat]:focus{--drawer-open:1}}
+[data-id=feedCat] .catDrawerFront{transform:translateY(calc(89px * var(--drawer-open,0))) scaleY(calc(1 - .674 * var(--drawer-open,0)))}
+[data-id=feedCat] .catDrawerPull{transform:translateY(calc(45px * var(--drawer-open,0))) scale(calc(1 - .4 * var(--drawer-open,0)))}
+[data-id=feedCat]:is(:hover,:focus-visible,:active,.open) .catDrawerItems{visibility:visible;transition-delay:0s}
+@media(hover:none){[data-id=feedCat]:focus .catDrawerItems{visibility:visible;transition-delay:0s}}
+@media(prefers-reduced-motion:reduce){
+ .catDrawerFront,.catDrawerPull,.catDrawerItems{transition:none}
+}
+.catSeated.hungry .catBody ellipse:first-child{stroke:#ffd140;stroke-width:9}
+.catSeated.hungry.over .catBody ellipse:first-child{stroke:#64ea9d}
+#shopCat .eating .catHead{animation:none;transform:translateY(40px)}
+#shopCat .eating .blink{animation:none;transform:scaleY(.2)}
+.kibble{transform-origin:0 19px}
+@media(prefers-reduced-motion:no-preference){
+ #shopCat .eating .catHead{animation:catBite 2.5s ease-in-out both}
+ .kibble{animation:finishMeal 2.5s ease-in-out both}
+}
+@keyframes catBite{
+ 0%,100%{transform:none}
+ 20%,46%,72%{transform:translateY(45px) scale(1.04,.94)}
+ 32%,58%,84%{transform:translateY(26px) rotate(-4deg)}
+}
+@keyframes finishMeal{
+ 0%,20%{transform:none}
+ 28%,46%{transform:scale(.8)}
+ 54%,72%{transform:scale(.54)}
+ 80%,100%{transform:scale(0)}
+}
 #shopStrip:has(.catHunt) #catScene{visibility:hidden}
 .catHunt .catRunner{display:inline}
 .catHunt .fleeingBug{transform:translateX(604px);opacity:0}
-.catHunt .pouncingCat{transform:translate(570px,-44px)}
-@media(prefers-reduced-motion:no-preference){
- .catHunt .fleeingBug{animation:scurryAway 1.55s linear both}
- .catHunt .pouncingCat{animation:catchPest 1.55s ease-in-out both}
- .catHunt .catchHeart{animation:happyCat 1.85s ease-out both}
- .catHunt .catWalkLeg{animation-duration:.18s;animation-iteration-count:8}
- .catHunt .catWalkBody{animation-duration:.36s;animation-iteration-count:4}
- .catHunt .roachFeelers,.catHunt .blink{animation:none}
+.catHunt .pouncingCat{transform:translate(525px,31px) scale(1.6)}
+.climbingCat{display:none}
+@media(prefers-reduced-motion:reduce){
+ .catHunt :is(.catWalkLeg,.catWalkBody,.blink,.roachFeelers){animation:none}
 }
+@media(prefers-reduced-motion:no-preference){
+ .catHunt .fleeingBug{animation:scurryAway 1.84s linear both}
+ .catHunt .pouncingCat{animation:catchPest 1.84s ease-in-out both}
+ .catHunt .climbingCat{display:inline;animation:turnFromSill .68s linear both}
+ .climbChest{animation:pullUp .66s ease-in-out both}
+ .gripPaw{animation:reachSill .52s ease-in-out both}
+ .climbingCat>g:last-child .gripPaw{animation-delay:.09s}
+ .catHunt .catRunner{animation:turnToRun .68s linear both}
+ .catHunt .catchHeart{animation:happyCat 1.95s ease-out both}
+ .catHunt .catWalkLeg{animation-duration:.13s;animation-iteration-count:14}
+ .catHunt .catWalkLeg.far{animation-delay:-.13s}
+ .catHunt .catWalkBody{animation-duration:.26s;animation-iteration-count:7}
+ .catHunt .roachFeelers,.catHunt .blink{animation:none}
+ .catHunt.returning .pouncingCat{animation:returnToSill 1.84s ease-in-out both}
+ .catHunt.returning .catRunner{transform:scaleX(-1);animation:catRunHome 1.84s linear both}
+ .catHunt.returning .climbingCat{animation:faceShop 1.84s linear both}
+ .catHunt.returning .catWalkLeg{animation:homeStride .15s .54s ease-in-out 8 alternate}
+ .catHunt.returning .catWalkLeg.far{animation-delay:.39s}
+ .catHunt.returning .catWalkLeg.backLeg{animation-direction:alternate-reverse}
+ .catHunt.returning .catWalkBody{animation:catWalkSway .3s .54s ease-in-out 4}
+ .pivotCat{animation:finishPivot 1.84s linear both}
+ .pivotHead{animation:lookHome .54s ease-in-out both}
+ .pivotHead .lookBack{animation:catLookBack .54s step-end both}
+ .pivotHead .lookAhead{animation:catLookAhead .54s step-end both}
+ .pivotHead .lookForward{animation:catLookForward .54s step-end both}
+ .pivotBody{transform-origin:0 30px;animation:shiftWeight .54s ease-in-out both}
+ .pivotTail{animation:swingBehind .54s ease-in-out both}
+ .pivotLead{animation:stepAround .54s ease-in-out both}
+ .pivotFar{animation:secondStep .54s ease-in-out both}
+ .pivotHind{animation:plantPaw .54s ease-in-out both}
+ .pivotRear{animation:followHips .54s ease-in-out both}
+}
+@keyframes finishPivot{0%,29%{opacity:1}29.1%,100%{opacity:0}}
+@keyframes catLookBack{0%{opacity:1}21%,100%{opacity:0}}
+@keyframes catLookAhead{0%,62%,100%{opacity:0}21%{opacity:1}}
+@keyframes catLookForward{0%{opacity:0}62%,100%{opacity:1}}
+@keyframes lookHome{
+ 0%{transform:translate(46px,-27px)}
+ 36%{transform:translate(7px,-30px) rotate(-6deg)}
+ 72%{transform:translate(-32px,-24px) rotate(-8deg)}
+ 100%{transform:translate(-46px,-27px)}
+}
+@keyframes shiftWeight{
+ 0%,100%{transform:none}
+ 45%{transform:translate(-6px,2px) scale(.76,1.15)}
+ 67%{transform:translate(-4px,4px) scale(.83,1.08)}
+}
+@keyframes swingBehind{
+ 0%,12%{transform:translate(-40px,-9px)}
+ 58%{transform:translate(0,-4px) rotate(21deg)}
+ 100%{transform:translate(40px,-9px) rotate(42deg)}
+}
+@keyframes stepAround{
+ 0%,10%{transform:translate(29px,18px)}
+ 32%{transform:translate(4px,8px) rotate(16deg)}
+ 55%,100%{transform:translate(-30px,18px)}
+}
+@keyframes secondStep{
+ 0%,35%{transform:translate(29px,18px)}
+ 55%{transform:translate(12px,9px)}
+ 80%,100%{transform:translate(-25px,18px)}
+}
+@keyframes plantPaw{
+ 0%,42%{transform:translate(-31px,18px)}
+ 67%{transform:translate(2px,12px)}
+ 90%,100%{transform:translate(31px,18px)}
+}
+@keyframes followHips{
+ 0%,24%{transform:translate(-31px,18px)}
+ 48%{transform:translate(-8px,10px)}
+ 72%,100%{transform:translate(26px,18px)}
+}
+@keyframes catRunHome{0%,29%{opacity:0}29.1%,86%{opacity:1}92%,100%{opacity:0}}
+@keyframes faceShop{0%,86%{opacity:0}92%,100%{opacity:1}}
+@keyframes homeStride{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes returnToSill{
+ 0%{transform:translate(525px,31px) scale(1.6)}
+ 29%{transform:translate(510px,34px) scale(1.55)}
+ 45%{transform:translate(375px,46px) scale(1.48)}
+ 60%{transform:translate(231px,29px) scale(1.37)}
+ 71%{transform:translate(126px,47px) scale(1.36,1.08)}
+ 81%{transform:translate(63px,-48px) rotate(12deg) scale(1.18)}
+ 92%{transform:translate(0,7px) scale(1.06,.87)}
+ 100%{transform:none}
+}
+@keyframes reachSill{
+ 0%,46%{transform:none}
+ 22%{transform:translateY(-21px) rotate(-12deg)}
+ 76%{transform:scale(1.08,1.36)}
+ 100%{transform:translateY(-10px)}
+}
+@keyframes pullUp{
+ 0%,100%{transform:none}
+ 28%{transform:translateY(13px) scale(1.04,.88)}
+ 67%{transform:translateY(-16px) scale(.96,1.07)}
+}
+@keyframes turnFromSill{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes turnToRun{0%,88%{opacity:0}100%{opacity:1}}
 @keyframes scurryAway{
- 0%{transform:translate(162px,6px);opacity:1}
- 42%{transform:translate(385px,-56px)}
- 72%{transform:translate(508px,7px)}
- 94%{transform:translate(604px,0);opacity:1}
- 100%{transform:translate(604px,0) scale(.2);opacity:0}
+ 0%,12%{transform:translate(162px,110px);opacity:1}
+ 36%{transform:translate(274px,88px)}
+ 62%{transform:translate(425px,142px)}
+ 94%{transform:translate(580px,112px);opacity:1}
+ 100%{transform:translate(580px,112px) scale(.2);opacity:0}
 }
 @keyframes catchPest{
- 0%{transform:translate(0,0)}
- 42%{transform:translate(240px,-75px)}
- 68%{transform:translate(400px,-44px)}
- 84%{transform:translate(500px,-140px) rotate(-10deg)}
- 100%{transform:translate(570px,-44px)}
+ 0%,14%{transform:translate(0,0) scale(1)}
+ 25%{transform:translate(4px,-9px) scale(1.22)}
+ 35%{transform:translate(46px,-42px) rotate(6deg) scale(1.41)}
+ 45%{transform:translate(129px,51px) rotate(7deg) scale(1.64,1.23)}
+ 54%{transform:translate(210px,26px) scale(1.56)}
+ 69%{transform:translate(333px,58px) scale(1.6)}
+ 84%{transform:translate(430px,-43px) rotate(-12deg) scale(1.64)}
+ 96%{transform:translate(525px,49px) scale(1.66,1.24)}
+ 100%{transform:translate(525px,31px) scale(1.6)}
 }
 @keyframes happyCat{
  0%,82%{opacity:0;transform:translateY(26px)}
  90%,100%{opacity:1;transform:translateY(-12px)}
 }
-.catArrival .frontView{display:inline;animation:catRunVisible 2.4s var(--trot-delay) linear both}
-.catArrival .catSeated{animation:catSitVisible 2.4s var(--trot-delay) linear both}
-.catDeparture .catSeated,.catDeparture .frontView{display:none}
+.catDeparture .catSeated{display:none}
 .catDeparture .rearView{display:inline}
-.catPose:not(.catArrival) .frontView *,
 .catPose:not(.catDeparture) .rearView *,
 .catDeparture .catSeated *{animation:none}
 .catRunLeg{transform-origin:0 0;animation:catLegStride .32s ease-in-out infinite alternate}
@@ -176,8 +318,6 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 @keyframes catLegStride{from{transform:translateY(-5px) rotate(-16deg) scaleY(.75)}to{transform:translateY(3px) rotate(13deg) scaleY(1.1)}}
 @keyframes catRunBounce{50%{transform:translateY(-5px) scale(1.03,.93)}}
 @keyframes catTailRun{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
-@keyframes catRunVisible{0%,90%{visibility:visible}91%,100%{visibility:hidden}}
-@keyframes catSitVisible{0%,90%{visibility:hidden}91%,100%{visibility:visible}}
 @keyframes catDepart{
  from{transform:translateX(0)}
  to{transform:translateX(800px)}
@@ -188,13 +328,22 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .catWalkBody{animation:catWalkSway .84s ease-in-out infinite}
 @keyframes catWalkStride{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
 @keyframes catWalkSway{50%{transform:translateY(-2px)}}
-@media(prefers-reduced-motion:reduce){.catDeparture{animation-duration:.01s}.catArrival .frontView{display:none}.catArrival .catSeated{animation:none}.catRunLeg,.catRunTorso,.catRunTail{animation:none}}
+@media(prefers-reduced-motion:reduce){.catDeparture{animation-duration:.01s}.catRunLeg,.catRunTorso,.catRunTail{animation:none}}
 @keyframes catStep{
  50%{transform:translateY(-15px) rotate(12deg)}
 }
 @keyframes catApproach{
  from{transform:translateX(-1050px)}
- 90%,100%{transform:translateX(0)}
+ 80%,100%{transform:translateX(0)}
+}
+/* The sill is 36 units below the pose origin. Keep the brow below it
+   until the horizontal walk ends, then let the cat spring into view. */
+@keyframes peekOverSill{
+ 0%,16%,32%,48%,64%,80%{transform:translateY(105px)}
+ 8%,24%,40%,56%,72%{transform:translateY(99px)}
+ 84%{transform:translateY(110px)}
+ 95%{transform:translateY(-6px)}
+ 100%{transform:none}
 }
 .catBreath{transform-origin:0 40px;animation:catBreath 3s ease-in-out infinite}
 .catHead{transform-origin:0 25px;animation:catTilt 9s ease-in-out infinite}
@@ -893,8 +1042,8 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
 #street:has(.tanodArrival) :is(#tanod,.tanodSpeech){visibility:hidden}
 .tanodArrival{animation:tanodApproach 1.25s linear both}
 @keyframes tanodApproach{
- from{transform:translate(1140px,400px)}
- to{transform:translate(863px,400px)}
+ from{transform:translate(1140px,356px)}
+ to{transform:translate(863px,356px)}
 }
 .lightsOff .lightRocker{transform:translateY(15px)}
 .lightsOff .lightIndicator{fill:#665349}

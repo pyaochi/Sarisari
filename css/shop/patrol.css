@@ -1,6 +1,7 @@
 /* The incident clock changes scenes. Motion is decorative, so reduced
    motion and restoring a save show the same participants and result. */
 .patrol .maskedVisitor{animation:none}
+.patrol.backup .patrolSuspect{transform:translateX(113px)}
 #street:has(.patrol[data-incident="fight"]) #queue{display:none}
 .patrol .rumbleCloud{opacity:1;animation:rumble 2.25s linear infinite}
 .returnedLoot{transform:translate(57px,134px)}
@@ -16,6 +17,7 @@
  .patrol .guardFace{animation:guardNod .48s ease-out}
  .policeCall{animation:radioCall .55s ease-in-out infinite alternate}
  .policeArrival{animation:backupArrives 1.35s ease-out both}
+ .patrol.backup .patrolSuspect{animation:makeRoomForPolice .45s .45s ease-in-out backwards}
  .caughtLoot{animation:snatchGoods .65s ease-out both}
  .returnedLoot{animation:recoverGoods 2.4s ease-in-out both}
 }
@@ -27,6 +29,7 @@
 @keyframes guardNod{40%{transform:translateY(-10px) rotate(-5deg)}}
 @keyframes radioCall{to{translate:0 -6px}}
 @keyframes backupArrives{from{transform:translateX(-850px)}to{transform:none}}
+@keyframes makeRoomForPolice{from{transform:translateX(0)}}
 @keyframes snatchGoods{from{transform:translate(63px,130px)}to{transform:none}}
 @keyframes recoverGoods{
  0%{transform:none}

@@ -230,7 +230,7 @@ function staffRiderScene(){
 }
 // Adds/removes a cash note dragged to/from the rider payout (called by ui/drag.js).
 // On full payment, buys the bill lines into stock/layout and resets the delivery bill.
-function moveRiderCash(value,returning){
+function moveRiderCash(value,returning,n=1){
  const {notes,key}=state.riderPayment
  if(!registerValues.includes(value))return
  if(returning){
@@ -238,9 +238,9 @@ function moveRiderCash(value,returning){
   if(j<0)return
   notes.splice(j,1)
  }else{
-  if(value>riderDue())return
+  if(cents(value*n)>cents(riderDue()))return
   if(billTotal(riderLines(key))>state.cash)return message('Not enough cash. Choose Later to pay for fewer items.')
-  notes.push(value)
+  notes.push(...Array(n).fill(value))
  }
  if(riderDue()>0){
   syncPayout()

@@ -23,6 +23,8 @@ function dispatchTanod(incident,kind,id){
  setRoom(false)
  hideDock()
  render()
+ customerVoice.stopRumble()
+ customerVoice.whistle()
 }
 
 // Advance on the same active-play clock as the incident. CSS only draws
@@ -32,6 +34,7 @@ function tickPatrol(elapsed){
  patrol.left-=elapsed
  while(patrol.left<=0){
   if(patrol.stage==='arrival'){
+   customerVoice.stopEncounter()
    if(state.walkout){
     state.line=[]
     delete state.walkout.witnesses
@@ -92,12 +95,13 @@ function patrolEscort(patrol){
  const profile=person=>g(0,0,walkingCustomer(person.customer,person.look,true)+
   (kind==='fight'?e(47,16,18,18,'#955781',0)+p('M34 16Q47 23 60 16','none',4,'#361d33')+
    g(20,41,r(-14,-6,28,12,'#ffdda3',4,2)+r(-5,-6,10,12,'#e6a369',1,0),'rotate(18)'):''),
-  `scale(${facing*.8} .8)`)
- const suspect=kind==='holdaper'?g(0,0,walkingHoldaper(),`scale(${facing} 1)`):profile(who)
- const group=g(880,397,patrolWalker(walkingTanod(exitLeft,false,id),'tanodWalker'),'scale(.92)')+
-  g(kind==='robber'?636:722,397,patrolWalker(suspect,'escortedSuspect'),'scale(.92)')+
-  (kind==='fight'?g(564,397,patrolWalker(profile(shopper),'escortedShopper'),'scale(.92)'):
-   kind==='holdaper'?g(564,397,patrolWalker(walkingTanod(exitLeft,true),'policeOfficer'),'scale(.92)'):'')
+   `scale(${facing} 1)`)
+ // Keep the head height and eye line consistent through the turn.
+ const suspect=patrolWalker(kind==='holdaper'?g(0,0,walkingHoldaper(),`scale(${facing} 1)`):profile(who),'escortedSuspect')
+ const group=g(kind==='robber'?876:910,356,patrolWalker(walkingTanod(exitLeft,false,id),'tanodWalker'))+
+   (kind==='fight'?g(563,356,patrolWalker(profile(shopper),'escortedShopper')):
+    kind==='holdaper'?g(563,356,patrolWalker(walkingTanod(exitLeft,true),'policeOfficer')):'')+
+   (kind==='holdaper'?g(736,365,suspect,'scale(1.12)'):g(kind==='robber'?658:736,356,suspect))
  return `<g class="patrolEscort" style="--exit:${facing*1100}px">${group}</g>`
 }
 
@@ -112,16 +116,17 @@ function patrolScene(patrol){
  let scene
  if(stage==='escort')scene=patrolEscort(patrol)
  else{
-  const face=(who,x,scale)=>g(x,395,customer(fight?'bruised':'witness',who),`scale(${scale}) translate(-658 -356)`)
+  // Keep the original counter art at its native scale and eye line.
+  // Only move sideways to make space when the police arrive.
   const people=fight?(arrival?g(650,370,rumbleCloud(faceTraits(state.customer,state.look).skin,faceTraits(shopper.customer,shopper.look).skin)):
-   face(shopper,574,.63)+face(state,710,.69)):robber?face(state.threat,628,.78):
-   stage==='backup'?g(724,399,maskedVisitor(),'scale(.59) translate(-607 -335)'):
-   g(655,382,maskedVisitor(),'scale(.72) translate(-607 -335)')
-  const guard=arrival?g(869,397,`<g class="patrolArrival">${patrolWalker(walkingTanod(true,false,id,true),'tanodWalker')}</g>`,'scale(.92)'):
-   g(869,382,guardPortrait(calling?'calling':robber?'relieved':'stern',id),'scale(.8)')
-  const police=stage==='backup'?g(586,394,`<g class="policeArrival">${guardPortrait('stern',6,true)}</g>`,'scale(.7)'):''
+   g(-95,0,customer('bruised',shopper))+g(78,0,customer('bruised',state))):
+   `<g class="patrolSuspect">${robber?customer('witness',state.threat):maskedVisitor()}</g>`
+  const guardX=robber?876:910
+  const guard=arrival?g(guardX,356,`<g class="patrolArrival">${patrolWalker(walkingTanod(true,false,id,true),'tanodWalker')}</g>`):
+   counterGuard(guardX,calling?'calling':robber?'relieved':'stern',id)
+  const police=stage==='backup'?`<g class="policeArrival">${counterGuard(563,'stern',6,true)}</g>`:''
   const loot=robber&&arrival?`<g class="caughtLoot">${g(662,463,stolenGoods(state.threat),'scale(.67)')}</g>`:''
-  scene=people+guard+police+loot+caption
+  scene=guard+police+people+loot+caption
  }
  return `<g class="patrol ${stage}" data-incident="${kind}" role="img" aria-label="${stage==='escort'?'Tanod escort':message}" pointer-events="none">${scene}</g>`
 }

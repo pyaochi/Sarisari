@@ -209,35 +209,61 @@ function heart(x,y,size=1,color='#ff8091'){
 }
 // Timeline timestamp (ms) when the window cat began arriving; null means no arrival animation.
 let catArrivalStart=null
-// Front-facing cat head with blinking eyes; used by shopCat() and runningCat().
-function catFace(){
- const cream='#fff4d9',ginger='#f6a459'
- return p('M-57 -6L-56 -48Q-55 -58 -46 -53L-22 -35Q0 -42 22 -35L46 -53Q55 -58 56 -48L57 -6C77 55 -77 55 -57 -6Z',cream,4)+
-  p('M-53 -46L-53 -9Q-27 -9 -14 -33L-23 -31L-48 -50Q-53 -53 -53 -46M53 -46L53 -17Q34 -17 22 -31L47 -50Q53 -53 53 -46',ginger,0)+
-  p('M-47 -40L-34 -30L-47 -23ZM47 -40L34 -30L47 -23Z','#f38983',0)+
-  many(3,j=>e(-10+j*10,-31,3,j===1?8:5,ginger,0))+
-  [-1,1].map(s=>g(0,0,e(34,12,10,6,'#ffad9c',0)+
-   `<g class="blink">${e(22,1,6,8,ink,0)+e(20,-2,2.5,2.5,'white',0)}</g>`+
-   p('M45 9L67 6M45 15L65 20','none',2.6),`scale(${s} 1)`)).join('')+
-  p('M-10 11Q-8 19 0 11Q8 19 10 11','none',3)+p('M-4 6H4L0 10Z','#e57774',2)
+const tabby={coat:'#f6a459',stripe:'#d87a36',white:'#fff4d9',outline:ink,ear:'#f38983'}
+function tabbyTail(path,width=13){
+ return p(path,'none',width+4,tabby.outline)+p(path,'none',width,tabby.coat)+
+  `<path d="${path}" fill="none" stroke="${tabby.stripe}" stroke-width="${width}" stroke-linecap="butt" pathLength="100" stroke-dasharray="9 10"/>`
 }
-// Side-walking cat with front and rear views for the window cat's approach/exit; CSS .catWalkBody/.catRunner animates it.
+// Front-facing tabby, also used on the can label and welcome sign.
+function catFace(){
+ const {coat,stripe,white,outline,ear}=tabby
+ return p('M-48 -17Q-49 -42 -40 -68Q-38 -72 -35 -68L-15 -39Q0 -43 15 -39L35 -68Q38 -72 40 -68Q49 -42 48 -17C80 52 -80 52 -48 -17Z',coat,3.5,outline)+
+  p('M-44 -25L-38 -60L-26 -36ZM44 -25L38 -60L26 -36Z',ear,0)+
+  p('M-44 18Q-35 7 -19 8Q0 1 19 8Q35 7 44 18Q32 33 0 33Q-32 33 -44 18Z',white,0)+
+  p('M0 -33V-19M-15 -31L-10 -20M15 -31L10 -20M-34 -18L-29 -14M34 -18L29 -14','none',7,stripe)+
+  [-1,1].map(s=>g(0,0,`<g class="blink">${e(19,4,4.5,7,'#181619',0)}</g>`+
+   p('M46 -6L36 -3M46 5L39 6','none',5,stripe)+
+   p('M32 11L62 7M33 16L60 22','none',1.8,outline),`scale(${s} 1)`)).join('')+
+  p('M-7 17Q-5 21 0 15Q5 21 7 17','none',2,outline)+p('M-4 12H4L0 16Z',outline,1,outline)
+}
+// Right-facing profile, mirrored with the body for leftward travel.
+function catProfile(){
+ const {coat,stripe,white,outline,ear}=tabby
+ return p('M15 -25Q24 -37 36 -44Q39 -45 37 -36L32 -14Z',stripe,2.2,outline)+
+  p('M26 -25L35 -38L31 -19Z',ear,0)+
+  p('M-33 -9Q-23 -29 -6 -33Q0 -49 9 -55Q11 -55 12 -50L18 -29'+
+    'Q42 -14 30 11Q33 21 24 29Q19 35 3 32Q-17 31 -29 18Q-39 5 -33 -9Z',coat,2.5,outline)+
+  p('M-5 -27Q1 -44 9 -53L15 -27Z',stripe,0)+p('M8 -47L13 -28L7 -30Z',ear,0)+
+  p('M-5 29Q-1 12 15 14Q24 16 30 10Q31 22 23 28Q18 34 3 31Z',white,0)+
+  p('M-23 -14L-19 -11M-11 -21L-8 -17M-6 -10L1 -4M4 -18L9 -9M16 -15L19 -6M-27 1L-24 4M-20 13L-16 15','none',5.2,stripe)+
+  `<g class="blink">${g(15,10,e(0,0,2.35,4.6,'#141315',0),'rotate(21)')+g(29,10,e(0,0,1.5,3.5,'#141315',0),'rotate(17)')}</g>`+
+  p('M-29 6Q-16 5 0 13M-28 17Q-12 15 1 17','none',1.6,outline)
+}
+// Reuse the same markings and white socks through the walking and turning poses.
+function tabbyBody(){
+ const {coat,stripe,outline,white}=tabby
+ return p('M-45 19Q-55 -7 -35 -21Q-22 -31 5 -21Q52 -24 44 7Q43 31 26 35Q9 39 -8 27Q-32 39 -45 19Z',coat,2.3,outline)+
+  p('M-13 23Q3 14 20 32Q10 35 -13 23',white,0)+
+  p('M-33 -15L-27 -8M-19 -21L-15 -12M-6 -19L-4 -11M8 -16L6 -8M23 -10L18 -5M35 -6L31 0'+
+   'M-41 -3L-36 0M-25 0L-19 5M-10 -4L-8 1M1 4L5 10M12 1L15 4M26 6L31 10'+
+   'M-37 11L-32 15M-20 15L-15 18M-8 11L-4 15M12 15L17 21M29 20L35 17','none',5.5,stripe)
+}
+function tabbyLeg(far,front){
+ const {coat,stripe,outline,white}=tabby
+ return p(front?'M-8 0Q-10 16 -5 28Q-4 37 10 34Q15 32 8 27L8 0':
+  'M-11 -4Q-15 8 -7 18L-10 27Q-9 36 6 36Q14 35 3 27Q1 21 8 14Q14 6 11 -4',far?'#d98d51':coat,2,outline)+
+  p(front?'M-6 17L7 14V27Q14 33 8 33Q-3 36 -4 27Z':'M-6 19L3 21L2 27Q12 36 5 35Q-8 34 -9 27Z',far?'#f1dfbf':white,0)+
+  p('M-5 4L0 7M1 12L5 10','none',3.8,stripe)
+}
 function walkingCat(back=false){
- const cream='#fff4d9',ginger='#f6a459'
  const leg=(x,near,front)=>g(x,18,`<g class="catWalkLeg ${near?'near':'far'} ${front?'frontLeg':'backLeg'}">`+
-  r(-7,-2,14,33,near?ginger:'#d98d51',7,2)+e(4,31,11,6,cream,2)+'</g>')
+  tabbyLeg(!near,front)+'</g>')
  return `<g class="catRunner ${back?'rearView':'frontView'}">`+
-  e(0,52,67,7,'#70342d44',0)+leg(-31,false,false)+leg(29,false,true)+
+  e(0,52,59,6,'#36262544',0)+leg(-20,false,false)+leg(37,false,true)+
   '<g class="catWalkBody">'+
-  p('M-44 3Q-81 -2 -77 -43','none',15,ink)+p('M-44 3Q-81 -2 -77 -43','none',10,ginger)+
-  e(-2,8,49,25,ginger,3)+e(6,20,32,12,cream,0)+
-  p('M-25 -14L-20 -1M-8 -17L-3 -3M9 -15L14 -2','none',6,'#d87a36')+'</g>'+
+  tabbyTail('M-40 -9C-76 1 -85 -45 -60 -65')+tabbyBody()+'</g>'+
   leg(-31,true,false)+leg(29,true,true)+
-  g(39,-12,p('M-23 -10L-25 -36L-7 -25L8 -34L14 -12',ginger,3)+
-   e(0,0,27,25,ginger,3)+e(19,10,18,13,cream,2)+
-   p('M-18 -29L-10 -23','none',4,'#ec9b91')+
-   '<g class="blink">'+e(10,-5,4,6,ink,0)+e(11,-7,1.5,2,cream,0)+'</g>'+
-   e(34,6,4,3,'#b76865',1)+p('M28 15L42 17M25 19L39 24','none',2))+'</g>'
+  g(46,-27,catProfile())+'</g>'
 }
 // Running cat with front/rear views and alternating legs for cat run art; not currently called by shopCat() (kept for reuse).
 function runningCat(back=false){
@@ -257,10 +283,26 @@ function runningCat(back=false){
   (back?'<g class="catRunTail">'+p('M0 20Q32 6 18 -25Q8 -43 25 -52','none',15,ink)+
    p('M0 20Q32 6 18 -25Q8 -43 25 -52','none',10,ginger)+'</g>':'')+'</g>'
 }
-// Window-cat SVG for #catScene: seated cat with tail, paws and heart plus hidden walking poses (.catArrival/.catDeparture via CSS vars); returns '' outside catIsHere() and updates state.catArrivalDay once per day.
+// Mount the dish only during a meal. The seated pose survives counter redraws.
+function serveCat(pose){
+ pose.classList.remove('catArrival')
+ const seated=pose.querySelector('.catSeated')
+ seated.classList.add('eating')
+ seated.insertAdjacentHTML('beforeend',`<g class="petPlate">`+
+  e(0,31,51,6,'#70342d55',0)+
+  p('M-44 16L-37 29Q0 40 37 29L44 16Z','#30998d',3)+
+  e(0,16,44,11,'#ffefc8',3)+e(0,16,36,7,'#c18458',1)+
+  `<g class="kibble">${many(11,i=>e((i%6-2.5)*10+(i>5?5:0),i>5?9:16,6,5,i%2?'#ac542b':'#ee9443',1.5))}</g>`+
+  heart(0,27,.23)+'</g>')
+ setTimeout(()=>{
+  seated.classList.remove('eating')
+  seated.querySelector('.petPlate')?.remove()
+ },2600)
+}
+// Window cat with seated, arrival and departure poses.
 function shopCat(){
  if(!catIsHere())return ''
- const cream='#fff4d9',ginger='#f6a459',head=catFace()
+ const {coat,white,stripe,outline}=tabby
  // Keep the same animation phase when the shop redraws after a sale or drag.
  const now=document.timeline.currentTime??0
  if(minutes()===480&&state.catArrivalDay!==state.day){
@@ -270,19 +312,21 @@ function shopCat(){
  const elapsed=now-catArrivalStart
  const arriving=catArrivalStart!==null&&elapsed<2400
  const phase=-now
- const tail='M29 33C65 43 94 42 98 1'
- return `<g id="shopCat" pointer-events="none" aria-hidden="true" style="--cat-phase:${phase}ms;--trot-delay:${-elapsed}ms">`+g(875,474,
+ const tail='M29 33C75 47 101 21 85 -16'
+ return `<g id="shopCat" pointer-events="none" style="--cat-phase:${phase}ms;--trot-delay:${-elapsed}ms">`+g(875,474,
+   '<clipPath id="catSill"><rect x="-140" y="-120" width="280" height="156"/></clipPath>'+
    `<g class="catPose ${arriving?'catArrival':''}">`+
    '<g class="catSeated">'+e(0,43,83,10,'#70342d55',0)+
-  `<g class="catTail">${p(tail,'none',26)+p(tail,'none',19,ginger)}
-   <path d="${tail}" fill="none" stroke="${cream}" stroke-width="19" pathLength="100" stroke-dasharray="0 84 16 1"/></g>`+
-   `<g class="catBreath"><g class="catBody">${e(0,13,36,35,ginger)+
-    e(0,19,24,28,cream)+e(-28,33,20,16,ginger)+e(28,33,20,16,ginger)+
-    p('M-27 -3L-18 0M27 -3L18 0M-32 9L-23 12M32 9L23 12','none',5,'#d87a36')+
-    r(-23,10,16,37,cream,8,2)+r(7,10,16,37,cream,8,2)}</g>`+
-    g(0,-28,`<g class="catHead">${head}</g>`,'scale(.8)')+'</g>'+
-  [-1,1].map(s=>g(30*s,40,`<g class="catPaw ${s<0?'left':'right'}">`+e(0,0,15,11,cream)+p('M-4 5V10M4 5V10','none',2)+'</g>')).join('')+
-   heart(0,40,.55)+'</g>'+walkingCat()+walkingCat(true)+'</g>')+'</g>'
+  `<g class="catTail">${tabbyTail(tail,17)}</g>`+
+   `<g class="catBreath"><g class="catBody" stroke="${outline}">${e(0,13,36,35,coat)+
+    e(0,19,24,28,white,0)+e(-28,33,20,16,coat)+e(28,33,20,16,coat)+
+    p('M-31 2L-25 5M31 2L25 5M-38 23L-32 26M38 23L32 26M-28 19L-24 22M28 19L24 22','none',5,stripe)+
+    r(-23,10,16,37,white,8,2)+r(7,10,16,37,white,8,2)}</g>`+
+    g(0,-28,`<g class="catHead">${catFace()}</g>`,'scale(.8)')+'</g>'+
+  [-1,1].map(s=>g(30*s,40,`<g class="catPaw ${s<0?'left':'right'}" stroke="${outline}">`+e(0,0,15,11,white)+p('M-4 5V10M4 5V10','none',2,outline)+'</g>')).join('')+
+   heart(0,40,.55)+
+   '<rect class="petCat" role="button" aria-label="Pet the cat" tabindex="0" x="-55" y="-82" width="120" height="130" rx="32" fill="transparent" stroke="none"/>'+
+   '</g>'+walkingCat(true)+'</g>')+'</g>'
 }
 // Reserved customer ids 5 (lola) and 6 (lolo) for the two elder neighbors; regular ids are 0-4.
 const lolaId=5,loloId=6

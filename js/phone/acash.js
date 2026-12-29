@@ -205,6 +205,7 @@ function syncPayout(){
  const rider=state.riderPayment
  payoutPanel.hidden=!rider&&(!payingOut()||!!state.acashVisit.refunded)
  if(payoutPanel.hidden){
+  if(cashPick&&payoutPanel.contains(cashPick.source))clearCashPick()
   payoutPanel.classList.remove('drawerOpen')
   return
  }
@@ -219,6 +220,7 @@ function syncPayout(){
    <div class="pieces">${stacks}</div>
    <strong aria-live="polite">${rider?`Drag cash here · ${pesos(due)} left`:due?`Cash out · ${pesos(due)} left`:pesos(state.acashVisit.amount)}</strong>
   </div>`)
+ if(cashPick&&!cashPick.source.isConnected)clearCashPick()
  positionPayout()
 }
 // Positions the payout drawer and table overlay against the current counter layout.
@@ -237,7 +239,7 @@ function positionPayout(){
   height:Math.min(240,cabinet.bottom-top-6)+'px'})
 }
 // Adds or returns a bill in the payout notes when dragged to the table; renders.
-function placePayout(value,returning){
+function placePayout(value,returning,n=1){
  if(!payingOut()||state.acashVisit.refunded||!registerValues.includes(value)||!payoutDue())return
  // Cash is reserved at confirmation. The table tracks denominations only.
  const visit=state.acashVisit
@@ -247,8 +249,8 @@ function placePayout(value,returning){
   if(index<0)return
   notes.splice(index,1)
  }else{
-  if(cents(value)>cents(payoutDue()))return
-  notes.push(value)
+  if(cents(value*n)>cents(payoutDue()))return
+  notes.push(...Array(n).fill(value))
  }
  if(!payoutDue())visit.collectIn=2
  render()

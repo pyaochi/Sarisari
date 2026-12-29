@@ -285,7 +285,7 @@ function windowScene(){
     leave?walker(previous,'walkOut',previousLook,leavingAngry):''
   counterSeat=enter&&state.tableOrder&&state.party?partySeat(state.party):null
    const escort=leave&&counterView.querySelector('#tanod')?
-    `<g class="walkOut"><g class="footsteps">${g(205,44,walkingTanod())}</g></g>`:''
+     `<g class="walkOut"><g class="footsteps">${g(205,0,walkingTanod())}</g></g>`:''
    const entrance=enter?approachCounter():''
    passers.innerHTML=escort+(lineProtest?entrance+exit:exit+entrance)
    lineProtest=''

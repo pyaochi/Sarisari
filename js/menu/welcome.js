@@ -79,10 +79,10 @@ function littleShop(){
     p(`M4 8H50`,'none',5,'#fff3cd88'))
   })+board(-276,233,552,20,'#e89d5e')
  const mascot=g(0,471,
-  e(0,17,49,32,'#ffbc69',3)+heart(0,31,.62)+
+  e(0,17,49,32,tabby.coat,3)+heart(0,31,.62)+
   `<g class="catHead">${catFace()}</g>`+
-  e(-32,41,14,10,'#fff7e5')+p('M-36 44v5M-29 44v5','none',1.6)+
-  `<g class="wavePaw">${p('M26 41Q20 18 32 6Q46 -2 51 10Q57 25 44 44Q33 50 26 41Z','#fff4db',3)+
+  e(-32,41,14,10,tabby.white)+p('M-36 44v5M-29 44v5','none',1.6)+
+  `<g class="wavePaw">${p('M26 41Q20 18 32 6Q46 -2 51 10Q57 25 44 44Q33 50 26 41Z',tabby.white,3)+
    e(39,24,8,6,'#f89a91',0)+many(3,j=>e(32+j*7,j===1?11:14,2.5,3,'#f89a91',0))}</g>`,'scale(1.51)')+
   g(69,369,`<g class="lovePuff">${heart(0,0,.7)}</g>`)
  const garden=many(2,s=>g(0,0,
