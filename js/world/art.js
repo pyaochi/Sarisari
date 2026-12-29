@@ -215,16 +215,21 @@ function tabbyTail(path,width=13){
   `<path d="${path}" fill="none" stroke="${tabby.stripe}" stroke-width="${width}" stroke-linecap="butt" pathLength="100" stroke-dasharray="9 10"/>`
 }
 // Front-facing tabby, also used on the can label and welcome sign.
-function catFace(){
+function catFace(smiling=false){
  const {coat,stripe,white,outline,ear}=tabby
  return p('M-48 -17Q-49 -42 -40 -68Q-38 -72 -35 -68L-15 -39Q0 -43 15 -39L35 -68Q38 -72 40 -68Q49 -42 48 -17C80 52 -80 52 -48 -17Z',coat,3.5,outline)+
   p('M-44 -25L-38 -60L-26 -36ZM44 -25L38 -60L26 -36Z',ear,0)+
   p('M-44 18Q-35 7 -19 8Q0 1 19 8Q35 7 44 18Q32 33 0 33Q-32 33 -44 18Z',white,0)+
   p('M0 -33V-19M-15 -31L-10 -20M15 -31L10 -20M-34 -18L-29 -14M34 -18L29 -14','none',7,stripe)+
-  [-1,1].map(s=>g(0,0,`<g class="blink">${e(19,4,4.5,7,'#181619',0)}</g>`+
+  [-1,1].map(s=>g(0,0,(smiling?
+   e(26,10,7,3.6,'#f59072',0)+p('M13 4Q18 -4 24 4','none',3.8,'#39251f'):
+   `<g class="blink">${e(19,4,4.5,7,'#181619',0)}</g>`)+
    p('M46 -6L36 -3M46 5L39 6','none',5,stripe)+
    p('M32 11L62 7M33 16L60 22','none',1.8,outline),`scale(${s} 1)`)).join('')+
-  p('M-7 17Q-5 21 0 15Q5 21 7 17','none',2,outline)+p('M-4 12H4L0 16Z',outline,1,outline)
+  (smiling?p('M-8 17Q0 20 8 17Q6 28 0 28Q-6 28 -8 17Z','#f18b81',2.2,outline)+
+   p('M-11 15Q-7 22 0 15Q7 22 11 15','none',2.5,outline):
+   p('M-7 17Q-5 21 0 15Q5 21 7 17','none',2,outline))+
+  p('M-4 12H4L0 16Z',outline,1,outline)
 }
 // Right-facing profile, mirrored with the body for leftward travel.
 function catProfile(){

@@ -1,7 +1,8 @@
 @font-face{font-family:round;src:url(../assets/fonts/nunito.ttf)}
 @font-face{font-family:pack;src:url(../assets/fonts/chewy.ttf)}
 @font-face{font-family:script;src:url(../assets/fonts/pacifico.ttf)}
-*{box-sizing:border-box}
+/* Android WebView paints its default tap overlay over SVG hit areas too. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#48261b;color:#51291e;font:18px round,sans-serif}
 main{position:fixed;inset:0;height:100dvh;overflow:hidden;background:#d6daaa}
 /* Keep single-finger drags on the SVG, even when they start on a nested path. */
@@ -1171,6 +1172,10 @@ dialog.phone section{padding:0;display:flex;flex-direction:column;height:100%;ma
   box-shadow:inset 0 4px #fff6dc,-4px -5px 14px #471e154a;
 }
 #counterTools.shown{transform:none;visibility:visible;pointer-events:auto;transition:transform .25s ease-out}
+#counterTools.pulling{transition:none;cursor:grabbing}
+#counterTools :is(.tillHead,.dockBar,.drawer>.row,.slip,.cashHint,.trayAmount){touch-action:none}
+#counterTools .display{touch-action:pan-x}
+@media(prefers-reduced-motion:reduce){#counterTools,#counterTools.shown{transition:none}}
 #counterTools.solo{--fit:1;width:min(380px,98vw)}
 .toolBody>.register:first-child,.toolBody>.calculator:first-child{margin-top:15px}
 .dockBar{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:9px 0}

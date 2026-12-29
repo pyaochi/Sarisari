@@ -78,13 +78,16 @@ function littleShop(){
     p(`M${dx+7} 67Q${dx+33} 92 ${dx+59} 67`,'none',4,j%2?'#ffda9a':'#ffd6a6')+
     p(`M4 8H50`,'none',5,'#fff3cd88'))
   })+board(-276,233,552,20,'#e89d5e')
- const mascot=g(0,471,
-  e(0,17,49,32,tabby.coat,3)+heart(0,31,.62)+
-  `<g class="catHead">${catFace()}</g>`+
-  e(-32,41,14,10,tabby.white)+p('M-36 44v5M-29 44v5','none',1.6)+
-  `<g class="wavePaw">${p('M26 41Q20 18 32 6Q46 -2 51 10Q57 25 44 44Q33 50 26 41Z',tabby.white,3)+
-   e(39,24,8,6,'#f89a91',0)+many(3,j=>e(32+j*7,j===1?11:14,2.5,3,'#f89a91',0))}</g>`,'scale(1.51)')+
-  g(69,369,`<g class="lovePuff">${heart(0,0,.7)}</g>`)
+ const mascot=g(0,452,
+  tabbyTail('M-27 56Q-66 60 -66 28Q-66 13 -75 7',12)+
+  p('M-42 52Q-41 7 0 12Q44 9 42 52Q0 62 -42 52Z',tabby.coat,3)+
+  p('M-21 54Q-20 26 0 26Q21 26 21 54Q0 57 -21 54Z',tabby.white,0)+
+  `<g class="catHead">${catFace(true)}</g>`+
+  e(-32,54,15,11,tabby.white,3)+p('M-37 57v6M-29 57v6','none',1.8)+
+  `<g class="wavePaw">${p('M27 51Q20 35 28 11C30 -6 56 -5 56 14Q55 37 45 52Q35 59 27 51Z',tabby.coat,3)+
+   p('M26 30Q24 3 41 3Q58 2 53 28Q41 36 26 30Z',tabby.white,0)+
+   e(40,22,8,6,'#ed8c80',0)+many(3,j=>e(33+j*7,j===1?9:12,2.6,3,'#ed8c80',0))}</g>`,'scale(1.46)')+
+  g(75,374,`<g class="lovePuff">${heart(0,0,.7)}</g>`)
  const garden=many(2,s=>g(0,0,
   sprig('vine',290,301,.93,-4)+sprig('blooms',254,243,1.08,15)+
   sprig('petal',278,210,1.05)+sprig('bud',204,227,.97)+

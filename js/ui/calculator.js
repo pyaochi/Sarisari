@@ -117,8 +117,46 @@ function register(checkout){
 }
 // Timers/handle shared by dock hover-reveal and auto-tuck logic.
 let revealTimer,hideTimer,hoverHandle
+let dockPull=null
+function resetPull(){
+ if(!dockPull)return
+ dockPull=null
+ dock.classList.remove('pulling')
+ dock.style.removeProperty('transform')
+}
+// Use the existing readouts for pulling. Money, keys and scrollable
+// drawer contents keep their own touch behavior.
+dock.addEventListener('pointerdown',event=>{
+ if(dock.inert||dockPull||cashDrag||!event.isPrimary||event.button!==0)return
+ const handle=event.target.closest('.display,.tillHead,.dockBar,.drawer>.row,.slip,.cashHint,.trayAmount')
+ if(!handle||event.target.closest('button'))return
+ clearTimeout(hideTimer)
+ handle.setPointerCapture(event.pointerId)
+ dockPull={id:event.pointerId,x:event.clientX,y:event.clientY,scale:dock.getBoundingClientRect().width/dock.offsetWidth}
+})
+dock.addEventListener('pointermove',event=>{
+ if(dockPull?.id!==event.pointerId)return
+ const dy=event.clientY-dockPull.y
+ if(!dockPull.moved){
+  if(dy<6||dy<Math.abs(event.clientX-dockPull.x))return
+  dockPull.moved=true
+  dock.classList.add('pulling')
+ }
+ if(!reducedMotion.matches)dock.style.transform=`translateY(${Math.max(0,dy)/dockPull.scale}px)`
+})
+dock.addEventListener('pointerup',event=>{
+ if(dockPull?.id!==event.pointerId)return
+ const dy=event.clientY-dockPull.y
+ const dx=Math.abs(event.clientX-dockPull.x)
+ if(dy>=42&&dy>dx)hideDock()
+ else resetPull()
+})
+for(const type of ['pointercancel','lostpointercapture'])dock.addEventListener(type,event=>{
+ if(dockPull?.id===event.pointerId)resetPull()
+})
 // Hides the bottom calculator/cash dock (marks it inert and clears dock timers).
 function hideDock(){
+ resetPull()
  if(cashPick&&dock.contains(cashPick.source))clearCashPick()
  clearTimeout(revealTimer)
  clearTimeout(hideTimer)
@@ -136,6 +174,7 @@ function showDock(id){
  if(!dock.inert&&tool===id)return
  if(!dock.inert)hideDock()
  zoom.close()
+ dock.scrollTop=0
  tool=id
  const solo=id==='solo'
  if(state.hasRegister&&!solo){

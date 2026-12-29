@@ -57,8 +57,8 @@ main[inert]{visibility:hidden}
 @keyframes logoIn{from{transform:translateY(-80px) scale(.58);opacity:0}}
 .sparkle{animation:twinkle 2s ease-in-out infinite alternate}
 @keyframes twinkle{from{transform:scale(.7) rotate(-8deg)}to{transform:scale(1.12) rotate(9deg)}}
-.wavePaw{transform-origin:34px 42px;animation:wave 3.8s ease-in-out infinite}
-@keyframes wave{0%,12%,54%,100%{transform:rotate(12deg)}22%,42%{transform:rotate(-19deg)}32%{transform:rotate(20deg)}}
+.wavePaw{transform-origin:35px 49px;animation:wave 3.8s ease-in-out infinite}
+@keyframes wave{0%,12%,54%,100%{transform:rotate(9deg)}22%,42%{transform:rotate(-7deg)}32%{transform:rotate(26deg)}}
 .lovePuff{animation:floatHeart 3.8s ease-out infinite}
 @keyframes floatHeart{0%,18%{transform:translateY(17px) scale(.3);opacity:0}32%,57%{opacity:1}80%,100%{transform:translateY(-24px) scale(1.13);opacity:0}}
 .cloudBank{animation:drift 35s ease-in-out infinite alternate}
