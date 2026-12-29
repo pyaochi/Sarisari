@@ -344,7 +344,8 @@ function refreshStreetTime(){
  const forecast=weather()
  if(shop.dataset.weather!==forecast||!backdrop.dataset.time){
   shop.dataset.weather=forecast
-  shop.querySelector('#streetWeather').innerHTML=streetWeather()
+  // Lite mode skips the animated weather overlay.
+  shop.querySelector('#streetWeather').innerHTML=(window.sarisariPerf&&window.sarisariPerf.lite)?'':streetWeather()
  }
  const light=forecast+':'+(minutes()<300||minutes()>=nightHour*60?'night':String(Math.floor(minutes()/15)))
  if(backdrop.dataset.time!==light){

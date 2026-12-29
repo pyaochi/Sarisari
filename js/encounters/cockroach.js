@@ -14,22 +14,26 @@ function customerSeesRoach(){
 function newRoach(level=1+pick(5)){
  return {level,hits:0,left:30,step:0,seed:pick(100)}
 }
-// Storage visits tend to be short. Count only seconds spent in that room.
-const roachDelay=()=>({wait:roomOpen?6+pick(7):15+pick(16)})
+// Count eligible seconds in this room only. A check can pass without a sighting.
+const roachDelay=()=>({nextCheck:roomOpen?60+pick(61):120+pick(121)})
 function tickRoach(elapsed){
  if(!roachAllowed()||zoom.open||drag||cashDrag||bundle||doorDrag||state.walkout||state.feedback)return syncRoach()
  if(practiceKind&&!state.roaches)return
  const rooms=state.roaches??={}
  const key=roachRoom()
- const bug=rooms[key]??={wait:roomOpen?2+pick(4):8+pick(9)}
- if(bug.wait>30)bug.wait=roachDelay().wait
+ // Replace old short waits once, preserving live insects and saved damage.
+ if(!rooms[key]?.level&&!Number.isFinite(rooms[key]?.nextCheck))rooms[key]=roachDelay()
+ const bug=rooms[key]
  if(bug.level){
   bug.left-=elapsed
   // An active shopper must get a chance to react before a bug ages out.
   if(customerSeesRoach())bug.left=Math.max(1,bug.left)
   bug.step=Math.floor((30-bug.left)/4)
   if(bug.left<=0)rooms[key]=roachDelay()
- }else if((bug.wait-=elapsed)<=0)rooms[key]=newRoach()
+ }else if((bug.nextCheck-=elapsed)<=0){
+  if(pick(2)===0)rooms[key]=newRoach()
+  else bug.nextCheck=roomOpen?30:60
+ }
  syncRoach()
 }
 

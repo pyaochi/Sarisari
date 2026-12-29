@@ -100,6 +100,17 @@ const neighborhoodLife=(()=>{
   const now=state.day*1440+minutes()
   const apparition=hauntOmen||!!state.haunt
   const danger=apparition||!!state.threat
+  if(window.sarisariPerf&&window.sarisariPerf.lite){
+   // Lite mode: no ambient street walkers, visits or loops.
+   if(street.firstChild||street.dataset.lite!=='1'){
+    street.replaceChildren()
+    street.dataset.lite='1'
+   }
+   street.classList.remove('apparitionApproach')
+   street.classList.add('hushed')
+   customerVoice.outdoors(now,period,'quiet',danger,doorPosition())
+   return
+  }
   street.classList.toggle('apparitionApproach',apparition)
   street.classList.toggle('hushed',danger)
   if(danger){

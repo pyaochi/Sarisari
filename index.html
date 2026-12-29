@@ -3,6 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sari-Sari Store</title>
+<style id="performance-mode">
+html.perf-lite #streetLife,
+html.perf-lite #streetWeather{display:none!important}
+html.perf-lite :is(.summerKite,.kiteTail,.summerFlock,.birdWings){animation:none!important}
+html.perf-lite :is(.windPalm,.windPlant,#weatherSky .cloudBank,.windFlight,.windSpin,.sunnyButterflies,.windLeaf,.rainWalk,.blink,.catTail,.catBreath,.catHead,.seated,.tableSip,.tableChat,.drunkSeat,.drunkSeatGroup .tableSip,.drunkSeat .partyMouth ellipse,.drinkSeat,.hicBubble,.drunkSway,.nearMidnight #statusBoard .clockDigits,.nearMidnight .liveTime,.sparkle,.wavePaw,.lovePuff,#intro .cloudBank,.bunting,.dragonHead,.gamepad,.dragonPaw,.padLight,.studioStars){animation:none!important}
+html.perf-lite #tray.handover{animation:none!important;filter:drop-shadow(0 0 8px #ffc933)}
+html.perf-lite dialog::backdrop{backdrop-filter:none!important;background:#32190ecc!important}
+</style>
 <link rel="stylesheet" href="css/style.css?v=133">
 <link rel="stylesheet" href="css/shop/staff.css?v=5">
 <link rel="stylesheet" href="css/shop/patrol.css?v=4">
@@ -164,7 +172,7 @@
 <script src="js/shop/goods.js?v=4"></script>
 <script src="js/shop/catalog.js?v=7"></script>
 <script src="js/audio/voices.js"></script>
-<script src="js/world/neighborhood.js?v=3"></script>
+<script src="js/world/neighborhood.js?v=4"></script>
 <script src="js/shop/register.js?v=4"></script>
 <script src="js/shop/counter.js?v=15"></script>
 <script src="js/phone/bills.js?v=3"></script>
@@ -175,14 +183,14 @@
 <script src="js/encounters/patrol.js?v=5"></script>
 <script src="js/core/state.js?v=9"></script>
 <script src="js/shop/staff.js?v=11"></script>
-<script src="js/encounters/cockroach.js?v=3"></script>
+<script src="js/encounters/cockroach.js?v=4"></script>
 <script src="js/core/clock-market.js?v=16"></script>
 <script src="js/encounters/events.js?v=5"></script>
 <script src="js/shop/visitors.js?v=30"></script>
 <script src="js/shop/room-art.js?v=2"></script>
 <script src="js/shop/room.js?v=10"></script>
 <script src="js/shop/orders.js?v=17"></script>
-<script src="js/world/layout.js?v=27"></script>
+<script src="js/world/layout.js?v=28"></script>
 <script src="js/world/render.js?v=9"></script>
 <script src="js/ui/calculator.js?v=11"></script>
 <script src="js/shop/management.js?v=12"></script>
@@ -192,4 +200,86 @@
 <script src="js/audio/music.js"></script>
 <script src="js/menu/scores.js"></script>
 <script src="js/menu/welcome.js?v=9"></script>
+<script id="performance-probe">
+(function(){
+ var root=document.documentElement;
+ var perf=window.sarisariPerf={lite:false,reason:'',done:false};
+ function activate(reason){
+  if(perf.lite)return;
+  perf.lite=true;
+  perf.reason=reason;
+  perf.done=true;
+  root.classList.add('perf-lite');
+  // Ancestor selectors cannot reach the cloned leaves and clouds inside SVG <use>.
+  var style=document.createElement('style');
+  style.textContent='.windPlant,.cloudBank{animation:none!important}';
+  document.head.append(style);
+  var weather=document.querySelector('#streetWeather');
+  if(weather)weather.replaceChildren();
+  if(document.querySelector('#streetLife'))neighborhoodLife.sync();
+ }
+ var mem=Number(navigator.deviceMemory||0),cores=Number(navigator.hardwareConcurrency||0);
+ if((mem&&mem<=2)||(cores&&cores<=2))activate('hardware');
+ if(perf.lite||!window.requestAnimationFrame)return;
+ var frames=0,total=0,slow=0,last=0,start=0,strikes=0,good=0;
+ function sample(now){
+  if(document.hidden||gameView.inert||shopIntro.open){
+   frames=total=slow=last=start=strikes=good=0;
+   waitForShop();
+   return;
+  }
+  if(!last){
+   last=start=now;
+   requestAnimationFrame(sample);
+   return;
+  }
+  var gap=now-last;
+  last=now;
+  if(gap>1000){
+   frames=total=slow=strikes=good=0;
+   start=now;
+   requestAnimationFrame(sample);
+   return;
+  }
+  frames++;
+  total+=gap;
+  if(gap>34)slow++;
+  if(frames>=36||now-start>=2500){
+   if(total/frames>24||slow/frames>.3){
+    strikes++;
+    good=0;
+    if(strikes>=2){
+     activate('frames');
+     return;
+    }
+   }else{
+    strikes=0;
+    good++;
+    if(good>=8){
+     perf.done=true;
+     return;
+    }
+   }
+   frames=total=slow=0;
+   start=now;
+  }
+  requestAnimationFrame(sample);
+ }
+ function waitForShop(){
+  var main=document.querySelector('main');
+  var intro=document.getElementById('intro');
+  var shop=document.getElementById('shop');
+  var introDialog=document.getElementById('shopIntro');
+  if(document.hidden||!main||main.inert||!intro||!intro.hidden||!shop||!shop.firstChild||(introDialog&&introDialog.open)){
+   setTimeout(waitForShop,400);
+   return;
+  }
+  setTimeout(function(){
+   last=start=0;
+   requestAnimationFrame(sample);
+  },900);
+ }
+ waitForShop();
+})();
+</script>
 </html>
